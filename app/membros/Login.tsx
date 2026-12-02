@@ -20,6 +20,7 @@ export default function Login({
   logo,
   linkToken,
   linkRefresh,
+  linkExpired = false,
   startSignup,
   canSignup = false,
   onDone,
@@ -28,17 +29,23 @@ export default function Login({
   logo?: string | null;
   linkToken?: string;
   linkRefresh?: string;
+  // Chegou por um link do e-mail que já venceu ou já foi usado.
+  linkExpired?: boolean;
   startSignup?: boolean;
   // Só áreas com produto grátis publicado oferecem cadastro grátis.
   canSignup?: boolean;
   onDone: (info?: { signup?: boolean }) => void;
 }) {
-  const [mode, setMode] = useState<Mode>(linkToken ? "set-password" : startSignup && canSignup ? "signup" : "login");
+  const [mode, setMode] = useState<Mode>(linkToken ? "set-password" : linkExpired ? "recover" : startSignup && canSignup ? "signup" : "login");
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    linkExpired
+      ? "Este link já venceu: quando um link novo é pedido, os anteriores param de valer. Digite seu e-mail e toque em Enviar link novo. Depois abra só o e-mail mais recente."
+      : "",
+  );
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -184,7 +191,7 @@ export default function Login({
         {notice && <p className="gp-ok">{notice}</p>}
 
         <button className="gp-btn gp-btn-gold" type="submit" disabled={busy}>
-          {busy ? "Aguarde…" : mode === "signup" ? "Criar acesso grátis" : mode === "set-password" ? "Salvar senha e entrar" : mode === "recover" ? "Enviar link" : "Entrar"}
+          {busy ? "Aguarde…" : mode === "signup" ? "Criar acesso grátis" : mode === "set-password" ? "Salvar senha e entrar" : mode === "recover" ? (linkExpired ? "Enviar link novo" : "Enviar link") : "Entrar"}
         </button>
         {mode === "signup" && <p className="gp-fine">Você também recebe o link de acesso no seu e-mail.</p>}
 

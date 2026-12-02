@@ -295,6 +295,7 @@ export default function MembrosPage() {
   const [areaMissing, setAreaMissing] = useState(false);
   const [logged, setLogged] = useState(false);
   const [link, setLink] = useState<{ token: string; refresh?: string } | null>(null);
+  const [linkExpired, setLinkExpired] = useState(false);
   const [home, setHome] = useState<Home | null>(null);
   const [error, setError] = useState("");
   const [slug, setSlug] = useState<string | null>(null);
@@ -353,6 +354,10 @@ export default function MembrosPage() {
     } else if (token && ["invite", "recovery", "signup"].includes(kind)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- lê o link de convite que o Supabase coloca no #
       setLink({ token, refresh: hash.get("refresh_token") || undefined });
+    } else if (!token && (hash.get("error_code") === "otp_expired" || hash.get("error") === "access_denied")) {
+      // Link do e-mail vencido ou já usado (02/12): abre direto em "mandar link novo", com a explicação.
+      setLinkExpired(true);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
     const query = new URLSearchParams(window.location.search);
     const buyKey = query.get("transactionkey") || "";
@@ -682,6 +687,7 @@ export default function MembrosPage() {
           logo={area?.logo_url || null}
           linkToken={link?.token}
           linkRefresh={link?.refresh}
+          linkExpired={linkExpired}
           startSignup={signupStart}
           onDone={async (info) => {
             setLink(null);

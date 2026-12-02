@@ -4,6 +4,7 @@ import { areaFrom } from "@/lib/membros-http";
 
 const MESSAGE = "Se este e-mail tiver acesso, você vai receber um link para criar ou trocar a senha.";
 const enc = encodeURIComponent;
+const RECENT_INVITE_MIN = 10;
 
 // A pessoa tem ligação com esta área? (compra ativa, cadastro grátis nela ou administra)
 async function belongsTo(email: string, area: Area) {
@@ -26,6 +27,16 @@ export async function POST(request: Request) {
       `/mp_access?email=eq.${enc(email)}&status=eq.active&select=status,mp_products!inner(area_id)&mp_products.area_id=eq.${area.id}&limit=1`,
     );
     if (access.length) {
+      // 02/12: cada convite novo mata o link anterior. Quem toca várias vezes em "primeiro acesso" abre um e-mail antigo e
+      // dá "link vencido". Convite mandado há menos de 10 min e ainda não usado: não gera outro, manda abrir o mais recente.
+      const pending = await findAuthAccount(email).catch(() => null);
+      if (pending && !pending.email_confirmed_at && !pending.last_sign_in_at && pending.invited_at) {
+        const min = (Date.now() - new Date(pending.invited_at).getTime()) / 60000;
+        if (min >= 0 && min < RECENT_INVITE_MIN) {
+          const ago = min < 1 ? "agora há pouco" : `há ${Math.floor(min)} min`;
+          return Response.json({ ok: true, recente: true, message: `Já mandamos o seu link ${ago}. Abra o e-mail MAIS RECENTE (confira também Spam e Promoções) e toque no botão uma vez só. Não peça outro agora: cada pedido novo cancela o anterior. Se não chegar em 10 minutos, peça de novo aqui.` });
+        }
+      }
       const result = await inviteToArea(area, email).catch(() => "invite_failed");
       if (result === "invited") return Response.json({ ok: true, message: MESSAGE });
     }
