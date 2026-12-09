@@ -1,6 +1,8 @@
 import { jsonError, supabaseAuthRequest, syncProfileAccess } from "@/lib/panel-server";
 import { panelRedirectFor } from "@/lib/membros";
 import { areaSlugFrom } from "@/lib/membros-http";
+import { LOGIN_MSG_LIMITE, podeTentarLogin } from "@/lib/login-limite";
+import { ipHashDoPedido, loginLimiteDeps, registrarFalhaLogin } from "@/lib/login-limite-server";
 
 export async function POST(request: Request) {
   try {
@@ -15,6 +17,12 @@ export async function POST(request: Request) {
       return jsonError("Preencha email e senha.", 400);
     }
 
+    // Limite de senhas erradas por e-mail e por IP (lib/login-limite.ts)
+    const ipHash = ipHashDoPedido(request);
+    if (!(await podeTentarLogin(loginLimiteDeps, email, ipHash))) {
+      return jsonError(LOGIN_MSG_LIMITE, 429);
+    }
+
     const response = await supabaseAuthRequest("/token?grant_type=password", {
       method: "POST",
       body: JSON.stringify({ email, password }),
@@ -22,6 +30,8 @@ export async function POST(request: Request) {
     const data = await response.json();
 
     if (!response.ok) {
+      // 400 = e-mail ou senha errados (a Supabase não diz qual); conta como tentativa falha.
+      if (response.status === 400) await registrarFalhaLogin(email, ipHash);
       return jsonError("E-mail ou senha incorretos.", response.status);
     }
 
