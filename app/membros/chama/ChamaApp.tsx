@@ -32,6 +32,7 @@ import { Chama } from "./Chama";
 import { CenaApagando, CenaBrasa, CenaMeta } from "./Cenas";
 import { OuvirDevocional } from "./Ouvir";
 import { ContaTela } from "./Conta";
+import { AmigosTela, type AbaAmigos } from "./Amigos";
 import { ExtrasCard, FaixaVigilia } from "./Extras";
 import { OfertasBloco } from "./Ofertas";
 import { Anel, IconeAba, IconeCheck, IconeCoracao, IconeEnvio, IconeLivro, IconeVoltar, MiniChama, type IdAba } from "./Icones";
@@ -69,6 +70,7 @@ type Vista =
   | { v: "meta"; dia: number }
   | { v: "estudo"; dia: number }
   | { v: "conta" }
+  | { v: "amigos"; aba: AbaAmigos }
   | { v: "tesouro" }
   | { v: "mana" }
   | { v: "marcoVersos"; n: number }
@@ -89,7 +91,7 @@ const gravarLocal = (chave: string, valor: string) => {
 export interface ChamaAppProps {
   armazem: Armazem;
   /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
-  cenaForcada?: { tipo: "meta"; dia: number };
+  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "amigos"; aba: AbaAmigos };
   marca?: string;
   onAreaMembros?: () => void;
   /** Pede a permissão de notificação e inscreve o aparelho. Sem isso (bancada), só guarda o horário. */
@@ -114,7 +116,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>("hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>(cenaForcada ? { v: "meta", dia: cenaForcada.dia } : { v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : { v: "amigos", aba: cenaForcada.aba }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
@@ -214,6 +216,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     armazem.biblia.carregar().then((b) => vivo && setLidosBiblia(b.estado.lidos ?? {})).catch(() => vivo && setLidosBiblia({}));
     return () => { vivo = false; };
   }, [armazem, aba]);
+  const amigosArmazem = armazem.amigos;
   const totalVersos = painel && lidosBiblia ? versosLidosDe(painel, lidosBiblia) : null;
   // Marco de versículos (100, 250, 500...): tela de comemoração uma vez (lembrado no aparelho).
   useEffect(() => {
@@ -223,9 +226,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     const m = marcoAlcancado(totalVersos, visto);
     if (!m) return;
     try { localStorage.setItem("chama-marco-versos", String(m)); } catch { /* segue */ }
+    // Feed dos amigos: o servidor registra o marco (uma vez por marco).
+    void amigosArmazem?.agir({ tipo: "marcoVersos", n: m }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- comemoração quando a soma cruza um marco
     if (visto > 0 || m > 100 || totalVersos >= 100) setVista((v) => (v.v === "abas" ? { v: "marcoVersos", n: m } : v));
-  }, [totalVersos]);
+  }, [totalVersos, amigosArmazem]);
 
   // Depois do dia 21 a Palavra do dia é o capítulo do plano de leitura ativo (se houver): vem do armazém da Bíblia.
   const [leitura, setLeitura] = useState<LeituraPlano | null>(null);
@@ -611,7 +616,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     );
   }
 
-  if (vista.v === "conta" && armazem.conta) {
+  if (vista.v === "amigos" && armazem.amigos) {
+    corpo = <AmigosTela amigos={armazem.amigos} codigo={painel.codigo} linkConvite={linkConvite} textoConvite={textoConvite} abrirEm={vista.aba} onVoltar={() => irPara({ v: "abas" })} />;
+  } else if (vista.v === "conta" && armazem.conta) {
     corpo = (
       <ContaTela
         armazem={armazem.conta}
@@ -619,6 +626,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
         onMudou={carregar}
         onAssinar={() => irPara({ v: "pagamento" })}
         onSair={onSair}
+        codigo={painel.codigo}
+        linkConvite={linkConvite}
+        textoConvite={textoConvite}
         chama={estado.chama}
         ligaNome={sit.liga.nome}
         lembrete={estado.lembrete}
@@ -893,6 +903,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
             </div>
             <span className="ch-tempo">termina em {tempoLiga}</span>
           </header>
+          {armazem.amigos && (
+            <button type="button" className="ch-btn ch-btn-claro" onClick={() => irPara({ v: "amigos", aba: "feed" })}>👥 Amigos e feed de conquistas</button>
+          )}
           <div className="ch-ligas-barra" aria-hidden="true">{painel.ligas.ligas.map((lg, i) => <i key={lg.id} className={i <= estado.liga.indice ? "on" : ""} />)}</div>
           <p className="ch-ligas-nomes">
             {painel.ligas.ligas.map((lg, i) => <span key={lg.id}>{i > 0 ? " · " : ""}{i === estado.liga.indice ? <b>{lg.nome}</b> : lg.nome}</span>)}
@@ -985,7 +998,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
           <div className="ch-card">
             <h2>Amigos</h2>
             <p className="ch-suave">{estado.amigos === 0 ? "Nenhum amigo aceitou ainda." : estado.amigos === 1 ? "1 amigo aceitou o convite e começou a jornada." : `${estado.amigos} amigos aceitaram o convite e começaram a jornada.`} Quando um amigo completa o dia 1, você ganha {XP.convite} XP e 1 brasa guardada.</p>
-            <button type="button" className="ch-btn" onClick={() => setConvidar(true)}>Convidar um amigo</button>
+            {armazem.amigos && <button type="button" className="ch-btn" onClick={() => irPara({ v: "amigos", aba: "feed" })}>Ver amigos e feed</button>}
+            <button type="button" className={armazem.amigos ? "ch-btn ch-btn-claro" : "ch-btn"} onClick={() => setConvidar(true)}>Convidar um amigo</button>
           </div>
           <div className="ch-card">
             <h2>Guardados no coração</h2>

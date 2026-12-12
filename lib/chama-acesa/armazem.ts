@@ -2,6 +2,8 @@
 //  - remoto: servidor (rota /api/membros/chama; as regras rodam lá)
 //  - local: no navegador (bancada /membros/chama-dev e uso sem a migração aplicada); roda as MESMAS regras.
 import type { Dia } from "./dias.ts";
+import { criarAmigosLocal, criarAmigosRemoto } from "./armazem-amigos.ts";
+import type { ArmazemAmigos } from "./amigos.ts";
 import { criarBibliaLocal, criarBibliaRemoto, type ArmazemBiblia, type ArmazemBibliaLocal } from "./armazem-biblia.ts";
 import { primeiroNome, validarNome, type Conta, type PlanoChama } from "./conta.ts";
 import { aleatorio, atualizarLiga, gerarBots, xpDoBot, type ConfigLigas } from "./ligas.ts";
@@ -44,6 +46,8 @@ export interface Armazem {
   agir(acao: Acao): Promise<RespostaAcao>;
   /** Bíblia (leitura, planos, notas, explicações): grátis e separada da jornada. */
   biblia?: ArmazemBiblia;
+  /** Amigos e feed (seguir, buscar por código/e-mail, reações). */
+  amigos?: ArmazemAmigos;
 }
 
 export type Chamada = <T = unknown>(path: string, init?: { method?: string; body?: unknown }) => Promise<T>;
@@ -52,6 +56,7 @@ export function criarArmazemRemoto(chamar: Chamada): Armazem {
   return {
     tipo: "remoto",
     biblia: criarBibliaRemoto(chamar),
+    amigos: criarAmigosRemoto(chamar),
     conta: {
       carregar: () => chamar<Conta>("/api/membros/chama-conta"),
       agir: (a) => chamar<Conta>("/api/membros/chama-conta", { body: a.tipo === "nome" ? { acao: "nome", nome: a.nome } : a.tipo === "mostrar" ? { acao: "mostrar", valor: a.valor } : a.tipo === "foto" ? { acao: "foto", dados: a.dados } : { acao: "removerFoto" } }),
@@ -146,6 +151,7 @@ export function criarArmazemLocal(
     return atualizarLiga(atualizarParaHoje(registrarAcesso(g.estado, hoje), hoje), hoje, SEMENTE_LOCAL, c.ligas);
   };
   const biblia = criarBibliaLocal(chave, { storage: st, hoje: () => hojeDe(ler()) });
+  const amigos = criarAmigosLocal(chave, { storage: st });
   const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.pago ? "vitalicio" : "gratis") as PlanoChama });
   const FOTOS = ["#f97316", "#22c55e", "#3b82f6", "#a855f7", "#ef4444", "#eab308"].map((cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${cor}'/><stop offset='1' stop-color='#0a0f1f'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='#fff' fill-opacity='.85'/><path d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='#fff' fill-opacity='.85'/></svg>`)}`);
   // Ranking real simulado (só bancada): reaproveita os nomes do ligas.json como "membros" com foto, e alguns que desligaram o ranking.
@@ -167,6 +173,7 @@ export function criarArmazemLocal(
   return {
     tipo: "local",
     biblia,
+    amigos,
     conta: {
       async carregar() {
         return contaDe(ler());
@@ -216,6 +223,7 @@ export function criarArmazemLocal(
       zerar() {
         st?.removeItem(k);
         biblia.dev.zerar();
+        amigos.dev.zerar();
       },
       definirChama(dias) {
         // Bancada: põe a sequência num número qualquer (ex.: 1000) para ver a chama e as metas.
@@ -258,7 +266,14 @@ export function criarArmazemLocal(
         }
         const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: true };
         gravar(g0);
+        amigos.dev.zerar();
         if (nome === "audio") return;
+        // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
+        if (nome === "amigos" || nome === "adicionar") {
+          this.simularHistorico(7);
+          amigos.dev.semear();
+          return;
+        }
         this.simularHistorico(nome === "meta" ? Math.max(1, n) : nome === "sem-audio" ? 10 : 6);
         const g = ler();
         if (nome === "brasa") g.estado = { ...g.estado, brasas: 2 };

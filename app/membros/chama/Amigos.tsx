@@ -1,0 +1,342 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { interpretarBusca, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
+import { Avatar } from "./Avatar";
+import { IconeBusca, IconeVoltar } from "./Icones";
+import "./amigos.css";
+
+export type AbaAmigos = "feed" | "amigos" | "adicionar";
+
+const ROTULO_RELACAO: Record<Relacao, string> = { voce: "Você", bloqueado: "Bloqueado", amigos: "Amigos", seguindo: "Seguindo", seguidor: "Segue você", nenhuma: "" };
+const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu certo. Tente de novo.");
+
+/** "há 5 min", "há 3 h", "ontem", "há 4 dias". */
+export function tempoRelativo(iso: string, agora = Date.now()): string {
+  const s = Math.max(0, Math.floor((agora - Date.parse(iso)) / 1000));
+  if (s < 90) return "agora";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "ontem" : `há ${d} dias`;
+}
+
+/** "Seu código: XXXX" com copiar e compartilhar (link de convite + código). Usado na tela Amigos e em Minha conta. */
+export function CodigoConta({ codigo, link, texto, aviso }: { codigo: string; link: string; texto: string; aviso?: (t: string) => void }) {
+  const [msg, setMsg] = useState("");
+  const dizer = (t: string) => { setMsg(t); aviso?.(t); window.setTimeout(() => setMsg(""), 3000); };
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(codigo); dizer("Código copiado."); } catch { dizer(`Seu código: ${codigo}`); }
+  };
+  const compartilhar = async () => {
+    const t = `${texto}\nMeu código no Chama Acesa: ${codigo}`;
+    try {
+      if (navigator.share) await navigator.share({ text: t, url: link });
+      else { await navigator.clipboard.writeText(`${t}`); dizer("Convite copiado."); }
+    } catch { /* a pessoa cancelou */ }
+  };
+  return (
+    <div className="ch-am-codigo">
+      <span className="ch-etiqueta">Seu código</span>
+      <b className="ch-am-codigo-n" aria-label={`Seu código: ${codigo.split("").join(" ")}`}>{codigo.toUpperCase()}</b>
+      <p className="ch-suave" style={{ margin: 0, fontSize: 14 }}>Passe para um amigo te achar e te seguir.</p>
+      <div className="ch-am-linha-btn">
+        <button type="button" className="ch-btn ch-btn-claro" onClick={() => void copiar()}>Copiar código</button>
+        <button type="button" className="ch-btn" onClick={() => void compartilhar()}>Compartilhar convite</button>
+      </div>
+      {msg && <small role="status" className="ch-suave">{msg}</small>}
+    </div>
+  );
+}
+
+function BotaoRelacao({ p, ocupado, onAcao }: { p: PessoaAmigo; ocupado: boolean; onAcao: (a: "seguir" | "deixarDeSeguir") => void }) {
+  if (p.relacao === "voce" || p.relacao === "bloqueado") return null;
+  const sigo = p.relacao === "seguindo" || p.relacao === "amigos";
+  return (
+    <button type="button" className={`ch-am-btn${sigo ? " on" : ""}`} disabled={ocupado} onClick={(e) => { e.stopPropagation(); onAcao(sigo ? "deixarDeSeguir" : "seguir"); }}>
+      {sigo ? "Seguindo" : p.relacao === "seguidor" ? "Seguir de volta" : "Seguir"}
+    </button>
+  );
+}
+
+function LinhaPessoa({ p, ocupado, onAbrir, onAcao }: { p: PessoaAmigo; ocupado: boolean; onAbrir: () => void; onAcao: (a: "seguir" | "deixarDeSeguir") => void }) {
+  return (
+    <li className="ch-am-pessoa">
+      <button type="button" className="ch-am-abrir" onClick={onAbrir} aria-label={`Ver o perfil de ${p.nome}`}>
+        <Avatar nome={p.nome} foto={p.foto} tamanho={44} />
+        <span className="ch-am-nome"><b>{p.nome}</b><small>🔥 {p.chama} {p.chama === 1 ? "dia" : "dias"}{ROTULO_RELACAO[p.relacao] ? ` · ${ROTULO_RELACAO[p.relacao]}` : ""}</small></span>
+      </button>
+      <BotaoRelacao p={p} ocupado={ocupado} onAcao={onAcao} />
+    </li>
+  );
+}
+
+// ---------------------------------------------------------------- feed
+
+const REACOES: { tipo: TipoReacao; emoji: string; nome: string }[] = [
+  { tipo: "aquecer", emoji: "🔥", nome: "Aquecer" },
+  { tipo: "amem", emoji: "🙏", nome: "Amém" },
+];
+
+function Feed({ amigos, onVerPerfil, onAdicionar }: { amigos: ArmazemAmigos; onVerPerfil: (codigo: string) => void; onAdicionar: () => void }) {
+  const [itens, setItens] = useState<ItemFeed[] | null>(null);
+  const [proximo, setProximo] = useState<string | null>(null);
+  const [erro, setErro] = useState("");
+  const [animando, setAnimando] = useState<string | null>(null);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const ocupado = useRef(false);
+
+  useEffect(() => {
+    let vivo = true;
+    amigos.feed().then((p) => { if (vivo) { setItens(p.itens); setProximo(p.proximo); } }).catch((e) => vivo && setErro(erroTxt(e)));
+    return () => { vivo = false; };
+  }, [amigos]);
+
+  const mais = async () => {
+    if (!proximo || carregandoMais) return;
+    setCarregandoMais(true);
+    try {
+      const p = await amigos.feed(proximo);
+      setItens((a) => [...(a ?? []), ...p.itens]);
+      setProximo(p.proximo);
+    } catch (e) { setErro(erroTxt(e)); } finally { setCarregandoMais(false); }
+  };
+
+  const reagir = async (item: ItemFeed, tipo: TipoReacao) => {
+    if (ocupado.current || item.quem.voce) return;
+    ocupado.current = true;
+    setErro("");
+    try {
+      const r = await amigos.agir({ tipo: "reagir", feed: item.id, reacao: tipo });
+      setItens((l) => (l ?? []).map((x) => (x.id === item.id ? { ...x, reacoes: r.reacoes ?? x.reacoes, minhas: r.minhas ?? x.minhas } : x)));
+      if (r.minhas?.includes(tipo)) { setAnimando(`${item.id}:${tipo}`); window.setTimeout(() => setAnimando(null), 700); }
+    } catch (e) { setErro(erroTxt(e)); } finally { ocupado.current = false; }
+  };
+
+  if (!itens) return erro ? <p role="alert" className="ch-nota">{erro}</p> : <p className="ch-suave">Abrindo o feed…</p>;
+  if (!itens.length) {
+    return (
+      <div className="ch-card ch-am-vazio">
+        <h2>Nada por aqui ainda</h2>
+        <p className="ch-suave">Quando quem você segue bater uma meta ou concluir um plano, aparece aqui. Comece achando um amigo pelo código.</p>
+        <button type="button" className="ch-btn" onClick={onAdicionar}>Adicionar um amigo</button>
+      </div>
+    );
+  }
+  return (
+    <div className="ch-am-feed">
+      {erro && <p role="alert" className="ch-nota">{erro}</p>}
+      <ul className="ch-am-lista">
+        {itens.map((it) => (
+          <li key={it.id} className="ch-am-item">
+            <div className="ch-am-item-topo">
+              <button type="button" className="ch-am-abrir" disabled={it.quem.voce || !it.quem.codigo} onClick={() => onVerPerfil(it.quem.codigo)} aria-label={it.quem.voce ? "Você" : `Ver o perfil de ${it.quem.nome}`}>
+                <Avatar nome={it.quem.nome} foto={it.quem.foto} tamanho={40} />
+              </button>
+              <div className="ch-am-item-txt">
+                <p>{it.texto}</p>
+                <small className="ch-suave">{tempoRelativo(it.criado)}</small>
+              </div>
+            </div>
+            <div className="ch-am-reacoes" role="group" aria-label="Reações">
+              {REACOES.map((r) => {
+                const on = it.minhas.includes(r.tipo);
+                const n = it.reacoes[r.tipo];
+                return (
+                  <button key={r.tipo} type="button" className={`ch-am-reacao${on ? " on" : ""}${animando === `${it.id}:${r.tipo}` ? " anima" : ""}`} aria-pressed={on} disabled={it.quem.voce} onClick={() => void reagir(it, r.tipo)}
+                    aria-label={`${r.nome}${n ? `: ${n}` : ""}`}>
+                    <span className="e" aria-hidden="true">{r.emoji}</span> {r.nome}{n > 0 && <b>{n}</b>}
+                  </button>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {proximo && <button type="button" className="ch-btn ch-btn-claro" disabled={carregandoMais} onClick={() => void mais()}>{carregandoMais ? "Carregando…" : "Ver mais"}</button>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- perfil
+
+function Perfil({ amigos, codigo, onVoltar, onMudou }: { amigos: ArmazemAmigos; codigo: string; onVoltar: () => void; onMudou: () => void }) {
+  const [p, setP] = useState<PerfilAmigo | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+
+  const recarregar = useCallback(() => amigos.perfil(codigo).then(setP).catch((e) => setErro(erroTxt(e))), [amigos, codigo]);
+  useEffect(() => { void recarregar(); }, [recarregar]);
+
+  const agir = async (tipo: "seguir" | "deixarDeSeguir" | "removerSeguidor" | "bloquear") => {
+    setOcupado(true);
+    setErro("");
+    try {
+      await amigos.agir({ tipo, codigo });
+      onMudou();
+      if (tipo === "bloquear") return onVoltar();
+      await recarregar();
+    } catch (e) { setErro(erroTxt(e)); } finally { setOcupado(false); setConfirmar(false); }
+  };
+
+  if (!p) return (
+    <div>
+      <button type="button" className="ch-voltar" aria-label="Voltar" onClick={onVoltar}><IconeVoltar /></button>
+      {erro ? <p role="alert" className="ch-nota">{erro}</p> : <p className="ch-suave">Abrindo o perfil…</p>}
+    </div>
+  );
+  const sigo = p.relacao === "seguindo" || p.relacao === "amigos";
+  return (
+    <div className="ch-am-perfil">
+      <button type="button" className="ch-voltar" aria-label="Voltar" onClick={onVoltar}><IconeVoltar /></button>
+      <div className="ch-am-perfil-topo">
+        <Avatar nome={p.nome} foto={p.foto} tamanho={96} />
+        <h2>{p.nome}</h2>
+        {ROTULO_RELACAO[p.relacao] && <span className="ch-am-selo">{ROTULO_RELACAO[p.relacao]}</span>}
+      </div>
+      <div className="ch-am-numeros">
+        <div><b>🔥 {p.chama}</b><small>chama atual</small></div>
+        {p.completo && <div><b>{p.maiorChama}</b><small>maior chama</small></div>}
+        {p.completo && <div><b>{p.diasFeitos}</b><small>dias feitos</small></div>}
+      </div>
+      {p.completo ? (
+        p.medalhas && p.medalhas.length > 0 && (
+          <div className="ch-cartao">
+            <span className="ch-etiqueta">Metas e medalhas</span>
+            <p className="ch-am-medalhas">{p.medalhas.map((m) => <span key={m} className="ch-am-medalha">{m.startsWith("meta") ? `${m.slice(4)} dias` : m === "jornada" ? "Jornada de 21 dias" : m}</span>)}</p>
+          </div>
+        )
+      ) : <p className="ch-nota">Este perfil é privado. Os detalhes aparecem para quem é amigo de volta.</p>}
+      {erro && <p role="alert" className="ch-nota">{erro}</p>}
+      <div className="ch-am-acoes">
+        <button type="button" className={`ch-btn${sigo ? " ch-btn-claro" : ""}`} disabled={ocupado} onClick={() => void agir(sigo ? "deixarDeSeguir" : "seguir")}>{sigo ? "Deixar de seguir" : p.relacao === "seguidor" ? "Seguir de volta" : "Seguir"}</button>
+        {(p.relacao === "seguidor" || p.relacao === "amigos") && <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={() => void agir("removerSeguidor")}>Remover seguidor</button>}
+        {!confirmar ? (
+          <button type="button" className="ch-link" onClick={() => setConfirmar(true)}>Bloquear</button>
+        ) : (
+          <div className="ch-nota">
+            <p style={{ margin: "0 0 8px" }}>Bloquear desfaz o seguir dos dois lados e vocês não se veem mais. Continuar?</p>
+            <div className="ch-am-linha-btn">
+              <button type="button" className="ch-btn ch-btn-claro" onClick={() => setConfirmar(false)}>Cancelar</button>
+              <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void agir("bloquear")}>Bloquear</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- amigos (listas) e adicionar
+
+function Listas({ amigos, onAbrir, atualizar, vez }: { amigos: ArmazemAmigos; onAbrir: (c: string) => void; atualizar: () => void; vez: number }) {
+  const [lista, setLista] = useState<ListaAmigos | null>(null);
+  const [qual, setQual] = useState<"seguindo" | "seguidores">("seguindo");
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    amigos.lista().then((l) => vivo && setLista(l)).catch((e) => vivo && setErro(erroTxt(e)));
+    return () => { vivo = false; };
+  }, [amigos, vez]);
+
+  const agir = async (codigo: string, tipo: "seguir" | "deixarDeSeguir") => {
+    setOcupado(true);
+    setErro("");
+    try { await amigos.agir({ tipo, codigo }); setLista(await amigos.lista()); atualizar(); } catch (e) { setErro(erroTxt(e)); } finally { setOcupado(false); }
+  };
+  if (!lista) return erro ? <p role="alert" className="ch-nota">{erro}</p> : <p className="ch-suave">Abrindo a lista…</p>;
+  const itens = lista[qual];
+  return (
+    <div className="ch-am-listas">
+      <div className="ch-segm" role="radiogroup" aria-label="Lista">
+        <button type="button" role="radio" aria-checked={qual === "seguindo"} onClick={() => setQual("seguindo")}>Seguindo {lista.seguindo.length}</button>
+        <button type="button" role="radio" aria-checked={qual === "seguidores"} onClick={() => setQual("seguidores")}>Seguidores {lista.seguidores.length}</button>
+      </div>
+      {erro && <p role="alert" className="ch-nota">{erro}</p>}
+      {itens.length ? (
+        <ul className="ch-am-lista">{itens.map((p) => <LinhaPessoa key={p.codigo} p={p} ocupado={ocupado} onAbrir={() => onAbrir(p.codigo)} onAcao={(a) => void agir(p.codigo, a)} />)}</ul>
+      ) : <p className="ch-nota">{qual === "seguindo" ? "Você ainda não segue ninguém. Use a aba Adicionar." : "Ninguém te segue ainda. Compartilhe o seu código."}</p>}
+    </div>
+  );
+}
+
+function Adicionar({ amigos, codigo, link, texto, onAbrir, atualizar }: { amigos: ArmazemAmigos; codigo: string; link: string; texto: string; onAbrir: (c: string) => void; atualizar: () => void }) {
+  const [campo, setCampo] = useState("");
+  const [res, setRes] = useState<{ pessoa: PessoaAmigo | null; restantes: number } | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  const procurar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErro("");
+    setRes(null);
+    const b = interpretarBusca(campo);
+    if (b.tipo === "invalida") return setErro(b.erro);
+    setOcupado(true);
+    try { setRes(await amigos.buscar(campo)); } catch (x) { setErro(erroTxt(x)); } finally { setOcupado(false); }
+  };
+  const agir = async (tipo: "seguir" | "deixarDeSeguir") => {
+    if (!res?.pessoa) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      const r = await amigos.agir({ tipo, codigo: res.pessoa.codigo });
+      setRes({ ...res, pessoa: { ...res.pessoa, relacao: r.relacao ?? res.pessoa.relacao } });
+      atualizar();
+    } catch (x) { setErro(erroTxt(x)); } finally { setOcupado(false); }
+  };
+  return (
+    <div className="ch-am-adicionar">
+      <form className="ch-cartao" onSubmit={(e) => void procurar(e)}>
+        <label className="ch-campo">
+          <span>Código da conta ou e-mail</span>
+          <input type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="2fc45b7b ou nome@exemplo.com" value={campo} maxLength={120} onChange={(e) => setCampo(e.target.value)} />
+          <small className="ch-suave" style={{ fontWeight: 400, fontSize: 14 }}>Para achar pelo e-mail, digite ele inteiro.</small>
+        </label>
+        <button type="submit" className="ch-btn" disabled={ocupado || !campo.trim()}><IconeBusca tam={18} /> {ocupado ? "Procurando…" : "Procurar"}</button>
+      </form>
+      {erro && <p role="alert" className="ch-nota">{erro}</p>}
+      {res && (res.pessoa ? (
+        <ul className="ch-am-lista"><LinhaPessoa p={res.pessoa} ocupado={ocupado} onAbrir={() => onAbrir(res.pessoa!.codigo)} onAcao={(a) => void agir(a)} /></ul>
+      ) : <p className="ch-nota">Não encontramos ninguém com esse código ou e-mail.</p>)}
+      <CodigoConta codigo={codigo} link={link} texto={texto} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- tela
+
+export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm = "feed", onVoltar }: { amigos: ArmazemAmigos; codigo: string; linkConvite: string; textoConvite: string; abrirEm?: AbaAmigos; onVoltar: () => void }) {
+  const [aba, setAba] = useState<AbaAmigos>(abrirEm);
+  const [perfil, setPerfil] = useState<string | null>(null);
+  const [vez, setVez] = useState(0);
+  const mudou = () => setVez((v) => v + 1);
+
+  if (perfil) {
+    return (
+      <div className="ch-cheia ch-passo ch-amigos">
+        <Perfil amigos={amigos} codigo={perfil} onVoltar={() => setPerfil(null)} onMudou={mudou} />
+      </div>
+    );
+  }
+  return (
+    <div className="ch-cheia ch-passo ch-amigos">
+      <header className="ch-conta-cab">
+        <button type="button" className="ch-voltar" aria-label="Voltar" onClick={onVoltar}><IconeVoltar /></button>
+        <h1>Amigos</h1>
+      </header>
+      <div className="ch-segm ch-am-abas" role="radiogroup" aria-label="Seção">
+        <button type="button" role="radio" aria-checked={aba === "feed"} onClick={() => setAba("feed")}>Feed</button>
+        <button type="button" role="radio" aria-checked={aba === "amigos"} onClick={() => setAba("amigos")}>Amigos</button>
+        <button type="button" role="radio" aria-checked={aba === "adicionar"} onClick={() => setAba("adicionar")}>Adicionar</button>
+      </div>
+      {aba === "feed" && <Feed key={vez} amigos={amigos} onVerPerfil={setPerfil} onAdicionar={() => setAba("adicionar")} />}
+      {aba === "amigos" && <Listas amigos={amigos} onAbrir={setPerfil} atualizar={mudou} vez={vez} />}
+      {aba === "adicionar" && <Adicionar amigos={amigos} codigo={codigo} link={linkConvite} texto={textoConvite} onAbrir={setPerfil} atualizar={mudou} />}
+    </div>
+  );
+}

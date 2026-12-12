@@ -11,6 +11,8 @@ import { primeiroNome } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { SORTEIOS_MANA } from "@/lib/chama-acesa/mana";
+import { eventosDaTransicao } from "@/lib/chama-acesa/amigos";
+import { registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
 import { aplicarAcao, atualizarParaHoje, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
 // Jornada do Chama Acesa na conta de cada pessoa. As regras (chama, brasa, um dia por dia, dia 4 só com compra, XP, liga)
@@ -80,10 +82,17 @@ export async function GET(request: Request) {
     const hoje = dataSP();
     const [salvo, conta] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
     const estado = await emDia(salvo, hoje, user, area, conta);
-    if (estado !== salvo) await salvarEstado(user.id, area.id, estado, user.name);
+    if (estado !== salvo) {
+      await salvarEstado(user.id, area.id, estado, user.name);
+      // Feed dos amigos: virou a semana e a pessoa subiu de liga.
+      await registrarEventos(user.id, eventosDaTransicao(salvo, estado, [], nomeDaLiga).filter((e) => e.tipo === "liga"));
+    }
     return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta)), amigosLista: await listarAmigos(user.id).catch(() => []) };
   });
 }
+
+/** Nome da liga pelo índice (para o texto do feed). */
+const nomeDaLiga = (indice: number) => carregarLigas().ligas[indice]?.nome ?? "";
 
 const CHECKS: Check[] = ["leu", "orou", "missao"];
 
@@ -111,11 +120,14 @@ export async function POST(request: Request) {
     const conta = await carregarConta(user.id);
     // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
     const amigo = acao.tipo === "darBrasa" ? ((await listarAmigos(user.id)).find((a) => a.codigo === acao.para) ?? null) : undefined;
-    const r = aplicarAcao(await emDia(await carregarEstado(user.id), hoje, user, area, conta), acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano), amigo, sorteio: Array.from({ length: SORTEIOS_MANA }, () => Math.random()) });
+    const antes = await emDia(await carregarEstado(user.id), hoje, user, area, conta);
+    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano), amigo, sorteio: Array.from({ length: SORTEIOS_MANA }, () => Math.random()) });
     if (r.erro) throw new OpError(r.erro);
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
     await salvarEstado(user.id, area.id, r.estado, user.name);
+    // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
+    await registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta"));
     // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
     if (r.completouDia === 1) await premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e));
     return { ...painel(r.estado, hoje, user, area, acesso, conta, await rankingAtual(r.estado, hoje, user, area, conta)), amigosLista: await listarAmigos(user.id).catch(() => []), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana };
