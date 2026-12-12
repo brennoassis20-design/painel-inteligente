@@ -10,6 +10,8 @@ import type { Painel } from "@/lib/chama-acesa/painel";
 import { diaAtual, diasConcluidos, inicioSemana, NOME_JORNADA, ultimoDiaGratis, podeAbrir, somarDias, statusDoDia, TOTAL_DIAS, XP, type Check, type StatusDia } from "@/lib/chama-acesa/regras";
 import { progressoBiblia } from "@/lib/chama-acesa/biblia-estudo";
 import { aplicarTemaNaPagina, lerLetra, lerTema, salvarLetra, salvarTema, type Letra, type Tema } from "@/lib/chama-acesa/tema";
+import { CHAVE_ADIADO, CHAVE_METAS_VISTAS, cenaDeAbertura, deveComemorarMeta, diasSalvosPelaBrasa, lerMetasVistas, semanaDaTela, type DiaSemana } from "@/lib/chama-acesa/cenas";
+import type { Restauravel } from "@/lib/chama-acesa/regras";
 import { diasDasMetas, idEstudo, metaDoDia, metasAlcancadas, proximaMeta, type Meta } from "@/lib/chama-acesa/marcos";
 import { montarDiaContinuo, type DiaContinuo, type LeituraPlano } from "@/lib/chama-acesa/continuo";
 import { situacaoDoPlano } from "@/lib/chama-acesa/biblia-estudo";
@@ -27,6 +29,8 @@ import { iniciarMusica, lerSomLigado, pararMusica, prepararAudio, salvarSomLigad
 import { Biblia } from "./Biblia";
 import { Avatar } from "./Avatar";
 import { Chama } from "./Chama";
+import { CenaApagando, CenaBrasa, CenaMeta } from "./Cenas";
+import { OuvirDevocional } from "./Ouvir";
 import { ContaTela } from "./Conta";
 import { ExtrasCard, FaixaVigilia } from "./Extras";
 import { OfertasBloco } from "./Ofertas";
@@ -70,8 +74,22 @@ type Vista =
   | { v: "marcoVersos"; n: number }
   | { v: "volta" };
 
+/** Tela cheia de abertura: a brasa guardou a chama, ou a chama está apagando (ainda dá para restaurar). */
+type CenaTela =
+  | { tipo: "brasa"; chama: number; salvos: number; brasas: number; semana: DiaSemana[] }
+  | { tipo: "apagando"; r: Restauravel };
+
+const lerLocal = (chave: string): string | null => {
+  try { return localStorage.getItem(chave); } catch { return null; }
+};
+const gravarLocal = (chave: string, valor: string) => {
+  try { localStorage.setItem(chave, valor); } catch { /* sem armazenamento: segue */ }
+};
+
 export interface ChamaAppProps {
   armazem: Armazem;
+  /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
+  cenaForcada?: { tipo: "meta"; dia: number };
   marca?: string;
   onAreaMembros?: () => void;
   /** Pede a permissão de notificação e inscreve o aparelho. Sem isso (bancada), só guarda o horário. */
@@ -91,12 +109,13 @@ const diasTxt = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 /** Índice dos livros da Bíblia (carregado uma vez, para abrir versículos do Desafio). */
 let indiceBiblia: { sigla: string; nome: string; capitulos: number }[] | undefined;
 
-export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto" }: ChamaAppProps) {
+export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada }: ChamaAppProps) {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>("hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>({ v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? { v: "meta", dia: cenaForcada.dia } : { v: "abas" });
+  const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
   const [xpPop, setXpPop] = useState<{ n: number; k: number } | null>(null);
@@ -169,6 +188,23 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     // eslint-disable-next-line react-hooks/set-state-in-effect -- decide uma vez por dia, depois de carregar
     setPopupAvisos(true);
   }, [painel, onAtivarPush]);
+
+  // Telas de abertura (brasa guardou / chama apagando): decidem uma vez ao carregar; ficam até a pessoa continuar.
+  useEffect(() => {
+    if (!painel) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- decide a tela de abertura quando o painel chega
+    setCena((atual) => {
+      if (atual) return atual;
+      const e = painel.estado;
+      const c = cenaDeAbertura(e, painel.hoje, lerLocal(CHAVE_ADIADO));
+      if (c === "apagando" && e.restauravel) return { tipo: "apagando", r: e.restauravel };
+      if (c === "brasa") {
+        const salvos = diasSalvosPelaBrasa(e, painel.hoje);
+        return { tipo: "brasa", chama: e.chama, salvos, brasas: e.brasas, semana: semanaDaTela(e, painel.hoje, salvos) };
+      }
+      return null;
+    });
+  }, [painel]);
 
   // Palavra no coração: capítulos lidos na Bíblia (para somar os versículos lidos).
   const [lidosBiblia, setLidosBiblia] = useState<Record<string, number[]> | null>(null);
@@ -431,7 +467,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
           else if (vista.r.completouDia === TOTAL_DIAS) irPara({ v: "celebracao" });
           else {
             const nova = vista.r.novasMedalhas.filter((m) => /^meta\d+$/.test(m)).map((m) => Number(m.slice(4))).sort((x, y) => y - x)[0];
-            irPara(nova ? { v: "meta", dia: nova } : { v: "abas" });
+            const vistas = lerMetasVistas(lerLocal(CHAVE_METAS_VISTAS));
+            if (nova && deveComemorarMeta(nova, diasMetas, vistas)) {
+              gravarLocal(CHAVE_METAS_VISTAS, JSON.stringify([...vistas, nova]));
+              irPara({ v: "meta", dia: nova });
+            } else irPara({ v: "abas" });
           }
         }}
       />
@@ -487,6 +527,46 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   }
 
   const maxBrasas = maxBrasasDoPlano(painel.perfil.plano);
+  // "Agora não" (e qualquer saída da tela de chama apagando) guarda o dia: não aparece de novo hoje, mas dá para restaurar até o prazo.
+  const fecharApagando = () => {
+    gravarLocal(CHAVE_ADIADO, hoje);
+    setCena(null);
+  };
+  if (vista.v === "abas" && cena?.tipo === "brasa") {
+    corpo = (
+      <CenaBrasa
+        chama={cena.chama}
+        salvos={cena.salvos}
+        brasas={cena.brasas}
+        semana={cena.semana}
+        onContinuar={() => {
+          setCena(null);
+          void agir({ tipo: "limparAvisos" });
+        }}
+      />
+    );
+  } else if (vista.v === "abas" && cena?.tipo === "apagando") {
+    corpo = (
+      <CenaApagando
+        r={cena.r}
+        hoje={hoje}
+        talentos={estado.talentos ?? 0}
+        chamaAtual={estado.chama}
+        brasas={estado.brasas}
+        maxBrasas={maxBrasas}
+        onRestaurar={async () => Boolean(await agir({ tipo: "restaurar", modo: "talentos" }))}
+        onComprarBrasa={async () => Boolean(await agir({ tipo: "comprarBrasa" }))}
+        onAgoraNao={fecharApagando}
+        onContinuar={() => {
+          fecharApagando();
+          void agir({ tipo: "limparAvisos" });
+        }}
+        onLeitura={() => { fecharApagando(); irPara({ v: "volta" }); }}
+        onPratica={() => { fecharApagando(); irPara({ v: "pratica" }); }}
+        onFazerDia={() => { fecharApagando(); voltarAoDia(); }}
+      />
+    );
+  }
   if (vista.v === "mana") {
     corpo = (
       <ManaTela
@@ -564,17 +644,14 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   } else if (vista.v === "meta") {
     const m = metaDe(vista.dia);
     corpo = (
-      <div className="ch-cheia ch-celebra">
-        <div className="ch-confete" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ left: `${(i * 7 + 3) % 100}%`, animationDelay: `${(i % 7) * 0.25}s` }} />)}</div>
-        <Chama dias={vista.dia} acendendo />
-        <span className="ch-etiqueta">Meta alcançada</span>
-        <h1>{diasTxt(vista.dia)} de chama!</h1>
-        <p className="ch-grande">{m?.nome ?? ""}</p>
-        {m && m.estudo ? <p className="ch-suave">Tem um estudo bíblico esperando por você: ele é sobre este número.</p> : null}
-        <button type="button" className="ch-btn ch-btn-grande" onClick={() => irPara({ v: "estudo", dia: vista.dia })}>Abrir o estudo de hoje</button>
-        <button type="button" className="ch-btn ch-btn-claro" onClick={() => void compartilhar()}>Compartilhar minha chama</button>
-        <button type="button" className="ch-link" onClick={() => irPara({ v: "abas" })}>Agora não</button>
-      </div>
+      <CenaMeta
+        dia={vista.dia}
+        nome={m?.nome}
+        temEstudo={Boolean(m && m.estudo)}
+        onEstudo={() => irPara({ v: "estudo", dia: vista.dia })}
+        onCompartilhar={() => void compartilhar()}
+        onContinuar={() => irPara({ v: "abas" })}
+      />
     );
   } else if (vista.v === "estudo") {
     const m = metaDe(vista.dia);
@@ -629,11 +706,6 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   ];
   return (
     <Raiz tema={tema} letra={letra}>
-      {estado.avisos.includes("brasa_salvou") && (
-        <Faixa tom="brasa" onFechar={() => void agir({ tipo: "limparAvisos" })}>
-          <b>Sua brasa guardada salvou a chama!</b> Você ficou um dia sem entrar e a brasa cobriu. Cuide dela hoje.
-        </Faixa>
-      )}
       {estado.avisos.includes("chama_restaurada") && (
         <Faixa tom="brasa" onFechar={() => void agir({ tipo: "limparAvisos" })}>
           <b>A chama voltou!</b> {diasTxt(estado.chama)} de chama acesa. “Tinha-se perdido, e foi achado.”
@@ -1100,6 +1172,7 @@ function Passo({ dia, passo, feito, onVoltar, onConcluir, onAbrirBiblia }: { dia
       {passo === "leu" && (
         <>
           <h1>{dia.titulo}</h1>
+          <OuvirDevocional dia={dia.dia} />
           {dia.versiculo ? <blockquote className="ch-versiculo">“{dia.versiculo}”<cite>{dia.referencia}</cite></blockquote> : <p className="ch-grande">{dia.referencia}</p>}
           {paragrafos(dia.reflexao).map((t, i) => <p key={i} className="ch-texto">{t}</p>)}
           {"doPlano" in dia && dia.doPlano && <button type="button" className="ch-btn ch-btn-claro" onClick={onAbrirBiblia}>Abrir a Bíblia para ler</button>}
@@ -1187,6 +1260,7 @@ function Revisao({ dia, onVoltar }: { dia: Dia; onVoltar: () => void }) {
       <button type="button" className="ch-voltar" aria-label="Voltar" onClick={onVoltar}><IconeVoltar /></button>
       <span className="ch-etiqueta">Dia {dia.dia} · concluído</span>
       <h1>{dia.titulo}</h1>
+      <OuvirDevocional dia={dia.dia} />
       <blockquote className="ch-versiculo">“{dia.versiculo}”<cite>{dia.referencia}</cite></blockquote>
       {paragrafos(dia.reflexao).map((t, i) => <p key={i} className="ch-texto">{t}</p>)}
       <h2>Oração</h2>

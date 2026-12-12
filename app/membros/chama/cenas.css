@@ -1,0 +1,117 @@
+/* Telas de tela cheia da chama: brasa guardou (gelo quebrando), chama apagando e meta batida.
+   Só transform/opacity nas animações. Letra mínima 14 px (--ch-k). Com "reduzir movimento": sem cacos e sem faíscas, só fade. */
+.ch-cena { position: relative; overflow: hidden; margin-inline: calc(-1 * max(20px, env(safe-area-inset-left))) calc(-1 * max(20px, env(safe-area-inset-right))); align-content: start; justify-items: center; min-height: calc(100dvh - 16px); padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-bottom)); gap: 12px; cursor: default; touch-action: manipulation; }
+.ch-cena h1 { margin: 4px 0 0; text-wrap: balance; }
+.ch-cena p { margin: 0; text-wrap: pretty; }
+
+/* ---------- gelo ---------- */
+.ch-gelo { position: relative; width: 220px; height: 260px; display: grid; place-items: center; flex: none; }
+.ch-gelo-brilho { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(125, 211, 252, 0.38), transparent 72%); opacity: 1; transition: opacity 0.5s; }
+.ch-gelo.f2 .ch-gelo-brilho, .ch-gelo.f3 .ch-gelo-brilho { background: radial-gradient(closest-side, var(--ch-brilho-chama), transparent 72%); }
+.ch-gelo-chama { position: relative; z-index: 1; display: grid; place-items: end center; height: 150px; transition: filter 0.5s ease; will-change: filter; }
+.ch-gelo-chama.frio { filter: hue-rotate(170deg) saturate(0.55) brightness(1.2); }
+.ch-gelo.cinza .ch-gelo-chama.frio { filter: grayscale(1) brightness(0.85) contrast(0.9); }
+.ch-gelo-vao { position: absolute; inset: 0; z-index: 2; transition: opacity 0.4s; }
+.ch-gelo-vao.some { opacity: 0; transition: none; }
+.ch-gelo-bloco { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 18px rgba(125, 211, 252, 0.55)); animation: ch-gelo-brilha 2.4s ease-in-out infinite alternate; }
+.ch-gelo-rachas path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ch-gelo-bloco.racha { animation: ch-gelo-treme 0.09s linear infinite alternate; }
+.ch-gelo-bloco.racha .ch-gelo-rachas path { animation: ch-gelo-racha 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) forwards; }
+.ch-gelo-bloco.racha .ch-gelo-rachas path:nth-child(2) { animation-delay: 0.08s; }
+.ch-gelo-bloco.racha .ch-gelo-rachas path:nth-child(3) { animation-delay: 0.16s; }
+.ch-gelo-bloco.racha .ch-gelo-rachas path:nth-child(4) { animation-delay: 0.24s; }
+.ch-gelo-bloco.racha .ch-gelo-rachas path:nth-child(5) { animation-delay: 0.4s; }
+.ch-gelo-bloco.racha .ch-gelo-rachas path:nth-child(6) { animation-delay: 0.5s; }
+@keyframes ch-gelo-brilha { from { opacity: 0.94; } to { opacity: 1; } }
+@keyframes ch-gelo-racha { to { stroke-dashoffset: 0; } }
+@keyframes ch-gelo-treme { from { transform: translate(-1.6px, 0.6px) rotate(-0.4deg); } to { transform: translate(1.6px, -0.6px) rotate(0.4deg); } }
+
+/* cacos: sobem um pouco, caem com gravidade (ease-in), giram e somem */
+.ch-gelo-cacos { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ch-gelo-cacos i { position: absolute; width: 25%; height: 20%; background: linear-gradient(135deg, rgba(230, 251, 255, 0.95), rgba(95, 190, 240, 0.85)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); animation: ch-caco 1.35s both; will-change: transform, opacity; }
+@keyframes ch-caco {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); }
+  28% { transform: translate(calc(var(--dx) * 0.55), var(--up)) rotate(calc(var(--rot) * 0.3)); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0.05, 0.95, 0.6); }
+  85% { opacity: 0.95; }
+  100% { transform: translate(var(--dx), var(--fall)) rotate(var(--rot)); opacity: 0; }
+}
+
+/* "puf" de brilho quente quando o gelo quebra */
+.ch-gelo-puf { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: grid; place-items: center; }
+.ch-gelo-puf .aro { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(closest-side, #fff3c4, rgba(255, 138, 31, 0.75) 55%, transparent 100%); animation: ch-puf 0.8s ease-out both; }
+@keyframes ch-puf { 0% { transform: scale(0.2); opacity: 0.95; } 100% { transform: scale(2.1); opacity: 0; } }
+
+/* faíscas e confete em tons de fogo */
+.ch-faiscas { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.ch-faiscas i { position: absolute; left: 0; top: 0; border-radius: 50%; animation: ch-faisca 1.6s cubic-bezier(0.1, 0.7, 0.3, 1) both; will-change: transform, opacity; }
+.ch-faiscas i.ret { border-radius: 2px; }
+@keyframes ch-faisca {
+  0% { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 1; }
+  55% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) * 0.5)) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  100% { transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) + var(--g))) rotate(var(--r)) scale(0.8); opacity: 0; }
+}
+
+/* ---------- número, textos, semana ---------- */
+.ch-cena-num { display: grid; justify-items: center; line-height: 1; opacity: 0; transform: scale(0.8); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.ch-cena-num.ver { opacity: 1; transform: none; }
+.ch-cena-num b { font: 800 calc(64px * var(--ch-k, 1))/1 var(--ch-f-num), sans-serif; color: var(--ch-fg); font-variant-numeric: tabular-nums; }
+.ch-cena-num.grande b { font-size: calc(84px * var(--ch-k, 1)); color: var(--ch-ouro); }
+.ch-cena-num.apagada b { color: var(--ch-suave); }
+.ch-cena-num > span { margin-top: 6px; font-size: calc(15px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-suave); }
+.ch-cena.restaurada .ch-cena-num b { color: var(--ch-ouro); }
+
+.ch-rola { display: inline-grid; overflow: hidden; height: 1.08em; padding: 0 0.04em; vertical-align: bottom; }
+.ch-rola > span { grid-area: 1 / 1; display: block; transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.5s; }
+.ch-rola .novo { transform: translateY(105%); opacity: 0; }
+.ch-rola.ativo .velho { transform: translateY(-105%); opacity: 0; }
+.ch-rola.ativo .novo { transform: none; opacity: 1; }
+
+.ch-cena-resta, .ch-cena-surge { opacity: 0; transform: translateY(8px); transition: opacity 0.5s, transform 0.5s; }
+.ch-cena-resta.ver, .ch-cena-surge.ver { opacity: 1; transform: none; }
+.ch-cena-resta { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ch-ouro); font-size: calc(16px * var(--ch-k, 1)); }
+.ch-cena-saldo { display: inline-flex; align-items: center; gap: 8px; background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 999px; padding: 8px 14px; font-size: calc(15px * var(--ch-k, 1)); color: var(--ch-texto2); }
+.ch-cena-saldo b { color: var(--ch-ouro); }
+.ch-cena-rodape { display: grid; gap: 10px; width: 100%; margin-top: 8px; opacity: 0; transform: translateY(10px); transition: opacity 0.5s, transform 0.5s; }
+.ch-cena-rodape.ver { opacity: 1; transform: none; }
+.ch-cena .ch-ok { color: var(--ch-ok); font-weight: 700; text-align: center; }
+.ch-cena-esforco { display: grid; gap: 8px; width: 100%; text-align: left; }
+.ch-cena-esforco .ch-passos-volta { margin: 4px 0; }
+
+.ch-cena-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; max-width: 360px; margin-top: 6px; }
+.ch-cena-semana > div { display: grid; justify-items: center; gap: 6px; }
+.ch-cena-semana > div > span { font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-suave); }
+.ch-cena-bola { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--ch-linha-forte); background: var(--ch-q-vazio-bg); transition: background 0.5s, border-color 0.5s, transform 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.ch-cena-bola.feito { background: var(--ch-q-feito-bg); border-color: var(--ch-acento); color: var(--ch-q-feito-fg); }
+.ch-cena-bola.salvo { background: #7dd3fc; border-color: #bff0ff; transform: scale(1.12); box-shadow: 0 0 14px rgba(125, 211, 252, 0.7); }
+.ch-cena-bola.salvo .gota { width: 12px; height: 16px; background: #0b3a55; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; opacity: 0.85; }
+.ch-cena-bola.hoje { border-style: dashed; border-color: var(--ch-acento); }
+
+/* ---------- meta batida ---------- */
+.ch-meta-palco { position: relative; width: 240px; height: 230px; display: grid; place-items: center; flex: none; }
+.ch-meta-chama { position: relative; z-index: 2; transform-origin: 50% 90%; animation: ch-respira 2.2s ease-in-out infinite; }
+.ch-cena.meta[data-fase="1"] .ch-meta-chama, .ch-cena.meta[data-fase="2"] .ch-meta-chama { transform: scale(1.18); }
+.ch-meta-palco .anel { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--ch-ouro); box-shadow: 0 0 24px var(--ch-acento), inset 0 0 18px rgba(255, 179, 71, 0.5); opacity: 0; animation: ch-anel 1.5s ease-out 0.15s both; }
+.ch-meta-palco .anel.dois { animation-delay: 0.55s; }
+@keyframes ch-respira { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
+@keyframes ch-anel { 0% { transform: scale(0.4); opacity: 0.95; } 100% { transform: scale(3); opacity: 0; } }
+
+.ch-cena.apagando:not(.restaurada) .ch-gelo { transform: scale(0.74); margin: -32px 0 -36px; }
+@media (max-width: 380px) {
+  .ch-gelo { transform: scale(0.88); margin: -14px 0; }
+}
+
+/* ---------- devocional em áudio ---------- */
+.ch-ouvir { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; text-align: left; background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 20px; padding: 12px 14px; }
+.ch-ouvir-play { grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ch-btn-bg); color: var(--ch-btn-fg); display: grid; place-items: center; cursor: pointer; }
+.ch-ouvir-play svg { width: 22px; height: 22px; fill: currentColor; }
+.ch-ouvir-tit { font-weight: 800; font-size: calc(15px * var(--ch-k, 1)); color: var(--ch-fg); }
+.ch-ouvir-vel { min-width: 56px; min-height: 44px; border-radius: 999px; border: 1px solid var(--ch-linha-forte); background: var(--ch-card2); color: var(--ch-fg); font-weight: 800; font-size: calc(14px * var(--ch-k, 1)); cursor: pointer; }
+.ch-ouvir-barra { grid-column: 2 / span 2; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); font-variant-numeric: tabular-nums; }
+.ch-ouvir-barra input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--ch-acento); background: transparent; }
+.ch-ouvir-erro { grid-column: 1 / -1; color: var(--ch-erro); font-size: calc(14px * var(--ch-k, 1)); }
+
+/* ---------- reduzir movimento: sem cacos nem faíscas, só um fade simples ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ch .ch-gelo-vao, .ch .ch-gelo-chama, .ch .ch-gelo-brilho, .ch .ch-cena-resta, .ch .ch-cena-surge, .ch .ch-cena-rodape, .ch .ch-cena-num { transition: opacity 0.5s, filter 0.5s !important; }
+  .ch-faiscas, .ch-gelo-cacos, .ch-gelo-puf, .ch-meta-palco .anel { display: none !important; }
+}

@@ -97,6 +97,8 @@ export interface ArmazemLocal extends Armazem {
     definirChama(dias: number): void;
     /** Estado coerente de quem vem usando o app: N dias concluídos até ontem (histórico, checks, XP, semana e metas). Só bancada. */
     simularHistorico(dias: number): void;
+    /** Bancada: monta uma situação pronta para ver cada tela (começa do zero). Nomes: brasa, apagando, apagando-sem-talentos, meta, audio, sem-audio. */
+    cenario(nome: string, n?: number): void;
     /** Pula para a próxima segunda-feira 00h (fecha a semana da liga). */
     virarSemana(): void;
     /** Entram N membros reais simulados na liga (com fotos e alguns anônimos); 0 desliga. Passando do mínimo, o ranking vira "real". */
@@ -247,6 +249,23 @@ export function criarArmazemLocal(
         if (n >= 21) medalhas.push("jornada");
         g.estado = { ...g.estado, chama: n, maior: Math.max(g.estado.maior, n), ultimaData: n > 0 ? somarDias(hoje, -1) : null, diasAtivos: n, inicio: n > 0 ? somarDias(hoje, -n) : null, concluidos, checks, xp, xpSemana, medalhas, brasas: Math.min(2, Math.floor(n / 7)), lembrete: "07:00" };
         gravar(g);
+      },
+      cenario(nome, n = 7) {
+        // Estado de quem vem usando o app, com a compra feita (dias 4 em diante abertos). Depois, ajusta o que cada tela precisa.
+        st?.removeItem(k);
+        for (const chave of ["chama-apagando-adiado", "chama-metas-vistas"]) {
+          try { (typeof window !== "undefined" ? window.localStorage : undefined)?.removeItem(chave); } catch { /* segue */ }
+        }
+        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: true };
+        gravar(g0);
+        if (nome === "audio") return;
+        this.simularHistorico(nome === "meta" ? Math.max(1, n) : nome === "sem-audio" ? 10 : 6);
+        const g = ler();
+        if (nome === "brasa") g.estado = { ...g.estado, brasas: 2 };
+        else if (nome === "apagando" || nome === "apagando-sem-talentos") g.estado = { ...g.estado, brasas: 0, talentos: nome === "apagando" ? 150 : 40 };
+        gravar(g);
+        // Um dia sem abrir: a brasa cobre (brasa) ou a chama apaga (apagando).
+        if (nome === "brasa" || nome === "apagando" || nome === "apagando-sem-talentos") this.avancar(1);
       },
       simularMembros(n) {
         const g = ler();

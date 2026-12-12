@@ -22,19 +22,26 @@ export default function ChamaDev() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- só renderiza no navegador (localStorage)
   useEffect(() => setMontado(true), []);
 
+  // Cenas de prévia (?cena=brasa | apagando | apagando-sem-talentos | meta&n=7 | audio | sem-audio): estado próprio, não mexe no teste normal.
+  const parametros = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const cena = parametros?.get("cena") ?? null;
+  const nMeta = Math.max(1, Math.floor(Number(parametros?.get("n"))) || 7);
   const armazem = useMemo(
     () =>
-      criarArmazemLocal("dev", {
+      criarArmazemLocal(cena ? "dev-cena" : "dev", {
         buscarConteudo: async () => (await (await fetch("/api/chama-dev")).json()) as Conteudo,
         checkoutUrl: "https://example.com/checkout-teste",
         ofertas: { vitalicioUrl: "https://chk.eduzz.com/mznmfsl3", mensalUrl: "https://example.com/chama-mensal", parcelaVitalicio: "12x de R$ 15,20" },
         oferta365Url: "https://example.com/chama-365",
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a cena vem da URL e não muda durante a visita
     [],
   );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- monta o estado da cena uma vez por abertura da página
+  const cenaPronta = useMemo(() => { if (cena && montado) armazem.dev.cenario(cena, nMeta); return true; }, [montado]);
 
   if (process.env.NODE_ENV === "production") return null;
-  if (!montado) return null;
+  if (!montado || !cenaPronta) return null;
   const info = armazem.dev.ler();
   const mexer = (fn: () => void) => {
     fn();
@@ -95,7 +102,7 @@ export default function ChamaDev() {
           </>
         )}
       </div>
-      <ChamaApp key={versao} armazem={armazem} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
+      <ChamaApp key={versao} armazem={armazem} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
     </div>
   );
 }
