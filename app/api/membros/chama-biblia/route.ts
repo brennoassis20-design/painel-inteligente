@@ -7,6 +7,8 @@ import { bibliaLiberada } from "@/lib/chama-acesa/acesso-regra";
 import { aplicarBiblia, CORES_DESTAQUE, type AcaoBiblia, type CorDestaque } from "@/lib/chama-acesa/biblia-estudo";
 import { checarLimite, LIMITE_IA_DIA } from "@/lib/chama-acesa/biblia-ia";
 import { carregarEstadoBiblia, lerUsoIa, salvarAcaoBiblia } from "@/lib/chama-acesa/persistencia-biblia";
+import { registrarPlano } from "@/lib/chama-acesa/amigos-servidor";
+import { planoPorId, situacaoDoPlano } from "@/lib/chama-acesa/biblia-estudo";
 import { dataSP } from "@/lib/chama-acesa/regras";
 import type { PainelBiblia } from "@/lib/chama-acesa/armazem-biblia";
 
@@ -60,6 +62,11 @@ export async function POST(request: Request) {
     const r = aplicarBiblia(antes, acao, hoje, { novoId: () => randomUUID() });
     if (r.erro) throw new OpError(r.erro);
     await salvarAcaoBiblia(user.id, area.id, acao, r, hoje);
+    // Feed dos amigos: o plano de leitura acabou de ser concluído.
+    if (r.estado.plano && !(antes.plano && situacaoDoPlano(antes.plano, hoje)?.concluido)) {
+      const sit = situacaoDoPlano(r.estado.plano, hoje);
+      if (sit?.concluido) await registrarPlano(user.id, r.estado.plano.id, planoPorId(r.estado.plano.id)?.nome ?? "", true);
+    }
     const uso = await lerUsoIa(user.id, hoje);
     return { estado: r.estado, hoje, ia: { disponivel: Boolean(getServerAiKey()), restantes: checarLimite(uso, hoje).restantes, limite: LIMITE_IA_DIA } } satisfies PainelBiblia;
   });

@@ -1,0 +1,58 @@
+/* Amigos e feed do Chama Acesa. Letra mínima 14 px (--ch-k), alvos de toque de 44 px, animação só em transform/opacity. */
+.ch-amigos { gap: 14px; }
+.ch-am-abas { display: grid; grid-template-columns: repeat(3, 1fr); }
+.ch-am-abas button { min-width: 0; }
+.ch-am-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ch-am-pessoa { display: flex; align-items: center; gap: 10px; background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 18px; padding: 8px 12px 8px 8px; }
+.ch-am-abrir { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.ch-am-abrir:disabled { cursor: default; }
+.ch-am-nome { display: grid; min-width: 0; }
+.ch-am-nome b { font-size: calc(17px * var(--ch-k, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-am-nome small { font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-am-btn { flex: none; min-height: 44px; min-width: 96px; padding: 0 14px; border-radius: 14px; border: 0; font-weight: 800; font-size: calc(14px * var(--ch-k, 1)); cursor: pointer; background: var(--ch-ativo-bg); color: var(--ch-ativo-fg); box-shadow: inset 0 0 0 1px var(--ch-ouro); }
+.ch-am-btn.on { background: var(--ch-card2); color: var(--ch-fg); box-shadow: inset 0 0 0 1px var(--ch-linha-forte); }
+.ch-am-btn:disabled { opacity: 0.55; }
+
+.ch-am-feed { display: grid; gap: 12px; }
+.ch-am-item { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 20px; padding: 14px; display: grid; gap: 12px; }
+.ch-am-item-topo { display: flex; gap: 12px; align-items: flex-start; }
+.ch-am-item-topo .ch-am-abrir { flex: none; min-height: 44px; }
+.ch-am-item-txt p { margin: 0; font-weight: 600; font-size: calc(16px * var(--ch-k, 1)); line-height: 1.4; text-wrap: pretty; }
+.ch-am-item-txt small { font-size: calc(14px * var(--ch-k, 1)); }
+.ch-am-reacoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ch-am-reacao { position: relative; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid var(--ch-linha-forte); background: var(--ch-card2); color: var(--ch-fg); font-weight: 700; font-size: calc(14px * var(--ch-k, 1)); cursor: pointer; font-family: inherit; }
+.ch-am-reacao b { color: var(--ch-ouro); }
+.ch-am-reacao.on { background: var(--ch-sel); border-color: var(--ch-ouro); }
+.ch-am-reacao:disabled { opacity: 0.5; cursor: default; }
+.ch-am-reacao .e { display: inline-block; font-size: calc(18px * var(--ch-k, 1)); }
+.ch-am-reacao.anima .e { animation: ch-am-pula 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.ch-am-reacao.anima::after { content: ""; position: absolute; inset: -2px; border-radius: 999px; border: 2px solid var(--ch-ouro); opacity: 0; animation: ch-am-onda 0.6s ease-out; pointer-events: none; }
+@keyframes ch-am-pula { 0% { transform: scale(1); } 35% { transform: scale(1.7) rotate(-10deg); } 70% { transform: scale(0.9) rotate(6deg); } 100% { transform: scale(1); } }
+@keyframes ch-am-onda { 0% { opacity: 0.9; transform: scale(0.95); } 100% { opacity: 0; transform: scale(1.25); } }
+
+.ch-am-vazio { text-align: center; justify-items: center; }
+.ch-am-listas, .ch-am-adicionar { display: grid; gap: 14px; }
+.ch-am-listas .ch-segm { width: 100%; grid-template-columns: 1fr 1fr; }
+
+.ch-am-codigo { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 22px; padding: 16px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.ch-am-codigo-n { font-size: calc(34px * var(--ch-k, 1)); letter-spacing: 0.18em; font-variant-numeric: tabular-nums; color: var(--ch-ouro); user-select: all; }
+.ch-am-linha-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.ch-am-linha-btn .ch-btn { min-height: 52px; padding: 10px 12px; font-size: calc(15px * var(--ch-k, 1)); }
+
+.ch-am-perfil { display: grid; gap: 16px; }
+.ch-am-perfil-topo { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.ch-am-perfil-topo h2 { margin: 6px 0 0; font-size: calc(26px * var(--ch-k, 1)); }
+.ch-am-selo { font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-ouro); background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 999px; padding: 4px 12px; }
+.ch-am-numeros { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.ch-am-numeros > div { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 18px; padding: 12px 6px; display: grid; justify-items: center; text-align: center; }
+.ch-am-numeros b { font-size: calc(22px * var(--ch-k, 1)); }
+.ch-am-numeros small { font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-am-medalhas { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-am-medalha { background: var(--ch-card2); border-radius: 999px; padding: 6px 12px; font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; }
+.ch-am-acoes { display: grid; gap: 10px; }
+.ch-am-card-entrada { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-am-reacao.anima .e, .ch-am-reacao.anima::after { animation: none; }
+  .ch-am-reacao.anima::after { display: none; }
+}

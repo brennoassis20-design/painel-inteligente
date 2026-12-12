@@ -1,0 +1,242 @@
+// Lado do servidor dos amigos e do feed: tudo pela chave de serviço, sempre conferindo o usuário logado. Nunca devolve e-mail de ninguém.
+import { findAuthAccount, supabaseRest } from "@/lib/panel-server";
+import { pushParaUsuarios } from "@/lib/membros-avisos";
+import {
+  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, nomeCurto, podeReagir, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushReacao,
+  type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
+} from "./amigos";
+import { MARCOS_VERSOS } from "./versos-lidos";
+
+const enc = encodeURIComponent;
+const UUID = /^[0-9a-f-]{36}$/i;
+
+interface LinhaPerfil { user_id: string; codigo: string | null; nome: string | null; nome_exibicao: string | null; foto_url: string | null; mostrar_no_ranking: boolean | null; chama_atual: number | null; maior_chama: number | null; dias_feitos: number | null; medalhas: string[] | null }
+const CAMPOS = "user_id,codigo,nome,nome_exibicao,foto_url,mostrar_no_ranking,chama_atual,maior_chama,dias_feitos,medalhas";
+
+const nomeDe = (p: LinhaPerfil | undefined) => nomeCurto(p?.nome_exibicao || p?.nome);
+const mostra = (p: LinhaPerfil | undefined) => p?.mostrar_no_ranking !== false;
+
+export async function perfisPorIds(ids: string[], areaId: number): Promise<Map<string, LinhaPerfil>> {
+  const lim = [...new Set(ids)].filter((i) => UUID.test(i)).slice(0, 300);
+  const mapa = new Map<string, LinhaPerfil>();
+  if (!lim.length) return mapa;
+  const l = await supabaseRest<LinhaPerfil[]>(`/chama_perfil?area_id=eq.${areaId}&user_id=in.(${lim.join(",")})&select=${CAMPOS}`);
+  for (const p of l) mapa.set(p.user_id, p);
+  return mapa;
+}
+
+export async function perfilPorCodigo(codigo: string, areaId: number): Promise<LinhaPerfil | null> {
+  const l = await supabaseRest<LinhaPerfil[]>(`/chama_perfil?area_id=eq.${areaId}&codigo=eq.${enc(codigo)}&select=${CAMPOS}&limit=1`);
+  return l[0] ?? null;
+}
+
+/** Relações da pessoa: quem ela segue, quem a segue, bloqueios nas duas direções. */
+export async function carregarRelacoes(eu: string): Promise<Relacoes> {
+  const [seg, segue, bl, blPor] = await Promise.all([
+    supabaseRest<{ seguido: string }[]>(`/chama_seguindo?seguidor=eq.${eu}&select=seguido&limit=2000`),
+    supabaseRest<{ seguidor: string }[]>(`/chama_seguindo?seguido=eq.${eu}&select=seguidor&limit=2000`),
+    supabaseRest<{ bloqueado: string }[]>(`/chama_bloqueios?quem=eq.${eu}&select=bloqueado&limit=2000`),
+    supabaseRest<{ quem: string }[]>(`/chama_bloqueios?bloqueado=eq.${eu}&select=quem&limit=2000`),
+  ]);
+  return { seguindo: new Set(seg.map((x) => x.seguido)), seguidores: new Set(segue.map((x) => x.seguidor)), bloqueei: new Set(bl.map((x) => x.bloqueado)), bloqueadoPor: new Set(blPor.map((x) => x.quem)) };
+}
+
+function pessoa(eu: string, p: LinhaPerfil, r: Relacoes): PessoaAmigo {
+  return { codigo: p.codigo ?? "", nome: nomeDe(p), foto: p.foto_url ?? null, chama: p.chama_atual ?? 0, relacao: relacaoCom(eu, p.user_id, r) };
+}
+
+// ---------------------------------------------------------------- busca
+
+/** Procura por código ou e-mail exato. Conta a busca no limite de 30/hora. Bloqueado (nas duas direções) e a própria pessoa não aparecem. */
+export async function buscar(eu: string, areaId: number, busca: { tipo: "codigo" | "email"; valor: string }): Promise<ResultadoBusca> {
+  const agora = Date.now();
+  const antes = await supabaseRest<{ criado: string }[]>(`/chama_buscas?user_id=eq.${eu}&criado=gte.${enc(new Date(agora - 3600_000).toISOString())}&select=criado&limit=100`);
+  const restantes = buscasRestantes(antes.map((b) => Date.parse(b.criado)), agora);
+  if (restantes <= 0) throw new Error("Muitas buscas seguidas. Tente de novo daqui a pouco.");
+  await supabaseRest(`/chama_buscas`, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: eu }) });
+  // Faxina: busca com mais de 1 dia não serve para nada.
+  void supabaseRest(`/chama_buscas?user_id=eq.${eu}&criado=lt.${enc(new Date(agora - 86400_000).toISOString())}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => undefined);
+
+  let alvo: LinhaPerfil | null = null;
+  if (busca.tipo === "codigo") alvo = await perfilPorCodigo(busca.valor, areaId);
+  else {
+    const conta = await findAuthAccount(busca.valor).catch(() => null);
+    if (conta?.id) alvo = (await perfisPorIds([conta.id], areaId)).get(conta.id) ?? null;
+  }
+  const depois = restantes - 1;
+  if (!alvo || alvo.user_id === eu) return { pessoa: null, restantes: depois };
+  const r = await carregarRelacoes(eu);
+  if (relacaoCom(eu, alvo.user_id, r) === "bloqueado") return { pessoa: null, restantes: depois };
+  return { pessoa: pessoa(eu, alvo, r), restantes: depois };
+}
+
+// ---------------------------------------------------------------- listas e perfil
+
+export async function listar(eu: string, areaId: number): Promise<ListaAmigos> {
+  const r = await carregarRelacoes(eu);
+  const ids = [...r.seguindo, ...r.seguidores].filter((i) => !r.bloqueei.has(i) && !r.bloqueadoPor.has(i));
+  const perfis = await perfisPorIds(ids, areaId);
+  const mk = (s: ReadonlySet<string>) => [...s].map((i) => perfis.get(i)).filter((p): p is LinhaPerfil => Boolean(p?.codigo) && !r.bloqueei.has(p!.user_id) && !r.bloqueadoPor.has(p!.user_id)).map((p) => pessoa(eu, p, r)).sort((a, b) => b.chama - a.chama);
+  return { seguindo: mk(r.seguindo), seguidores: mk(r.seguidores) };
+}
+
+export async function perfilDe(eu: string, areaId: number, codigo: string): Promise<PerfilAmigo | null> {
+  const p = await perfilPorCodigo(codigo, areaId);
+  if (!p) return null;
+  const r = await carregarRelacoes(eu);
+  const rel = relacaoCom(eu, p.user_id, r);
+  if (rel === "bloqueado") return null;
+  const base = pessoa(eu, p, r);
+  if (!podeVerPerfilCompleto(eu, p.user_id, mostra(p), r)) return { ...base, completo: false };
+  return { ...base, completo: true, maiorChama: p.maior_chama ?? 0, diasFeitos: p.dias_feitos ?? 0, medalhas: p.medalhas ?? [] };
+}
+
+// ---------------------------------------------------------------- ações de seguir / bloquear
+
+async function alvoPorCodigo(areaId: number, codigo: string) {
+  const p = await perfilPorCodigo(codigo, areaId);
+  if (!p) throw new Error("Não encontramos essa pessoa.");
+  return p;
+}
+
+export async function seguir(eu: string, areaId: number, codigo: string) {
+  const p = await alvoPorCodigo(areaId, codigo);
+  const r = await carregarRelacoes(eu);
+  const ok = podeSeguir(eu, p.user_id, r);
+  if (!ok.ok) throw new Error(ok.motivo === "limite" ? "Você já segue o máximo de pessoas." : ok.motivo === "si-mesmo" ? "Esse é o seu próprio código." : "Não foi possível seguir essa pessoa.");
+  await supabaseRest(`/chama_seguindo?on_conflict=seguidor,seguido`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ seguidor: eu, seguido: p.user_id }) });
+  return relacaoCom(eu, p.user_id, { ...r, seguindo: new Set([...r.seguindo, p.user_id]) });
+}
+
+export async function deixarDeSeguir(eu: string, areaId: number, codigo: string) {
+  const p = await alvoPorCodigo(areaId, codigo);
+  await supabaseRest(`/chama_seguindo?seguidor=eq.${eu}&seguido=eq.${p.user_id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  const r = await carregarRelacoes(eu);
+  return relacaoCom(eu, p.user_id, r);
+}
+
+export async function removerSeguidor(eu: string, areaId: number, codigo: string) {
+  const p = await alvoPorCodigo(areaId, codigo);
+  await supabaseRest(`/chama_seguindo?seguidor=eq.${p.user_id}&seguido=eq.${eu}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  const r = await carregarRelacoes(eu);
+  return relacaoCom(eu, p.user_id, r);
+}
+
+export async function bloquear(eu: string, areaId: number, codigo: string) {
+  const p = await alvoPorCodigo(areaId, codigo);
+  if (p.user_id === eu) throw new Error("Esse é o seu próprio código.");
+  await supabaseRest(`/chama_bloqueios?on_conflict=quem,bloqueado`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ quem: eu, bloqueado: p.user_id }) });
+  // Desfaz as duas direções.
+  await Promise.all([
+    supabaseRest(`/chama_seguindo?seguidor=eq.${eu}&seguido=eq.${p.user_id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
+    supabaseRest(`/chama_seguindo?seguidor=eq.${p.user_id}&seguido=eq.${eu}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
+  ]);
+  return "bloqueado" as const;
+}
+
+// ---------------------------------------------------------------- feed
+
+/** Grava um evento do próprio usuário (idempotente pela chave). Erro aqui nunca derruba a ação principal. */
+export async function registrarEventos(userId: string, eventos: EventoFeed[]) {
+  if (!eventos.length) return;
+  try {
+    await supabaseRest(`/chama_feed?on_conflict=user_id,chave`, {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify(eventos.map((e) => ({ user_id: userId, tipo: e.tipo, dados: e.dados, chave: e.chave }))),
+    });
+  } catch (e) {
+    // Antes de aplicar a migração a tabela não existe: o app segue normal.
+    console.error("chama-feed", e instanceof Error ? e.message.slice(0, 200) : e);
+  }
+}
+
+export async function registrarPlano(userId: string, planoId: string, nome: string, concluido: boolean) {
+  const e = eventoPlano(planoId, nome, concluido);
+  if (e) await registrarEventos(userId, [e]);
+}
+
+export async function registrarMarcoVersos(userId: string, n: unknown) {
+  const e = eventoVersos(n, MARCOS_VERSOS);
+  if (!e) throw new Error("Marco inválido.");
+  await registrarEventos(userId, [e]);
+}
+
+async function agregarReacoes(ids: string[], eu: string) {
+  const cont = new Map<string, Record<TipoReacao, number>>();
+  const minhas = new Map<string, TipoReacao[]>();
+  if (!ids.length) return { cont, minhas };
+  const l = await supabaseRest<{ feed_id: string; user_id: string; tipo: TipoReacao }[]>(`/chama_reacoes?feed_id=in.(${ids.join(",")})&select=feed_id,user_id,tipo&limit=5000`);
+  for (const x of l) {
+    const c = cont.get(x.feed_id) ?? { aquecer: 0, amem: 0 };
+    c[x.tipo] += 1;
+    cont.set(x.feed_id, c);
+    if (x.user_id === eu) minhas.set(x.feed_id, [...(minhas.get(x.feed_id) ?? []), x.tipo]);
+  }
+  return { cont, minhas };
+}
+
+/** Feed: eventos de quem eu sigo (respeitando privacidade e bloqueio) + os meus, mais novos primeiro, 20 por página. `cursor` = data do último item. */
+export async function feed(eu: string, areaId: number, cursor?: string | null): Promise<PaginaFeed> {
+  const r = await carregarRelacoes(eu);
+  const perfis = await perfisPorIds([eu, ...r.seguindo], areaId);
+  const autores = [eu, ...[...r.seguindo].filter((i) => podeVerFeedDe(eu, i, mostra(perfis.get(i)), r) && perfis.has(i))].slice(0, 300);
+  const filtroCursor = cursor && !Number.isNaN(Date.parse(cursor)) ? `&criado=lt.${enc(new Date(cursor).toISOString())}` : "";
+  const linhas = await supabaseRest<{ id: string; user_id: string; tipo: string; dados: Record<string, unknown>; criado: string }[]>(
+    `/chama_feed?user_id=in.(${autores.join(",")})${filtroCursor}&select=id,user_id,tipo,dados,criado&order=criado.desc&limit=${TAMANHO_FEED + 1}`,
+  );
+  const pagina = linhas.slice(0, TAMANHO_FEED);
+  const { cont, minhas } = await agregarReacoes(pagina.map((x) => x.id), eu);
+  const itens: ItemFeed[] = pagina.map((x) => {
+    const p = perfis.get(x.user_id);
+    const voce = x.user_id === eu;
+    const nome = voce ? "Você" : nomeDe(p);
+    return {
+      id: x.id, tipo: x.tipo, dados: x.dados ?? {}, criado: x.criado,
+      quem: { codigo: p?.codigo ?? "", nome, foto: p?.foto_url ?? null, voce },
+      texto: textoDoFeed(nome, x.tipo, x.dados),
+      reacoes: cont.get(x.id) ?? { aquecer: 0, amem: 0 },
+      minhas: minhas.get(x.id) ?? [],
+    };
+  });
+  return { itens, proximo: linhas.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : null };
+}
+
+// ---------------------------------------------------------------- reações e push
+
+/** Reage (ou desfaz, se já reagiu com o mesmo tipo). Dono recebe push, no máximo 1 a cada 30 min por evento. */
+export async function reagir(eu: string, area: { id: number; slug?: string }, urlApp: string, feedId: string, tipo: TipoReacao) {
+  if (!UUID.test(feedId)) throw new Error("Conquista não encontrada.");
+  const ev = (await supabaseRest<{ id: string; user_id: string; ultimo_push: string | null }[]>(`/chama_feed?id=eq.${feedId}&select=id,user_id,ultimo_push&limit=1`))[0];
+  if (!ev) throw new Error("Conquista não encontrada.");
+  const r = await carregarRelacoes(eu);
+  const dono = (await perfisPorIds([ev.user_id], area.id)).get(ev.user_id);
+  if (!dono || !podeReagir(eu, ev.user_id, mostra(dono), r)) throw new Error("Você não pode reagir a esta conquista.");
+
+  const ja = await supabaseRest<{ tipo: string }[]>(`/chama_reacoes?feed_id=eq.${feedId}&user_id=eq.${eu}&tipo=eq.${tipo}&select=tipo`);
+  if (ja.length) {
+    await supabaseRest(`/chama_reacoes?feed_id=eq.${feedId}&user_id=eq.${eu}&tipo=eq.${tipo}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  } else {
+    await supabaseRest(`/chama_reacoes?on_conflict=feed_id,user_id,tipo`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ feed_id: feedId, user_id: eu, tipo }) });
+    await avisarDono(ev, area, urlApp).catch((e) => console.error("chama-reacao-push", e instanceof Error ? e.message.slice(0, 200) : e));
+  }
+  const { cont, minhas } = await agregarReacoes([feedId], eu);
+  return { reacoes: cont.get(feedId) ?? { aquecer: 0, amem: 0 }, minhas: minhas.get(feedId) ?? [] };
+}
+
+async function avisarDono(ev: { id: string; user_id: string; ultimo_push: string | null }, area: { id: number }, urlApp: string) {
+  const agora = Date.now();
+  if (!decidirPushReacao(ev.ultimo_push, agora)) return;
+  // Reserva o envio primeiro (só uma chamada ganha a corrida): PATCH condicionado ao valor que lemos.
+  const marca = ev.ultimo_push ? `ultimo_push=eq.${enc(ev.ultimo_push)}` : "ultimo_push=is.null";
+  const r = await supabaseRest<{ id: string }[]>(`/chama_feed?id=eq.${ev.id}&${marca}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ultimo_push: new Date(agora).toISOString() }) });
+  if (!Array.isArray(r) || !r.length) return;
+  // Quem reagiu desde o último aviso (ou todos, se foi o primeiro).
+  const desde = ev.ultimo_push ? `&criado=gt.${enc(ev.ultimo_push)}` : "";
+  const reacoes = await supabaseRest<{ user_id: string; tipo: TipoReacao }[]>(`/chama_reacoes?feed_id=eq.${ev.id}${desde}&select=user_id,tipo&order=criado.asc&limit=200`);
+  const perfis = await perfisPorIds(reacoes.map((x) => x.user_id), area.id);
+  const reatores: Reator[] = reacoes.map((x) => ({ nome: nomeDe(perfis.get(x.user_id)), tipo: x.tipo }));
+  const msg = textoPushReacao(reatores);
+  if (!msg) return;
+  await pushParaUsuarios(area.id, [ev.user_id], { title: msg.titulo, body: msg.corpo, url: `${urlApp}/?app=1&amigos=1`, tag: `chama-reacao-${ev.id}` });
+}

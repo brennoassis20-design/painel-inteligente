@@ -1,0 +1,77 @@
+import { OpError, areaUrl } from "@/lib/membros";
+import { withUser } from "@/lib/membros-http";
+import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
+import { interpretarBusca, normalizarCodigo, TIPOS_REACAO, type TipoReacao } from "@/lib/chama-acesa/amigos";
+import { bloquear, buscar, deixarDeSeguir, feed, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
+
+// Amigos e feed do Chama Acesa. Tudo pelo servidor (chave de serviço), sempre com o usuário logado; nunca devolve e-mail.
+// GET ?o=lista | ?o=feed&cursor=... | ?o=perfil&codigo=...   POST { acao: buscar | seguir | deixarDeSeguir | removerSeguidor | bloquear | reagir | marcoVersos }
+// SQL: supabase/migrations/20261212_chama_amigos.sql.
+type Area = Parameters<typeof acessoDoUsuario>[1];
+
+async function exigir(user: { email: string }, area: Area) {
+  const acesso = await acessoDoUsuario(user, area);
+  if (!acesso?.app) throw new OpError("O Chama Acesa não está liberado para este e-mail.");
+}
+
+/** Erro de regra (mensagem já em português) vira erro amigável para a tela; erro de banco não vaza detalhe. */
+async function seguro<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    if (e instanceof OpError) throw e;
+    if (/relation|does not exist|chama_(seguindo|feed|bloqueios|reacoes|buscas)/i.test(m)) throw new OpError("Amigos ainda não está disponível. Tente mais tarde.");
+    if (m.length < 120 && !/[{}"]/.test(m)) throw new OpError(m);
+    console.error("chama-amigos", m.slice(0, 300));
+    throw new OpError("Não deu certo agora. Tente de novo.");
+  }
+}
+
+export async function GET(request: Request) {
+  return withUser(request, async (user, area) => {
+    await exigir(user, area);
+    const p = new URL(request.url).searchParams;
+    const o = p.get("o");
+    return seguro(async () => {
+      if (o === "lista") return listar(user.id, area.id);
+      if (o === "feed") return feed(user.id, area.id, p.get("cursor"));
+      if (o === "perfil") {
+        const codigo = normalizarCodigo(p.get("codigo"));
+        const perfil = codigo ? await perfilDe(user.id, area.id, codigo) : null;
+        if (!perfil) throw new OpError("Não encontramos essa pessoa.");
+        return perfil;
+      }
+      throw new OpError("Pedido desconhecido.");
+    });
+  });
+}
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as { acao?: string; texto?: string; codigo?: string; feed?: string; reacao?: string; n?: number };
+  return withUser(request, async (user, area) => {
+    await exigir(user, area);
+    return seguro(async () => {
+      if (body.acao === "buscar") {
+        const b = interpretarBusca(body.texto);
+        if (b.tipo === "invalida") throw new OpError(b.erro);
+        return buscar(user.id, area.id, b);
+      }
+      if (body.acao === "marcoVersos") {
+        await registrarMarcoVersos(user.id, body.n);
+        return { ok: true };
+      }
+      if (body.acao === "reagir") {
+        if (!(TIPOS_REACAO as readonly string[]).includes(String(body.reacao))) throw new OpError("Reação inválida.");
+        return { ok: true, ...(await reagir(user.id, area, areaUrl(area), String(body.feed ?? ""), body.reacao as TipoReacao)) };
+      }
+      const codigo = normalizarCodigo(body.codigo);
+      if (!codigo) throw new OpError("Código inválido.");
+      if (body.acao === "seguir") return { ok: true, relacao: await seguir(user.id, area.id, codigo) };
+      if (body.acao === "deixarDeSeguir") return { ok: true, relacao: await deixarDeSeguir(user.id, area.id, codigo) };
+      if (body.acao === "removerSeguidor") return { ok: true, relacao: await removerSeguidor(user.id, area.id, codigo) };
+      if (body.acao === "bloquear") return { ok: true, relacao: await bloquear(user.id, area.id, codigo) };
+      throw new OpError("Ação desconhecida.");
+    });
+  });
+}

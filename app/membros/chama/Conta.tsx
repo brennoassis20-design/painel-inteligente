@@ -7,13 +7,18 @@ import { reduzirFoto } from "@/lib/chama-acesa/foto";
 import { PRECO_MENSAL, PRECO_VITALICIO } from "@/lib/chama-acesa/precos";
 import type { Letra, Tema } from "@/lib/chama-acesa/tema";
 import { Avatar } from "./Avatar";
+import { CodigoConta } from "./Amigos";
 import { IconeCamera, IconeVoltar } from "./Icones";
 
 /** Tela "Conta": nome de exibição, foto, e-mail (só leitura), plano, preferência do ranking e sair. */
-export function ContaTela({ armazem, onVoltar, onMudou, onAssinar, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
+export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
   /** Resumo no topo (talentos, brasas, versículos, maná). */
   topo?: React.ReactNode;
   armazem: ArmazemConta;
+  /** Código da conta (8 caracteres) e convite, para o amigo te achar. */
+  codigo?: string;
+  linkConvite?: string;
+  textoConvite?: string;
   /** Dias de chama, liga e horário do lembrete diário (só para mostrar). */
   chama: number;
   ligaNome: string;
@@ -124,6 +129,8 @@ export function ContaTela({ armazem, onVoltar, onMudou, onAssinar, onSair, chama
           <input type="email" value={conta.email} readOnly aria-readonly="true" />
         </label>
       </section>
+
+      {codigo && <CodigoConta codigo={codigo} link={linkConvite ?? ""} texto={textoConvite ?? ""} />}
 
       <section className="ch-cartao lista" aria-label="Configurações">
         <div className="ch-item"><span>Lembrete diário</span><span className="v">{lembrete ?? "Desligado"}</span></div>
