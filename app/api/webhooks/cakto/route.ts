@@ -1,5 +1,9 @@
 import { getPublicAppUrl, inviteBuyer, jsonError, supabaseRest } from "@/lib/panel-server";
 import { getAreaById, inviteToArea } from "@/lib/membros";
+import { createHash, timingSafeEqual } from "node:crypto";
+
+const hash = (v: string) => createHash("sha256").update(v).digest();
+const segredoIgual = (a: string | null | undefined, b: string) => timingSafeEqual(hash(a || ""), hash(b));
 
 type CaktoPayload = {
   id?: string;
@@ -54,7 +58,8 @@ export async function POST(request: Request) {
       request.headers.get("x-cakto-secret") ||
       request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
 
-    if (providedSecret !== secret) {
+    // Comparação em tempo constante (não revela o segredo pelo tempo de resposta).
+    if (!segredoIgual(providedSecret, secret)) {
       return jsonError("Webhook nao autorizado.", 401);
     }
 
