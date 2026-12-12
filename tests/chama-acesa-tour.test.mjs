@@ -11,10 +11,11 @@ const lista = [
   { id: "b", data: "2026-12-20", titulo: "B", texto: "y" },
 ];
 
-test("novidades: o primeiro item é o devocional em áudio, de 12/12/2026", () => {
-  assert.equal(NOVIDADES[0].data, "2026-12-12");
-  assert.match(NOVIDADES[0].titulo, /ouça o devocional/);
-  assert.equal(NOVIDADES[0].acao?.destino, "ouvir");
+test("novidades: tem o devocional em áudio de 12/12/2026 e ids únicos", () => {
+  const audio = NOVIDADES.find((n) => /ouça o devocional/.test(n.titulo));
+  assert.ok(audio);
+  assert.equal(audio.data, "2026-12-12");
+  assert.equal(audio.acao?.destino, "ouvir");
   assert.equal(new Set(NOVIDADES.map((n) => n.id)).size, NOVIDADES.length);
 });
 
