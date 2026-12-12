@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { comprar } from "@/lib/chama-acesa/compra";
 import { PRECO_MENSAL, PRECO_VITALICIO, TOTAL_MENSAL_12_MESES, textosVitalicio, type OfertasChama } from "@/lib/chama-acesa/precos";
 
 type Plano = "vitalicio" | "mensal";
@@ -28,13 +29,13 @@ export function OfertasBloco({ ofertas, hrefs, onClick }: { ofertas: OfertasCham
         </label>
       </div>
       {hrefs && (href ? (
-        <a className="ch-btn ch-btn-grande" href={href} target="_blank" rel="noreferrer" onClick={() => onClick?.(plano)}>
-          {plano === "vitalicio" ? "Continuar com o vitalício" : "Continuar com o mensal"}
-        </a>
+        <button type="button" className="ch-btn ch-btn-grande" onClick={() => { onClick?.(plano); void comprar(plano, { urls: { vitalicio: hrefs.vitalicio, mensal: hrefs.mensal } }); }}>
+          {plano === "vitalicio" ? "Quero o Premium vitalício" : "Quero o Premium mensal"}
+        </button>
       ) : (
         <p className="ch-nota">Este link ainda não foi configurado.</p>
       ))}
-      <p className="ch-pag-rodape">A Bíblia, os planos de leitura e seu histórico continuam grátis.</p>
+      <p className="ch-pag-rodape">Todo o resto do app continua grátis, para sempre.</p>
     </div>
   );
 }

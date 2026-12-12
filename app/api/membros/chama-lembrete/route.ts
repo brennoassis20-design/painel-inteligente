@@ -157,7 +157,8 @@ export async function GET(request: Request) {
       }
     }
     const horaCobranca = String(process.env.CHAMA_COBRANCA_HORA || "10").padStart(2, "0");
-    const cobranca = hora === horaCobranca || params.get("cobranca") === "1" ? await rodarCobranca(area, hoje, textos, dry) : null;
+    // Desde dez/2026 não há mais paywall no dia 4: a cobrança por push/e-mail fica desligada (religar só com CHAMA_COBRANCA_DIA4=on).
+    const cobranca = process.env.CHAMA_COBRANCA_DIA4 === "on" && (hora === horaCobranca || params.get("cobranca") === "1") ? await rodarCobranca(area, hoje, textos, dry) : null;
     return Response.json({ dry, hora, alvos: entregas.length, enviados, extras, versos, versiculo, biblia: { ...biblia, ids: undefined }, cobranca, ...(dry ? { previa: entregas.slice(0, 20).map((e) => ({ categoria: e.mensagem.categoria, titulo: e.mensagem.titulo, corpo: e.mensagem.corpo })) } : {}) });
   } catch (error) {
     console.error("chama-lembrete", error);

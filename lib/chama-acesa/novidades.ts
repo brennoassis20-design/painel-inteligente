@@ -2,7 +2,7 @@
 // Funções puras. O que já foi visto fica no aparelho (localStorage) e no perfil (extras.novidadesVistas).
 import LISTA from "./novidades.json" with { type: "json" };
 
-export type DestinoNovidade = "ouvir" | "tesouro" | "metas" | "jornada" | "liga" | "biblia" | "hoje";
+export type DestinoNovidade = "ouvir" | "tesouro" | "metas" | "jornada" | "liga" | "biblia" | "hoje" | "premium";
 export interface Novidade {
   id: string;
   /** AAAA-MM-DD em que a novidade saiu. */

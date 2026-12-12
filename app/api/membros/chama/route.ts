@@ -56,10 +56,10 @@ async function rankingDaSemana(area: Area, user: User, conta: ContaGuardada, sem
 function painel(estado: Estado, hoje: string, user: User, area: Area, acesso: Awaited<ReturnType<typeof exigir>>, conta: ContaGuardada, ranking: RankingSemana): Painel {
   const { dias, exemplo } = carregarDias();
   return {
-    estado, hoje, hora: horaSP(), pago: acesso.pago, dias: diasLiberados(dias, acesso.pago), versiculos: carregarVersiculos(), ligas: carregarLigas(),
+    estado, hoje, hora: horaSP(), pago: acesso.pago, dias: diasLiberados(dias), versiculos: carregarVersiculos(), ligas: carregarLigas(),
     semente: user.id, nome: primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name) === "Membro" ? "Você" : primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name),
     perfil: { foto: conta.foto, mostrarNoRanking: conta.mostrarNoRanking, plano: acesso.plano }, ranking: ranking.real, outrosReais: ranking.outros, codigo: codigoDe(user.id), conviteBase: `${areaUrl(area)}/gratis`,
-    checkoutUrl: acesso.checkoutUrl, ofertas: acesso.ofertas, marcos: marcosLiberados(carregarMarcos(), estado.maior), missoes: carregarMissoes(), oferta365Url: acesso.oferta365Url, exemplo,
+    checkoutUrl: acesso.checkoutUrl, ofertas: acesso.ofertas, marcos: marcosLiberados(carregarMarcos(), estado.maior), missoes: carregarMissoes(), oferta365Url: acesso.oferta365Url, gratidao: acesso.gratidao, exemplo,
   };
 }
 

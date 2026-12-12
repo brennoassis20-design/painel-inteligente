@@ -310,7 +310,7 @@ function Adicionar({ amigos, codigo, link, texto, onAbrir, atualizar }: { amigos
 
 // ---------------------------------------------------------------- tela
 
-export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm = "feed", onVoltar }: { amigos: ArmazemAmigos; codigo: string; linkConvite: string; textoConvite: string; abrirEm?: AbaAmigos; onVoltar: () => void }) {
+export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm = "feed", onVoltar, rodapeFeed }: { amigos: ArmazemAmigos; codigo: string; linkConvite: string; textoConvite: string; abrirEm?: AbaAmigos; onVoltar: () => void; rodapeFeed?: React.ReactNode }) {
   const [aba, setAba] = useState<AbaAmigos>(abrirEm);
   const [perfil, setPerfil] = useState<string | null>(null);
   const [vez, setVez] = useState(0);
@@ -335,6 +335,7 @@ export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm 
         <button type="button" role="radio" aria-checked={aba === "adicionar"} onClick={() => setAba("adicionar")}>Adicionar</button>
       </div>
       {aba === "feed" && <Feed key={vez} amigos={amigos} onVerPerfil={setPerfil} onAdicionar={() => setAba("adicionar")} />}
+      {aba === "feed" && rodapeFeed}
       {aba === "amigos" && <Listas amigos={amigos} onAbrir={setPerfil} atualizar={mudou} vez={vez} />}
       {aba === "adicionar" && <Adicionar amigos={amigos} codigo={codigo} link={linkConvite} texto={textoConvite} onAbrir={setPerfil} atualizar={mudou} />}
     </div>

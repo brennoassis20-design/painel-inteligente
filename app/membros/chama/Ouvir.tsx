@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { audioDoDia, formatarTempo } from "@/lib/chama-acesa/audios";
 import "./cenas.css";
 
-export function OuvirDevocional({ dia }: { dia: number }) {
+/** O áudio é Premium: quem é grátis vê o botão com cadeado e um convite. */
+export function OuvirDevocional({ dia, premium = false, onPremium }: { dia: number; premium?: boolean; onPremium?: () => void }) {
   const src = audioDoDia(dia);
   const ref = useRef<HTMLAudioElement>(null);
   const arrastando = useRef(false);
@@ -28,6 +29,17 @@ export function OuvirDevocional({ dia }: { dia: number }) {
   }, [src]);
 
   if (!src) return null;
+  if (!premium) {
+    return (
+      <section className="ch-ouvir ch-ouvir-trava" aria-label="Ouvir o devocional (Premium)">
+        <button type="button" className="ch-ouvir-play" onClick={onPremium} aria-label="Ouvir o devocional: recurso Premium">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v2z" /></svg>
+        </button>
+        <span className="ch-ouvir-tit">Ouvir o devocional · Premium</span>
+        <p className="ch-ouvir-conv">Ouça a Palavra narrada, no trânsito ou antes de dormir. Conheça o Chama Acesa Premium.</p>
+      </section>
+    );
+  }
 
   const alternar = async () => {
     const a = ref.current;

@@ -31,7 +31,8 @@ export default function ChamaDev() {
       criarArmazemLocal(cena ? "dev-cena" : "dev", {
         buscarConteudo: async () => (await (await fetch("/api/chama-dev")).json()) as Conteudo,
         checkoutUrl: "https://example.com/checkout-teste",
-        ofertas: { vitalicioUrl: "https://chk.eduzz.com/mznmfsl3", mensalUrl: "https://example.com/chama-mensal", parcelaVitalicio: "12x de R$ 15,20" },
+        gratidao: cena === "gratidao" ? { v5: "https://example.com/g5", v10: "https://example.com/g10", v20: "https://example.com/g20" } : undefined,
+        ofertas: { vitalicioUrl: "https://chk.eduzz.com/mznmfsl3", mensalUrl: "https://example.com/chama-mensal", parcelaVitalicio: null },
         oferta365Url: "https://example.com/chama-365",
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a cena vem da URL e não muda durante a visita
@@ -102,7 +103,7 @@ export default function ChamaDev() {
           </>
         )}
       </div>
-      <ChamaApp key={versao} armazem={armazem} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
+      <ChamaApp key={versao} armazem={armazem} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
     </div>
   );
 }

@@ -1,18 +1,18 @@
 // Preços do Chama Acesa (texto de tela). Os valores reais cobrados são os das ofertas na Eduzz; aqui só o que aparece escrito.
-export const PRECO_MENSAL = "R$ 19,90";
-export const PRECO_VITALICIO = "R$ 147";
-/** 12 meses no mensal (12 x R$ 19,90). Aparece na tela de cobrança como comparação com o vitalício. */
-export const TOTAL_MENSAL_12_MESES = "R$ 238,80";
+export const PRECO_MENSAL = "R$ 9,90";
+export const PRECO_VITALICIO = "R$ 79,90";
+/** 12 meses no mensal (12 x R$ 9,90). Aparece na tela de cobrança como comparação com o vitalício. */
+export const TOTAL_MENSAL_12_MESES = "R$ 118,80";
 
-/** Parcela real do checkout do vitalício (Eduzz, com juros para o comprador). Vale quando CHAMA_PARCELA_VITALICIO não está definida. */
-export const PARCELA_PADRAO = "12x de R$ 15,20";
+/** Sem número fixo: a parcela real depende dos juros do checkout. Defina CHAMA_PARCELA_VITALICIO para mostrar (ex.: "12x de R$ 8,10"). */
+export const PARCELA_PADRAO: string | null = null;
 
 export interface OfertasChama {
-  /** Checkout Eduzz do plano vitalício (R$ 147 em até 12x). */
+  /** Checkout Eduzz do plano vitalício (R$ 79,90). */
   vitalicioUrl: string | null;
-  /** Checkout Eduzz da assinatura mensal (R$ 19,90/mês). */
+  /** Checkout Eduzz da assinatura mensal (R$ 9,90/mês). */
   mensalUrl: string | null;
-  /** Texto pronto da parcela (ex.: "12x de R$ 14,96"). Vazio = a tela diz "R$ 147 à vista ou parcelado". */
+  /** Texto pronto da parcela (ex.: "12x de R$ 14,96"). Vazio = a tela diz "R$ 79,90 à vista ou parcelado". */
   parcelaVitalicio: string | null;
 }
 

@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-12-gratis",
+    "data": "2026-12-12",
+    "titulo": "O Chama Acesa agora é grátis 🔥",
+    "texto": "Tudo do dia a dia é grátis para sempre: os 21 dias, a chama infinita, a Bíblia, as metas, a liga, os amigos, o Desafio e o Maná. Para quem quiser mais, existe o Chama Acesa Premium: sem anúncios, devocional narrado e 3 brasas guardadas.",
+    "acao": {
+      "rotulo": "Conhecer o Premium",
+      "destino": "premium"
+    }
+  },
+  {
     "id": "2026-12-12-amigos",
     "data": "2026-12-12",
     "titulo": "Agora dá para seguir os irmãos 🤝",

@@ -179,7 +179,8 @@ export type Abertura = { ok: true } | { ok: false; motivo: Motivo };
 export function podeAbrir(e: Estado, dia: number, hoje: string, pago: boolean): Abertura {
   if (!Number.isInteger(dia) || dia < 1 || dia > MAX_DIA) return { ok: false, motivo: "fim" };
   if (e.concluidos[dia]) return { ok: true }; // dia já feito: pode rever
-  if (!pago && (dia > DIAS_GRATIS || testeAcabou(e, hoje))) return { ok: false, motivo: "pagamento" };
+  // Núcleo grátis para sempre (desde dez/2026): `pago` (Premium) não libera nem trava dias.
+  void pago;
   if (dia > 1) {
     const anterior = e.concluidos[dia - 1];
     if (!anterior) return { ok: false, motivo: "anterior" };

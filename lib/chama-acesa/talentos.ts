@@ -6,10 +6,10 @@ export const TALENTOS_GANHO = { dia: 5, meta: 20, estudo: 10, praticaPerfeita: 3
 
 export const PRECO = { brasa: 50, restaurar: 100, escudoDomingo: 30, voto: 25 } as const;
 
-/** Brasas guardadas: 2 para todos; 3 para quem tem o vitalício (e administrador). */
+/** Brasas guardadas: 2 no grátis; 3 no Premium (mensal ou vitalício) e administrador. */
 export const MAX_BRASAS_VITALICIO = 3;
 export function maxBrasasDoPlano(plano: PlanoChama | null | undefined, padrao = 2): number {
-  return plano === "vitalicio" || plano === "admin" ? MAX_BRASAS_VITALICIO : padrao;
+  return plano === "vitalicio" || plano === "mensal" || plano === "admin" ? MAX_BRASAS_VITALICIO : padrao;
 }
 
 /** Janela para restaurar: até 2 dias de calendário depois do dia perdido (48 h depois que ele acabou). */

@@ -11,7 +11,7 @@ import { CodigoConta } from "./Amigos";
 import { IconeCamera, IconeVoltar } from "./Icones";
 
 /** Tela "Conta": nome de exibição, foto, e-mail (só leitura), plano, preferência do ranking e sair. */
-export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
+export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
   /** Resumo no topo (talentos, brasas, versículos, maná). */
   topo?: React.ReactNode;
   armazem: ArmazemConta;
@@ -19,6 +19,9 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
   codigo?: string;
   linkConvite?: string;
   textoConvite?: string;
+  /** Opções da oferta de gratidão com link (vazio = item escondido). */
+  gratidao?: { valor: number; href: string | null }[];
+  onGratidao?: (valor: number, href: string) => void;
   /** Dias de chama, liga e horário do lembrete diário (só para mostrar). */
   chama: number;
   ligaNome: string;
@@ -156,14 +159,24 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
 
       {conta.plano === "gratis" ? (
         <div className="ch-card">
-          <span className="ch-etiqueta">Seu acesso</span>
-          <p className="ch-suave">Os dias 1 a 3 são grátis. Para seguir, escolha o vitalício ({PRECO_VITALICIO}, em até 12x) ou o mensal ({PRECO_MENSAL}/mês, cancele quando quiser).</p>
-          <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Ver as opções</button>
+          <span className="ch-etiqueta">Chama Acesa Premium</span>
+          <p className="ch-suave">O app é grátis para sempre. O Premium tira os anúncios, libera o devocional narrado e guarda 3 brasas: {PRECO_MENSAL}/mês ou {PRECO_VITALICIO} uma vez.</p>
+          <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Seja Premium</button>
         </div>
       ) : conta.plano === "mensal" ? (
-        <p className="ch-suave">Assinatura em dia. Para cancelar, use o link do recibo da Eduzz no seu e-mail. Seu progresso fica guardado e a Bíblia continua grátis.</p>
+        <p className="ch-suave">Premium mensal em dia <span className="ch-selo-premium">★ Premium</span>. Para cancelar, use o link do recibo da Eduzz no seu e-mail. Seu progresso fica guardado.</p>
       ) : (
-        <p className="ch-suave">Acesso completo, sem mensalidade.</p>
+        <p className="ch-suave">Premium sem mensalidade <span className="ch-selo-premium">★ Premium</span>. Obrigado por apoiar o Chama Acesa.</p>
+      )}
+
+      {gratidao.length > 0 && (
+        <div className="ch-card">
+          <span className="ch-etiqueta">Apoie o Chama Acesa 🙏</span>
+          <p className="ch-suave">O app continua grátis para todos. Se ele te faz bem e você quiser ajudar a mantê-lo, qualquer valor é recebido com gratidão.</p>
+          <div className="ch-gratidao">
+            {gratidao.map((g) => g.href && <button key={g.valor} type="button" className="ch-btn ch-btn-claro" onClick={() => onGratidao?.(g.valor, g.href!)}>R$ {g.valor}</button>)}
+          </div>
+        </div>
       )}
 
       {msg && <p role={msg.tom === "erro" ? "alert" : "status"} className={msg.tom === "erro" ? "ch-nota" : "ch-suave"}>{msg.texto}</p>}

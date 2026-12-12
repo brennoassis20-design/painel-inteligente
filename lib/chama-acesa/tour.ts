@@ -40,7 +40,7 @@ const navAba = (n: number) => `.ch-nav-barra button:nth-child(${n})`;
 export const PASSOS_TOUR: readonly PassoTour[] = [
   { id: "boas-vindas", aba: "hoje", alvo: [], titulo: "Sua chama com Deus 🔥", texto: "Cada dia que você faz mantém a sua chama acesa. Vamos dar uma volta rápida pelo app?" },
   { id: "chama", aba: "hoje", alvo: [".ch-hero"], titulo: "A sua chama", texto: "Aqui estão os dias seguidos e a sua semana. Não deixe a chama apagar: um pouquinho por dia basta." },
-  { id: "dia", aba: "hoje", alvo: [".ch-dia"], titulo: "Seu dia com Deus", texto: "Três passos em uns 5 minutos: Palavra, oração e missão. Na Palavra você também pode OUVIR o devocional narrado." },
+  { id: "dia", aba: "hoje", alvo: [".ch-dia"], titulo: "Seu dia com Deus", texto: "Três passos em uns 5 minutos: Palavra, oração e missão. Na Palavra, o Premium deixa você OUVIR o devocional narrado." },
   { id: "brasas", aba: "hoje", alvo: [".ch-tesouro-barra"], titulo: "Brasas e talentos", texto: "A brasa guarda a chama se você esquecer um dia (você ganha 1 a cada 7 dias). Os talentos compram brasas e salvam a chama no Tesouro." },
   { id: "metas", aba: "conquistas", alvo: [".ch-prox-meta"], titulo: "Metas automáticas", texto: "Você não precisa fazer nada além de manter a chama. Ao chegar em 3, 7, 21, 30… dias, a meta acende sozinha e abre um estudo bíblico daquele número." },
   { id: "liga", aba: "liga", alvo: [navAba(3)], titulo: "Liga", texto: "Cada dia com Deus rende XP. Some XP na semana e suba de liga." },

@@ -121,13 +121,13 @@ test("não abre o dia N+1 no mesmo dia; abre no dia seguinte", () => {
   assert.deepEqual(podeAbrir(e, 3, somarDias(D0, 1), true), { ok: false, motivo: "anterior" });
 });
 
-test("dia 4 sem compra pede pagamento; com compra abre", () => {
+test("dia 4 sem compra abre (núcleo grátis); Premium também", () => {
   let e = estadoVazio();
   for (let d = 1; d <= 3; d += 1) e = completar(e, d, somarDias(D0, d - 1), false).estado;
   const amanha = somarDias(D0, 3);
-  assert.deepEqual(podeAbrir(e, 4, amanha, false), { ok: false, motivo: "pagamento" });
-  assert.equal(statusDoDia(e, 4, amanha, false), "pago");
-  assert.match(aplicarAcao(e, { tipo: "check", dia: 4, check: "leu" }, amanha, false).erro, /compra/);
+  assert.deepEqual(podeAbrir(e, 4, amanha, false), { ok: true });
+  assert.equal(statusDoDia(e, 4, amanha, false), "hoje");
+  assert.equal(aplicarAcao(e, { tipo: "check", dia: 4, check: "leu" }, amanha, false).erro, undefined);
   assert.deepEqual(podeAbrir(e, 4, amanha, true), { ok: true });
   assert.equal(e.chama, 3);
 });
@@ -389,7 +389,7 @@ test("bíblia: liberada sem compra e após o dia 3", () => {
   assert.equal(semCompra?.pago, false);
   assert.equal(semCompra?.biblia, true);
   assert.equal(bibliaLiberada(), true);
-  // dia 4 trancado para quem não comprou, e a Bíblia continua aberta
+  // dia 4 aberto para todos, e a Bíblia também
   let e = estadoVazio();
   for (let d = 1; d <= 3; d++) {
     const hoje = somarDias("2026-11-01", d - 1);
@@ -397,7 +397,7 @@ test("bíblia: liberada sem compra e após o dia 3", () => {
     e = aplicarAcao(e, { tipo: "check", dia: d, check: "orou" }, hoje, false).estado;
     e = aplicarAcao(e, { tipo: "check", dia: d, check: "missao" }, hoje, false).estado;
   }
-  assert.equal(podeAbrir(e, 4, "2026-11-04", false).ok, false);
+  assert.equal(podeAbrir(e, 4, "2026-11-04", false).ok, true); // dia 4 grátis
   assert.equal(semCompra?.biblia, true);
 });
 
@@ -877,7 +877,7 @@ test("chama infinita: passa do 21, do 100 e do 1000 sem travar, e o dia contínu
 test("dia depois do 21: continua exigindo acesso pago, um dia por dia de calendário e o anterior feito", () => {
   const e = veterano(21);
   assert.equal(podeAbrir(e, 22, D0, true).ok, true);
-  assert.deepEqual(podeAbrir(e, 22, D0, false), { ok: false, motivo: "pagamento" }); // assinatura caiu: trava de novo
+  assert.deepEqual(podeAbrir(e, 22, D0, false), { ok: true }); // sem Premium também segue (chama infinita grátis)
   assert.deepEqual(podeAbrir(e, 24, D0, true), { ok: false, motivo: "anterior" });
   const feito = completar(e, 22, D0).estado;
   assert.deepEqual(podeAbrir(feito, 23, D0, true), { ok: false, motivo: "amanha" });
@@ -1041,8 +1041,8 @@ test("acesso: assinatura em dia libera; caiu = só o grátis; Bíblia sempre; ad
   assert.equal(a(prod(false, false), false, { CHAMA_PARCELA_VITALICIO: "12x de R$ 14,96" }).ofertas.parcelaVitalicio, "12x de R$ 14,96");
   assert.equal(a(prod(false, false), false, { CHAMA_PARCELA_VITALICIO: "" }).ofertas.parcelaVitalicio, null);
   assert.equal(a(prod(false, false), false, { CHAMA_CHECKOUT_VITALICIO_URL: "http://inseguro" }).ofertas.vitalicioUrl, null);
-  assert.deepEqual(textosVitalicio("12x de R$ 15,20"), { grande: "12x de R$ 15,20", apoio: "ou R$ 147 à vista" });
-  assert.deepEqual(textosVitalicio(null), { grande: "R$ 147 à vista ou parcelado", apoio: "pagamento único" });
+  assert.deepEqual(textosVitalicio("12x de R$ 15,20"), { grande: "12x de R$ 15,20", apoio: "ou R$ 79,90 à vista" });
+  assert.deepEqual(textosVitalicio(null), { grande: "R$ 79,90 à vista ou parcelado", apoio: "pagamento único" });
 });
 
 test("webhook Eduzz: assinatura cancelada/inadimplente/suspensa tira o acesso; renovação e reativação devolvem", () => {

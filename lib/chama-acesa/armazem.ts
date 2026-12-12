@@ -11,6 +11,7 @@ import { MINIMO_PADRAO, rankingReal, type MembroRanking } from "./ranking.ts";
 import { escolherTexto, montarMensagem, perfilDeEstado, preencher, type Mensagem, type Texto, type Tipo } from "./lembretes.ts";
 import { diasDasMetas, marcosLiberados, type Meta } from "./marcos.ts";
 import { diasLiberados, type Painel } from "./painel.ts";
+import type { GratidaoChama } from "./premium.ts";
 import type { OfertasChama } from "./precos.ts";
 import type { Versiculo } from "./pratica.ts";
 import { maxBrasasDoPlano } from "./talentos.ts";
@@ -121,7 +122,7 @@ export const SEMENTE_LOCAL = "dev";
 
 export function criarArmazemLocal(
   chave: string,
-  opcoes: { buscarConteudo: () => Promise<Conteudo>; storage?: Mem; checkoutUrl?: string | null; ofertas?: OfertasChama; oferta365Url?: string | null; pagoInicial?: boolean; relogio?: () => string; conviteBase?: string; ligaRealMinimo?: number },
+  opcoes: { buscarConteudo: () => Promise<Conteudo>; storage?: Mem; checkoutUrl?: string | null; ofertas?: OfertasChama; oferta365Url?: string | null; gratidao?: GratidaoChama; pagoInicial?: boolean; relogio?: () => string; conviteBase?: string; ligaRealMinimo?: number },
 ): ArmazemLocal {
   const k = `chama-acesa:v2:${chave}`;
   const st: Mem | undefined = opcoes.storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
@@ -165,10 +166,10 @@ export function criarArmazemLocal(
     return rankingReal([...outros, eu], "eu", sem, c.ligas, opcoes.ligaRealMinimo ?? MINIMO_PADRAO);
   };
   const painel = (g: Guardado, c: Conteudo): Painel => ({
-    estado: g.estado, hoje: hojeDe(g), hora: horaSP(), pago: g.pago, dias: diasLiberados(c.dias, g.pago), versiculos: c.versiculos, ligas: c.ligas,
+    estado: g.estado, hoje: hojeDe(g), hora: horaSP(), pago: g.pago, dias: diasLiberados(c.dias), versiculos: c.versiculos, ligas: c.ligas,
     semente: SEMENTE_LOCAL, nome: g.conta?.nome ? primeiroNome(g.conta.nome) : "Você", perfil: { foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: contaDe(g).plano }, ranking: rankingLocal(g, c, hojeDe(g)), codigo: "dev12345", conviteBase: opcoes.conviteBase ?? "http://localhost:3000/membros/chama-dev",
     checkoutUrl: opcoes.checkoutUrl ?? null, ofertas: opcoes.ofertas ?? { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null },
-    marcos: marcosLiberados(c.marcos ?? [], g.estado.maior), missoes: c.missoes ?? [], oferta365Url: opcoes.oferta365Url ?? null, exemplo: false,
+    marcos: marcosLiberados(c.marcos ?? [], g.estado.maior), missoes: c.missoes ?? [], oferta365Url: opcoes.oferta365Url ?? null, gratidao: opcoes.gratidao, exemplo: false,
   });
   return {
     tipo: "local",
@@ -264,12 +265,14 @@ export function criarArmazemLocal(
         for (const chave of ["chama-apagando-adiado", "chama-metas-vistas", "chama-tour-versao", "chama-novidades-vistas"]) {
           try { (typeof window !== "undefined" ? window.localStorage : undefined)?.removeItem(chave); } catch { /* segue */ }
         }
-        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: true };
+        // Cenas de usuário grátis (e a tela Premium/gratidão); as demais usam um Premium.
+        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "premium", "audio-bloqueado", "gratidao"].includes(nome) };
         gravar(g0);
         // Só a cena "tour" mostra o tour; as outras já o têm como visto (senão ele cobriria a cena).
         if (nome !== "tour") { try { window.localStorage.setItem("chama-tour-versao", "1"); } catch { /* segue */ } }
         amigos.dev.zerar();
         if (nome === "audio") return;
+        if (nome === "gratis-dia5") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
         if (nome === "amigos" || nome === "adicionar") {
           this.simularHistorico(7);
