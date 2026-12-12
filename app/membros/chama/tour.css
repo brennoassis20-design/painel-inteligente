@@ -1,0 +1,39 @@
+/* Tour do app (coach marks) e painel de novidades. Só transform/opacity nas animações; letra mínima 14 px (--ch-k). */
+.ch-tour { position: fixed; inset: 0; z-index: 120; touch-action: none; }
+.ch-tour-fundo { position: absolute; inset: 0; background: rgba(20, 12, 6, 0.72); }
+.ch-tour-foco { position: fixed; border-radius: 18px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(20, 12, 6, 0.72), 0 0 0 3px var(--ch-acento, #F06A1D), 0 0 24px 4px rgba(240, 106, 29, 0.55); transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease; }
+.ch-tour-balao { position: fixed; left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 32px)); max-height: 60dvh; overflow-y: auto; box-sizing: border-box; background: var(--ch-card, #fff); color: var(--ch-fg, #1B1712); border-radius: 20px; padding: 16px 18px 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); display: grid; gap: 8px; animation: ch-tour-entra 0.28s ease both; }
+.ch-tour-balao.embaixo { bottom: max(16px, env(safe-area-inset-bottom)); }
+.ch-tour-balao.no-alto { top: max(16px, env(safe-area-inset-top)); }
+.ch-tour-balao.central { top: 50%; transform: translate(-50%, -50%); animation-name: ch-tour-entra-c; }
+.ch-tour-balao h2 { margin: 0; padding-right: 84px; font-size: calc(19px * var(--ch-k, 1)); line-height: 1.25; text-wrap: balance; }
+.ch-tour-balao p { margin: 0; font-size: calc(15px * var(--ch-k, 1)); line-height: 1.5; color: var(--ch-texto2, #4A3F35); text-wrap: pretty; }
+.ch-tour-pular { position: absolute; top: 10px; right: 12px; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--ch-suave, #6B6258); font: inherit; font-size: calc(14px * var(--ch-k, 1)); text-decoration: underline; cursor: pointer; }
+.ch-tour-rodape { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.ch-tour-bolinhas { display: flex; gap: 5px; align-items: center; }
+.ch-tour-bolinhas i { width: 7px; height: 7px; border-radius: 50%; background: var(--ch-linha-forte, #D9CBBB); }
+.ch-tour-bolinhas i.feito { background: var(--ch-trilho, #F3D2B8); }
+.ch-tour-bolinhas i.on { background: var(--ch-acento, #F06A1D); transform: scale(1.35); }
+.ch-tour-botoes { display: flex; gap: 8px; margin-left: auto; }
+.ch-tour-botoes button { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; font: inherit; font-size: calc(15px * var(--ch-k, 1)); font-weight: 700; cursor: pointer; }
+.ch-tour-voltar { background: var(--ch-card2, #F1E4D6); color: var(--ch-fg, #1B1712); }
+.ch-tour-proximo { background: var(--ch-btn-bg, #F06A1D); color: var(--ch-btn-fg, #1B1712); }
+.ch-tour-balao button:focus-visible { outline: 3px solid var(--ch-fg, #1B1712); outline-offset: 2px; }
+@keyframes ch-tour-entra { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes ch-tour-entra-c { from { opacity: 0; transform: translate(-50%, -46%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@media (max-height: 560px) { .ch-tour-balao { max-height: 70dvh; } }
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-foco { transition: none; }
+  .ch-tour-balao { animation: none; }
+}
+
+/* ---------- painel de novidades (dentro do popup do sininho) ---------- */
+.ch-novidades { display: grid; gap: 8px; }
+.ch-novidades h3 { margin: 4px 0 0; font-size: calc(16px * var(--ch-k, 1)); }
+.ch-novidade { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--ch-card2, #F1E4D6); }
+.ch-novidade.nova { background: var(--ch-destaque, #FFE6D2); box-shadow: inset 0 0 0 2px var(--ch-acento, #F06A1D); }
+.ch-novidade b { font-size: calc(15px * var(--ch-k, 1)); }
+.ch-novidade p { margin: 0; font-size: calc(14px * var(--ch-k, 1)); line-height: 1.45; color: var(--ch-texto2, #4A3F35); }
+.ch-novidade small { color: var(--ch-suave, #6B6258); font-size: calc(14px * var(--ch-k, 1)); }
+.ch-novidade .ch-etiqueta-nova { justify-self: start; font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-fogo, #8A3208); }
+.ch-novidade button { justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: var(--ch-btn-bg, #F06A1D); color: var(--ch-btn-fg, #1B1712); font: inherit; font-weight: 700; cursor: pointer; }

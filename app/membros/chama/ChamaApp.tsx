@@ -18,6 +18,11 @@ import { situacaoDoPlano } from "@/lib/chama-acesa/biblia-estudo";
 import { situacaoNaLiga } from "@/lib/chama-acesa/ligas";
 import { posicaoDaReferencia, versiculosGuardados } from "@/lib/chama-acesa/pratica";
 import { Desafio } from "./Desafio";
+import { Tour } from "./Tour";
+import { ListaNovidades } from "./Novidades";
+import { CHAVE_NOVIDADES_VISTAS, NOVIDADES, contarNaoVistas, juntarVistas, lerNovidadesVistas, novidadesNaoVistas, todosIds, type DestinoNovidade } from "@/lib/chama-acesa/novidades";
+import { CHAVE_TOUR, TOUR_VERSAO, lerTourVersao, telaDeAbertura, tourPendente } from "@/lib/chama-acesa/tour";
+import { temAudio } from "@/lib/chama-acesa/audios";
 import { ManaPronto, ManaTela, PalavraNoCoracao, ResumoConta } from "./Mana";
 import { contarVersosLidos, marcoAlcancado } from "@/lib/chama-acesa/versos-lidos";
 import { InstalarApp, useVisaoInstalar, type ForcarInstalacao } from "./Instalar";
@@ -175,9 +180,36 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
       .catch((e) => setErro(e instanceof Error ? e.message : "Não deu para carregar a sua chama."));
   }, [armazem]);
   useEffect(() => carregar(), [carregar]);
+  // Novidades do sininho e tour: o que já foi visto fica no aparelho (localStorage) e no perfil (extras), para não repetir em outro aparelho.
+  const [vistasNov, setVistasNov] = useState<string[]>(() => lerNovidadesVistas(lerLocal(CHAVE_NOVIDADES_VISTAS)));
+  const [destacadas, setDestacadas] = useState<string[]>([]);
+  const [tourLocal, setTourLocal] = useState<number>(() => lerTourVersao(lerLocal(CHAVE_TOUR)));
+  const [reverTour, setReverTour] = useState(false);
+  const marcarVistos = (ids: string[], tour?: number) => {
+    const todas = juntarVistas(vistasNov, ids);
+    setVistasNov(todas);
+    gravarLocal(CHAVE_NOVIDADES_VISTAS, JSON.stringify(todas));
+    if (tour) { setTourLocal(tour); gravarLocal(CHAVE_TOUR, String(tour)); }
+    armazem.agir({ tipo: "visto", novidades: ids, tour }).catch(() => undefined); // sem rede: fica só no aparelho
+  };
+  const vistasTodas = juntarVistas(vistasNov, painel?.estado.extras?.novidadesVistas);
+  const novidadesNovas = painel ? contarNaoVistas(NOVIDADES, vistasTodas, painel.estado.inicio) : 0;
+  const tourFalta = tourPendente(tourLocal, painel?.estado.extras?.tourVersao);
+  // Ao abrir o painel do sininho, as novidades não vistas ficam destacadas e passam a contar como vistas.
+  useEffect(() => {
+    if (!popupAvisos || !painel) return;
+    const novas = novidadesNaoVistas(NOVIDADES, vistasTodas, painel.estado.inicio).map((n) => n.id);
+    if (novas.length === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marca no momento em que o painel abre
+    setDestacadas(novas);
+    marcarVistos(novas);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o painel abre
+  }, [popupAvisos]);
+
   useEffect(() => {
     if (!painel || !onAtivarPush || diasConcluidos(painel.estado) < 1) return;
     if (pushPermission() === "granted") return;
+    if (tourFalta) return; // o tour fala dos avisos; o popup espera
     const chave = "chama-popup-avisos";
     try {
       if (localStorage.getItem(chave) === painel.hoje) return;
@@ -187,7 +219,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- decide uma vez por dia, depois de carregar
     setPopupAvisos(true);
-  }, [painel, onAtivarPush]);
+  }, [painel, onAtivarPush, tourFalta]);
 
   // Telas de abertura (brasa guardou / chama apagando): decidem uma vez ao carregar; ficam até a pessoa continuar.
   useEffect(() => {
@@ -315,6 +347,29 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     n <= TOTAL_DIAS ? painel.dias.find((d) => d.dia === n) : montarDiaContinuo({ dia: n, missoes: painel.missoes ?? [], versiculos: painel.versiculos, leitura });
   const atual = diaAtual(estado);
   const diasMetas = diasDasMetas(painel.marcos);
+  // Tour: depois do carregamento e depois de qualquer tela de abertura (brasa/apagando); "Ver o tour de novo" força.
+  const cenaAbrindo = Boolean(cena) || cenaDeAbertura(estado, hoje, lerLocal(CHAVE_ADIADO)) !== null;
+  const mostrarTour = reverTour || telaDeAbertura({ carregado: true, cenaPrioritaria: cenaAbrindo, tourPendente: tourFalta, naAbas: vista.v === "abas" }) === "tour";
+  const fimDoTour = (acender: boolean) => {
+    marcarVistos(todosIds(NOVIDADES), TOUR_VERSAO);
+    gravarLocal("chama-popup-avisos", hoje); // o tour já falou dos avisos: sem popup logo depois
+    setReverTour(false);
+    setAba("hoje");
+    window.scrollTo({ top: 0 });
+    if (!acender) return;
+    const st = statusDoDia(estado, diaAtual(estado), hoje, pago);
+    const proximo = (["leu", "orou", "missao"] as Check[]).find((k) => !estado.checks[diaAtual(estado)]?.[k]);
+    if (st !== "pago" && st !== "amanha" && proximo) setVista({ v: "passo", dia: diaAtual(estado), passo: proximo });
+  };
+  const irNovidade = (destino: DestinoNovidade) => {
+    setPopupAvisos(false);
+    setDestacadas([]);
+    const st = statusDoDia(estado, diaAtual(estado), hoje, pago);
+    if (destino === "ouvir" && temAudio(diaAtual(estado)) && st !== "pago" && st !== "amanha") irPara({ v: "passo", dia: diaAtual(estado), passo: "leu" });
+    else if (destino === "tesouro") irPara({ v: "tesouro" });
+    else if (destino === "metas") irAba("conquistas");
+    else irAba(destino === "ouvir" ? "jornada" : destino);
+  };
   const metaDe = (dia: number): Meta | null => metaDoDia(dia, painel.marcos ?? [], diasMetas);
 
   const agir: (a: Parameters<Armazem["agir"]>[0]) => Promise<RespostaAcao | null> = async (a) => {
@@ -696,6 +751,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   const saudacao = painel.hora < 12 ? "Bom dia" : painel.hora < 18 ? "Boa tarde" : "Boa noite";
   const tempoLiga = `${sit.restante.dias}d ${sit.restante.horas}h`;
   const regraLiga = [proximaLiga ? `os ${sit.limites.sobem} primeiros sobem` : "", estado.liga.indice > 0 && sit.limites.descem > 0 ? `os ${sit.limites.descem} últimos descem` : ""].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase());
+  const contagemSino = (avisosAtivos ? 0 : 1) + (manaPendente ? 1 : 0) + novidadesNovas;
   const irAba = (id: Aba) => { setAba(id); window.scrollTo({ top: 0 }); };
   const ABAS: { id: Aba; icone: IdAba; nome: string }[] = [
     { id: "hoje", icone: "hoje", nome: "Hoje" },
@@ -725,9 +781,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
               <h1>{primeiroNome && primeiroNome !== "Você" ? `${saudacao}, ${primeiroNome}` : saudacao}</h1>
             </div>
             <div className="ch-cab-acoes">
-              <button type="button" className="ch-sino" aria-label={avisosAtivos && !manaPendente ? "Avisos" : `Avisos: ${(avisosAtivos ? 0 : 1) + (manaPendente ? 1 : 0)} novo`} onClick={() => (manaPendente ? irPara({ v: "mana" }) : setPopupAvisos(true))}>
+              <button type="button" className="ch-sino" aria-label={contagemSino === 0 ? "Avisos e novidades" : `Avisos e novidades: ${contagemSino} ${contagemSino === 1 ? "novo" : "novos"}`} onClick={() => (manaPendente && novidadesNovas === 0 ? irPara({ v: "mana" }) : setPopupAvisos(true))}>
                 <IconeSino />
-                {(!avisosAtivos || manaPendente) && <span className="ch-sino-n" aria-hidden="true">{(avisosAtivos ? 0 : 1) + (manaPendente ? 1 : 0)}</span>}
+                {contagemSino > 0 && <span className="ch-sino-n" aria-hidden="true">{contagemSino}</span>}
               </button>
               {armazem.conta && (
                 <button type="button" className="ch-perfil-btn" aria-label="Minha conta" onClick={() => irPara({ v: "conta" })}>
@@ -982,12 +1038,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
             {armazem.conta && <button type="button" className="ch-btn ch-btn-claro" onClick={() => irPara({ v: "conta" })}>Minha conta (nome, foto e ranking)</button>}
           </div>
           {visaoInstalar !== "nada" && <InstalarApp forcar={instalarForcar} />}
-          <div className="ch-card">
+          <div className="ch-card" data-tour="amigos">
             <h2>Amigos</h2>
             <p className="ch-suave">{estado.amigos === 0 ? "Nenhum amigo aceitou ainda." : estado.amigos === 1 ? "1 amigo aceitou o convite e começou a jornada." : `${estado.amigos} amigos aceitaram o convite e começaram a jornada.`} Quando um amigo completa o dia 1, você ganha {XP.convite} XP e 1 brasa guardada.</p>
             <button type="button" className="ch-btn" onClick={() => setConvidar(true)}>Convidar um amigo</button>
           </div>
-          <div className="ch-card">
+          <div className="ch-card" data-tour="guardados">
             <h2>Guardados no coração</h2>
             <p className="ch-suave">{(() => { const n = versiculosGuardados(estado.extras?.versos); return n === 0 ? "Acerte o mesmo versículo 3 vezes no Desafio da Palavra para guardá-lo aqui." : `${n === 1 ? "1 versículo guardado" : `${n} versículos guardados`}. “Escondi a tua palavra no meu coração.” Salmos 119:11`; })()}</p>
             <button type="button" className="ch-btn ch-btn-claro" onClick={() => setVista({ v: "pratica" })}>Fazer o Desafio da Palavra</button>
@@ -999,6 +1055,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
             <button type="button" className="ch-btn" onClick={() => irPara({ v: "tesouro" })}>Abrir o Tesouro</button>
           </div>
           <button type="button" className="ch-btn ch-btn-claro" onClick={() => void papelDeParede()}>Papel de parede da chama</button>
+          <button type="button" className="ch-btn ch-btn-claro" onClick={() => setReverTour(true)}>Ver o tour de novo</button>
           {onAreaMembros && <button type="button" className="ch-link" onClick={onAreaMembros}>Voltar para a área de membros</button>}
         </section>
       )}
@@ -1013,6 +1070,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
           ))}
         </div>
       </nav>
+      {mostrarTour && <Tour aba={aba} onAba={setAba} feitoHoje={feitoHoje} onFim={fimDoTour} />}
       {convidar && <ConviteSheet texto={textoConvite} link={linkConvite} onFechar={() => setConvidar(false)} chama={estado.chama} />}
       {popupAvisos && !convidar && (
         <PopupAvisos
@@ -1020,7 +1078,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
           chama={estado.chama}
           horario={estado.lembrete}
           instalarForcar={instalarForcar}
-          onFechar={() => setPopupAvisos(false)}
+          onFechar={() => { setPopupAvisos(false); setDestacadas([]); }}
+          novidades={<ListaNovidades itens={NOVIDADES} novas={destacadas} onAcao={irNovidade} />}
           onAtivar={async (horario) => {
             if (avisosAtivos) {
               if (horario !== estado.lembrete) await agir({ tipo: "lembrete", horario });
@@ -1341,14 +1400,15 @@ function IconeSino() {
   );
 }
 
-function PopupAvisos({ ativo, chama, horario, instalarForcar, onAtivar, onFechar }: { ativo: boolean; chama: number; horario: string | null; instalarForcar: ForcarInstalacao; onAtivar: (h: string) => Promise<void>; onFechar: () => void }) {
+function PopupAvisos({ ativo, chama, horario, instalarForcar, onAtivar, onFechar, novidades }: { novidades?: React.ReactNode; ativo: boolean; chama: number; horario: string | null; instalarForcar: ForcarInstalacao; onAtivar: (h: string) => Promise<void>; onFechar: () => void }) {
   const [hora, setHora] = useState(horario ?? "07:00");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const negado = pushPermission() === "denied";
   return (
-    <div className="ch-sheet" role="dialog" aria-modal="true" aria-label="Ativar os avisos">
-      <div>
+    <div className="ch-sheet" role="dialog" aria-modal="true" aria-label="Avisos e novidades">
+      <div className="ch-sheet-rolagem">
+        {novidades}
         <div className="ch-mascote"><Chama dias={Math.max(chama, 1)} tamanho={64} /><small>A Brasinha</small></div>
         <h2>{ativo ? "Seus avisos estão ligados ✅" : "Deixa a chama te chamar"}</h2>
         <p className="ch-suave">

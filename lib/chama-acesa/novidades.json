@@ -1,0 +1,23 @@
+[
+  {
+    "id": "2026-12-12-ouvir-devocional",
+    "data": "2026-12-12",
+    "titulo": "Chegou: ouça o devocional 🎧",
+    "texto": "Agora a Palavra do dia também fala com você. Toque em \"Ouvir o devocional\" e escute a leitura narrada, no trânsito, na cozinha ou antes de dormir. Já tem voz do dia 1 ao dia 10 e vêm mais por aí. Os dias que você já fez também podem ser ouvidos pela Jornada.",
+    "acao": { "rotulo": "Ouvir agora", "destino": "ouvir" }
+  },
+  {
+    "id": "2026-12-12-brasa-e-chama",
+    "data": "2026-12-12",
+    "titulo": "A brasa guarda a sua chama 🧊🔥",
+    "texto": "Quando você esquece um dia, a brasa entra em ação: o gelo quebra e a chama continua acesa, com uma tela só para isso. E se a chama estiver apagando, dá para salvá-la com talentos por até 48 horas.",
+    "acao": { "rotulo": "Ver o Tesouro", "destino": "tesouro" }
+  },
+  {
+    "id": "2026-12-12-metas-comemoracao",
+    "data": "2026-12-12",
+    "titulo": "Meta batida, festa na tela 🎉",
+    "texto": "A cada meta que você alcança (3, 7, 21, 30 dias e adiante), a chama comemora com uma tela especial e abre o estudo bíblico daquele número. Você não precisa fazer nada além de manter a chama acesa.",
+    "acao": { "rotulo": "Ver minhas metas", "destino": "metas" }
+  }
+]

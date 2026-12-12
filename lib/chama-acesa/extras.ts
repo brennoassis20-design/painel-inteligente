@@ -23,6 +23,10 @@ export interface Extras {
   mana?: { dia: string | null; seq: number };
   /** Aviso de domingo "Palavra no coração": semana (segunda) em que foi enviado e o total de versículos naquela hora. */
   versosSemana?: { semana: string; total: number } | null;
+  /** Tour do app: última versão já vista (tour.ts). */
+  tourVersao?: number;
+  /** Novidades do sininho já vistas (ids de novidades.json). */
+  novidadesVistas?: string[];
 }
 
 export const VIGILIA_MS = 15 * 60 * 1000;

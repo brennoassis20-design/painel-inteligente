@@ -267,7 +267,8 @@ export type Acao =
   | { tipo: "comprarEscudo" }
   | { tipo: "fazerVoto" }
   | { tipo: "darBrasa"; para: string }
-  | { tipo: "abrirMana" };
+  | { tipo: "abrirMana" }
+  | { tipo: "visto"; tour?: number; novidades?: string[] };
 
 /** Contexto do servidor: instante atual (vigília) e limite de brasas do plano (vitalício = 3). */
 export interface Contexto {
@@ -319,6 +320,13 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
 
   if (acao.tipo === "limparAvisos") return { ...nada(), estado: { ...base, avisos: [] } };
   if (acao.tipo === "limparResultadoLiga") return { ...nada(), estado: { ...base, liga: { ...base.liga, resultado: null } } };
+  if (acao.tipo === "visto") {
+    // Tour e novidades já vistos: guardados no perfil para não repetir em outro aparelho.
+    const ex = base.extras ?? {};
+    const ids = [...new Set([...(ex.novidadesVistas ?? []), ...(acao.novidades ?? []).filter((x) => typeof x === "string" && x.length > 0 && x.length <= 60)])].slice(-200);
+    const tour = Number.isInteger(acao.tour) ? Math.max(ex.tourVersao ?? 0, acao.tour as number) : ex.tourVersao;
+    return { ...nada(), estado: { ...base, extras: { ...ex, novidadesVistas: ids, ...(tour ? { tourVersao: tour } : {}) } } };
+  }
   if (acao.tipo === "abrirMana") {
     // Só depois de fazer o dia; um por dia.
     if (!Object.values(base.concluidos).includes(hoje)) return nada("O maná abre depois que você faz o dia de hoje.");

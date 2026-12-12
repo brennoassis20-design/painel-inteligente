@@ -253,11 +253,13 @@ export function criarArmazemLocal(
       cenario(nome, n = 7) {
         // Estado de quem vem usando o app, com a compra feita (dias 4 em diante abertos). Depois, ajusta o que cada tela precisa.
         st?.removeItem(k);
-        for (const chave of ["chama-apagando-adiado", "chama-metas-vistas"]) {
+        for (const chave of ["chama-apagando-adiado", "chama-metas-vistas", "chama-tour-versao", "chama-novidades-vistas"]) {
           try { (typeof window !== "undefined" ? window.localStorage : undefined)?.removeItem(chave); } catch { /* segue */ }
         }
         const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: true };
         gravar(g0);
+        // Só a cena "tour" mostra o tour; as outras já o têm como visto (senão ele cobriria a cena).
+        if (nome !== "tour") { try { window.localStorage.setItem("chama-tour-versao", "1"); } catch { /* segue */ } }
         if (nome === "audio") return;
         this.simularHistorico(nome === "meta" ? Math.max(1, n) : nome === "sem-audio" ? 10 : 6);
         const g = ler();

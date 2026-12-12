@@ -88,7 +88,7 @@ export async function GET(request: Request) {
 const CHECKS: Check[] = ["leu", "orou", "missao"];
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string };
+  const body = (await request.json().catch(() => ({}))) as { acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string; tour?: number; novidades?: unknown };
   return withUser(request, async (user, area) => {
     const acesso = await exigir(user, area);
     let acao: Acao;
@@ -106,6 +106,7 @@ export async function POST(request: Request) {
     else if (body.acao === "fazerVoto") acao = { tipo: "fazerVoto" };
     else if (body.acao === "darBrasa") acao = { tipo: "darBrasa", para: String(body.para ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) };
     else if (body.acao === "abrirMana") acao = { tipo: "abrirMana" };
+    else if (body.acao === "visto") acao = { tipo: "visto", tour: Number.isInteger(body.tour) ? Number(body.tour) : undefined, novidades: Array.isArray(body.novidades) ? body.novidades.map((x) => String(x).slice(0, 60)).slice(0, 50) : undefined };
     else throw new OpError("Ação desconhecida.");
     const hoje = dataSP();
     const conta = await carregarConta(user.id);
