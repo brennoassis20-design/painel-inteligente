@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.prumadigital.chamaacesa",
+      "sha256_cert_fingerprints": [
+        "46:37:B1:9D:03:4D:EA:E5:CE:58:0D:85:63:EF:6F:42:A4:7D:5A:10:91:3A:D0:91:ED:20:C2:4B:7A:F1:5D:ED"
+      ]
+    }
+  }
+]
