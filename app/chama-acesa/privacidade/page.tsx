@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Política de Privacidade · Chama Acesa" };
+
+const EMAIL = "suporte.chamaacesa@gmail.com";
+
+export default function Privacidade() {
+  return (
+    <>
+      <h1>Política de Privacidade</h1>
+      <p className="ca-nota">Chama Acesa · Atualizada em 12/12/2026</p>
+      <p>Esta política explica, em linguagem simples, quais dados o app Chama Acesa usa, para quê, com quem são compartilhados e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
+
+      <h2>1. Quem é o responsável</h2>
+      <p>Brenno Assis Lima, desenvolvedor do app (Pruma Digital). Contato para qualquer assunto de privacidade: <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+
+      <h2>2. Quais dados coletamos</h2>
+      <ul>
+        <li><b>Conta:</b> e-mail, nome e WhatsApp (informados no cadastro) e a senha, que fica protegida pelo serviço de autenticação.</li>
+        <li><b>Foto de perfil:</b> opcional. Você escolhe se envia e pode remover quando quiser.</li>
+        <li><b>Seu progresso no app:</b> dias concluídos, chama, XP, metas, leituras da Bíblia, destaques e anotações que você escrever, e o uso do recurso &quot;Explicar&quot; da Bíblia.</li>
+        <li><b>Amigos e feed:</b> quem você segue e quem segue você, bloqueios, suas conquistas publicadas no feed e as reações que você dá e recebe.</li>
+        <li><b>Lembretes:</b> o horário do lembrete que você escolheu e a assinatura de notificação do seu aparelho (web push), usada só para enviar os avisos que você ativou.</li>
+        <li><b>Compra:</b> dados da compra enviados pela plataforma de pagamento (Eduzz), como e-mail, produto e situação do pagamento, para liberar seu acesso. Não recebemos nem guardamos o número do seu cartão.</li>
+        <li><b>Dados técnicos mínimos:</b> informações comuns de conexão (como endereço IP e tipo de aparelho/navegador) registradas pela hospedagem para segurança e funcionamento, e a origem do link pelo qual você chegou (para sabermos qual divulgação funcionou).</li>
+      </ul>
+
+      <h2>3. Para que usamos</h2>
+      <ul>
+        <li>Fazer o app funcionar: entrar na conta, guardar seu progresso, chama e metas.</li>
+        <li>Enviar os lembretes que você ativou.</li>
+        <li>Mostrar o ranking, o feed e os amigos.</li>
+        <li>Dar suporte e responder seus pedidos.</li>
+        <li>Liberar e manter o acesso Premium depois da compra.</li>
+      </ul>
+      <p><b>Não vendemos seus dados.</b> Também não os usamos para nada além do que está descrito aqui.</p>
+
+      <h2>4. Com quem compartilhamos</h2>
+      <p>Só com os serviços necessários para o app existir:</p>
+      <ul>
+        <li><b>Supabase:</b> banco de dados e autenticação.</li>
+        <li><b>Vercel:</b> hospedagem do app.</li>
+        <li><b>Eduzz:</b> pagamento e liberação do acesso.</li>
+        <li><b>Google Play:</b> quando houver compra feita dentro do app Android.</li>
+        <li><b>Brevo:</b> envio de e-mails (por exemplo, de acesso e avisos).</li>
+        <li><b>Serviço de notificações do seu navegador/aparelho:</b> entrega dos lembretes (web push).</li>
+        <li><b>Serviço de inteligência artificial:</b> o recurso &quot;Explicar&quot; da Bíblia envia a esse serviço apenas a referência e o texto do trecho bíblico, sem seu nome, e-mail ou outros dados pessoais.</li>
+      </ul>
+      <p>Também podemos compartilhar dados se uma lei ou ordem judicial exigir.</p>
+
+      <h2>5. O que seus amigos veem</h2>
+      <p>Quem você segue e quem segue você pode ver seu nome de exibição, sua foto, sua chama e suas conquistas. Em Conta, você pode desligar a opção de mostrar seu nome e foto no ranking, e pode bloquear pessoas.</p>
+
+      <h2>6. Anúncios</h2>
+      <p>O app pode exibir anúncios de terceiros (Google) para usuários que não são Premium. Esses anúncios podem usar cookies ou identificadores do aparelho, conforme a política do próprio Google. Usuários Premium não veem anúncios.</p>
+      <p className="ca-rev">Parágrafo a revisar quando os anúncios forem ligados: confirmar a rede usada, o consentimento exigido e a declaração do Google Play.</p>
+
+      <h2>7. Seus direitos</h2>
+      <p>Você pode pedir a qualquer momento: confirmação de que tratamos seus dados, acesso a eles, correção, exclusão, portabilidade, informação sobre com quem compartilhamos e revogação de consentimento. Basta escrever para <a href={`mailto:${EMAIL}`}>{EMAIL}</a> pelo e-mail do seu cadastro. Respondemos em até 15 dias.</p>
+      <p>Para apagar sua conta e seus dados, veja <a href="/chama-acesa/excluir-conta">como pedir a exclusão</a>.</p>
+
+      <h2>8. Por quanto tempo guardamos</h2>
+      <p>Enquanto sua conta existir. Ao excluí-la, apagamos seus dados pessoais e seu progresso. Podemos manter apenas o que a lei exigir, como registros de compra e fiscais, pelo prazo legal.</p>
+
+      <h2>9. Segurança</h2>
+      <p>Usamos conexão segura (HTTPS), autenticação e controle de acesso aos dados. Nenhum sistema é 100% imune, mas trabalhamos para proteger suas informações.</p>
+
+      <h2>10. Crianças</h2>
+      <p>O app não é destinado a menores de 13 anos sem acompanhamento de um responsável. Se soubermos que coletamos dados de uma criança sem autorização do responsável, vamos apagá-los.</p>
+
+      <h2>11. Mudanças nesta política</h2>
+      <p>Podemos atualizar esta página. A data de atualização fica no topo; mudanças importantes serão avisadas no app.</p>
+
+      <h2>12. Contato</h2>
+      <p><a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+    </>
+  );
+}
