@@ -2,7 +2,7 @@
 // Funções puras. O que já foi visto fica no aparelho (localStorage) e no perfil (extras.novidadesVistas).
 import LISTA from "./novidades.json" with { type: "json" };
 
-export type DestinoNovidade = "ouvir" | "tesouro" | "metas" | "jornada" | "liga" | "biblia" | "hoje";
+export type DestinoNovidade = "ouvir" | "tesouro" | "metas" | "jornada" | "liga" | "biblia" | "hoje" | "premium";
 export interface Novidade {
   id: string;
   /** AAAA-MM-DD em que a novidade saiu. */
@@ -10,9 +10,13 @@ export interface Novidade {
   titulo: string;
   texto: string;
   acao?: { rotulo: string; destino: DestinoNovidade };
+  /** Só aparece nesta plataforma (sem o campo = todas). */
+  plataforma?: "android" | "web";
 }
 
 export const NOVIDADES: readonly Novidade[] = LISTA as Novidade[];
+/** Novidades que valem para a plataforma (ex.: "O Chama Acesa agora é grátis" só no app Android). */
+export const novidadesDaPlataforma = (itens: readonly Novidade[], plataforma: "web" | "android"): Novidade[] => itens.filter((n) => !n.plataforma || n.plataforma === plataforma);
 export const CHAVE_NOVIDADES_VISTAS = "chama-novidades-vistas";
 
 /** Lê a lista de ids vistos (JSON no localStorage); tolera lixo. */

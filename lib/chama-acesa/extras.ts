@@ -27,6 +27,8 @@ export interface Extras {
   tourVersao?: number;
   /** Novidades do sininho já vistas (ids de novidades.json). */
   novidadesVistas?: string[];
+  /** Plataforma em que a pessoa abriu o app pela última vez como Android (app da Play Store). Quem tem "android" não recebe a cobrança do dia 4 (núcleo grátis). */
+  plataforma?: "android";
 }
 
 export const VIGILIA_MS = 15 * 60 * 1000;

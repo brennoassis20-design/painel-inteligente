@@ -10,6 +10,7 @@ import { ligaRealMinimo, outrosReais, rankingReal, type MembroRanking } from "@/
 import { primeiroNome } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
+import { plataformaDoRequest, type Plataforma } from "@/lib/chama-acesa/plataforma";
 import { SORTEIOS_MANA } from "@/lib/chama-acesa/mana";
 import { eventosDaTransicao } from "@/lib/chama-acesa/amigos";
 import { registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
@@ -20,8 +21,8 @@ import { aplicarAcao, atualizarParaHoje, dataSP, horaSP, inicioSemana, registrar
 type User = { id: string; email: string; name?: string };
 type Area = Parameters<typeof acessoDoUsuario>[1];
 
-async function exigir(user: { email: string }, area: Area) {
-  const acesso = await acessoDoUsuario(user, area);
+async function exigir(user: { email: string }, area: Area, plataforma: Plataforma) {
+  const acesso = await acessoDoUsuario(user, area, plataforma);
   if (!acesso?.app) throw new OpError("O Chama Acesa não está liberado para este e-mail.");
   return acesso;
 }
@@ -53,13 +54,13 @@ async function rankingDaSemana(area: Area, user: User, conta: ContaGuardada, sem
   return { real: null, outros: mistos.length ? mistos : null };
 }
 
-function painel(estado: Estado, hoje: string, user: User, area: Area, acesso: Awaited<ReturnType<typeof exigir>>, conta: ContaGuardada, ranking: RankingSemana): Painel {
+function painel(estado: Estado, hoje: string, user: User, area: Area, acesso: Awaited<ReturnType<typeof exigir>>, conta: ContaGuardada, ranking: RankingSemana, plataforma: Plataforma): Painel {
   const { dias, exemplo } = carregarDias();
   return {
-    estado, hoje, hora: horaSP(), pago: acesso.pago, dias: diasLiberados(dias, acesso.pago), versiculos: carregarVersiculos(), ligas: carregarLigas(),
+    estado, hoje, hora: horaSP(), pago: acesso.pago, dias: diasLiberados(dias, acesso.pago, plataforma), versiculos: carregarVersiculos(), ligas: carregarLigas(),
     semente: user.id, nome: primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name) === "Membro" ? "Você" : primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name),
     perfil: { foto: conta.foto, mostrarNoRanking: conta.mostrarNoRanking, plano: acesso.plano }, ranking: ranking.real, outrosReais: ranking.outros, codigo: codigoDe(user.id), conviteBase: `${areaUrl(area)}/gratis`,
-    checkoutUrl: acesso.checkoutUrl, ofertas: acesso.ofertas, marcos: marcosLiberados(carregarMarcos(), estado.maior), missoes: carregarMissoes(), oferta365Url: acesso.oferta365Url, exemplo,
+    checkoutUrl: acesso.checkoutUrl, ofertas: acesso.ofertas, marcos: marcosLiberados(carregarMarcos(), estado.maior), missoes: carregarMissoes(), oferta365Url: acesso.oferta365Url, gratidao: acesso.gratidao, plataforma, exemplo,
   };
 }
 
@@ -76,18 +77,24 @@ async function rankingAtual(estado: Estado, hoje: string, user: User, area: Area
   return rankingDaSemana(area, user, conta, semana, estado.liga.indice, estado.xpSemana[semana] ?? 0).catch(() => SEM_RANKING);
 }
 
+/** Guarda no perfil que a pessoa abriu o app Android (o cron não cobra o dia 4 de quem tem o núcleo grátis). */
+function marcarAndroid(e: Estado, plataforma: Plataforma): Estado {
+  return plataforma === "android" && e.extras?.plataforma !== "android" ? { ...e, extras: { ...(e.extras ?? {}), plataforma: "android" } } : e;
+}
+
 export async function GET(request: Request) {
+  const plataforma = plataformaDoRequest(request);
   return withUser(request, async (user, area) => {
-    const acesso = await exigir(user, area);
+    const acesso = await exigir(user, area, plataforma);
     const hoje = dataSP();
     const [salvo, conta] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
-    const estado = await emDia(salvo, hoje, user, area, conta);
+    const estado = marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma);
     if (estado !== salvo) {
       await salvarEstado(user.id, area.id, estado, user.name);
       // Feed dos amigos: virou a semana e a pessoa subiu de liga.
       await registrarEventos(user.id, eventosDaTransicao(salvo, estado, [], nomeDaLiga).filter((e) => e.tipo === "liga"));
     }
-    return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta)), amigosLista: await listarAmigos(user.id).catch(() => []) };
+    return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []) };
   });
 }
 
@@ -97,9 +104,10 @@ const nomeDaLiga = (indice: number) => carregarLigas().ligas[indice]?.nome ?? ""
 const CHECKS: Check[] = ["leu", "orou", "missao"];
 
 export async function POST(request: Request) {
+  const plataforma = plataformaDoRequest(request);
   const body = (await request.json().catch(() => ({}))) as { acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string; tour?: number; novidades?: unknown };
   return withUser(request, async (user, area) => {
-    const acesso = await exigir(user, area);
+    const acesso = await exigir(user, area, plataforma);
     let acao: Acao;
     if (body.acao === "check" && CHECKS.includes(body.check as Check)) acao = { tipo: "check", dia: Number(body.dia), check: body.check as Check };
     else if (body.acao === "jejum") acao = { tipo: "jejum", dia: Number(body.dia), valor: Boolean(body.valor) };
@@ -122,15 +130,15 @@ export async function POST(request: Request) {
     // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
     const amigo = acao.tipo === "darBrasa" ? ((await listarAmigos(user.id)).find((a) => a.codigo === acao.para) ?? null) : undefined;
     const antes = await emDia(await carregarEstado(user.id), hoje, user, area, conta);
-    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano), amigo, sorteio: Array.from({ length: SORTEIOS_MANA }, () => Math.random()) });
+    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_MANA }, () => Math.random()) });
     if (r.erro) throw new OpError(r.erro);
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
-    await salvarEstado(user.id, area.id, r.estado, user.name);
+    await salvarEstado(user.id, area.id, marcarAndroid(r.estado, plataforma), user.name);
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
     await registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta"));
     // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
     if (r.completouDia === 1) await premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e));
-    return { ...painel(r.estado, hoje, user, area, acesso, conta, await rankingAtual(r.estado, hoje, user, area, conta)), amigosLista: await listarAmigos(user.id).catch(() => []), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana };
+    return { ...painel(r.estado, hoje, user, area, acesso, conta, await rankingAtual(r.estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana };
   });
 }

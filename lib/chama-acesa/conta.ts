@@ -52,6 +52,8 @@ export function urlAvatar(supabaseUrl: string, userId: string, versao: number): 
 
 export type PlanoChama = "gratis" | "mensal" | "vitalicio" | "admin";
 export const ROTULO_PLANO: Record<PlanoChama, string> = { gratis: "Grátis (dias 1 a 3)", mensal: "Assinatura mensal", vitalicio: "Vitalício", admin: "Administrador" };
+/** Rótulos do app Android (Google Play): o núcleo é grátis e há o Premium. */
+export const ROTULO_PLANO_ANDROID: Record<PlanoChama, string> = { gratis: "Grátis", mensal: "Premium mensal", vitalicio: "Premium vitalício", admin: "Administrador" };
 
 export interface Conta {
   nome: string;

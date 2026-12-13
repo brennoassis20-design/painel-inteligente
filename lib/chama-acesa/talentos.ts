@@ -6,9 +6,11 @@ export const TALENTOS_GANHO = { dia: 5, meta: 20, estudo: 10, praticaPerfeita: 3
 
 export const PRECO = { brasa: 50, restaurar: 100, escudoDomingo: 30, voto: 25 } as const;
 
-/** Brasas guardadas: 2 para todos; 3 para quem tem o vitalício (e administrador). */
+/** Brasas guardadas: web = 2 (3 no vitalício/admin); android = 2 no grátis e 3 no Premium (mensal ou vitalício). */
 export const MAX_BRASAS_VITALICIO = 3;
-export function maxBrasasDoPlano(plano: PlanoChama | null | undefined, padrao = 2): number {
+export function maxBrasasDoPlano(plano: PlanoChama | null | undefined, padrao = 2, plataforma: "web" | "android" = "web"): number {
+  // Web: só o vitalício (e admin) guarda 3. Android: todo Premium (mensal ou vitalício) guarda 3.
+  if (plataforma === "android" && plano === "mensal") return MAX_BRASAS_VITALICIO;
   return plano === "vitalicio" || plano === "admin" ? MAX_BRASAS_VITALICIO : padrao;
 }
 

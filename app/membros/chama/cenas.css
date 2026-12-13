@@ -115,3 +115,14 @@
   .ch .ch-gelo-vao, .ch .ch-gelo-chama, .ch .ch-gelo-brilho, .ch .ch-cena-resta, .ch .ch-cena-surge, .ch .ch-cena-rodape, .ch .ch-cena-num { transition: opacity 0.5s, filter 0.5s !important; }
   .ch-faiscas, .ch-gelo-cacos, .ch-gelo-puf, .ch-meta-palco .anel { display: none !important; }
 }
+
+/* Premium, anúncio e gratidão */
+.ch-ouvir-trava .ch-ouvir-conv { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; opacity: .8; }
+.ch-beneficios { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.ch-beneficios li { padding: 10px 14px; border-radius: 12px; background: rgba(255, 200, 87, .1); }
+.ch-beneficios li::before { content: "★ "; color: #ffc857; }
+.ch-anuncio { margin: 16px 0; text-align: center; opacity: .95; }
+.ch-anuncio small { display: block; font-size: 11px; opacity: .6; margin-bottom: 4px; }
+.ch-convite-premium { margin-top: 12px; }
+.ch-selo-premium { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #ffc857; color: #2a1200; font-size: 11px; font-weight: 800; vertical-align: middle; }
+.ch-gratidao { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
