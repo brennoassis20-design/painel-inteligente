@@ -1,5 +1,6 @@
 // Regras do Chama Acesa (funções puras, sem banco e sem relógio: quem chama passa a data de hoje).
 // Datas são sempre "AAAA-MM-DD" no fuso de São Paulo.
+import type { Plataforma } from "./plataforma.ts";
 import { DIAS_METAS_PADRAO, ehMeta, idEstudo, idMeta, metaAlcancada, temMeta } from "./marcos.ts";
 import { DIAS_PARA_RESTAURAR, PASSOS_VOLTA, PRECO, TALENTOS_GANHO, type PassoVolta } from "./talentos.ts";
 import { proximoMana, sortearMana, SORTEIOS_MANA, TALENTOS_NO_LUGAR_DA_BRASA, type PremioMana } from "./mana.ts";
@@ -176,11 +177,12 @@ export type Motivo = "pagamento" | "anterior" | "amanha" | "fim";
 export type Abertura = { ok: true } | { ok: false; motivo: Motivo };
 
 /** Pode abrir o dia N hoje? Sem compra: só os dias 1 a 3 e só durante os 3 dias de calendário do teste; um dia por dia de calendário. */
-export function podeAbrir(e: Estado, dia: number, hoje: string, pago: boolean): Abertura {
+export function podeAbrir(e: Estado, dia: number, hoje: string, pago: boolean, plataforma: Plataforma = "web"): Abertura {
   if (!Number.isInteger(dia) || dia < 1 || dia > MAX_DIA) return { ok: false, motivo: "fim" };
   if (e.concluidos[dia]) return { ok: true }; // dia já feito: pode rever
-  // Núcleo grátis para sempre (desde dez/2026): `pago` (Premium) não libera nem trava dias.
-  void pago;
+  // Web/iPhone: teste grátis de 3 dias de calendário e depois só com compra (Eduzz).
+  // Android (Google Play): núcleo grátis para sempre; `pago` (Premium) não libera nem trava dias.
+  if (plataforma !== "android" && !pago && (dia > DIAS_GRATIS || testeAcabou(e, hoje))) return { ok: false, motivo: "pagamento" };
   if (dia > 1) {
     const anterior = e.concluidos[dia - 1];
     if (!anterior) return { ok: false, motivo: "anterior" };
@@ -191,9 +193,9 @@ export function podeAbrir(e: Estado, dia: number, hoje: string, pago: boolean): 
 
 export type StatusDia = "feito" | "hoje" | "amanha" | "bloqueado" | "pago";
 
-export function statusDoDia(e: Estado, dia: number, hoje: string, pago: boolean): StatusDia {
+export function statusDoDia(e: Estado, dia: number, hoje: string, pago: boolean, plataforma: Plataforma = "web"): StatusDia {
   if (e.concluidos[dia]) return "feito";
-  const a = podeAbrir(e, dia, hoje, pago);
+  const a = podeAbrir(e, dia, hoje, pago, plataforma);
   if (a.ok) return "hoje";
   if (a.motivo === "pagamento") return "pago";
   if (a.motivo === "amanha") return "amanha";
@@ -275,6 +277,8 @@ export type Acao =
 export interface Contexto {
   agora?: number;
   maxBrasas?: number;
+  /** "web" (padrão, paywall do dia 4) ou "android" (núcleo grátis). */
+  plataforma?: Plataforma;
   /** Amigo que vai receber a brasa (o servidor confere que foi convidado por esta pessoa). Sem ele, darBrasa falha. */
   amigo?: AmigoChama | null;
   /** Maná do dia: números de 0 a 1 sorteados no servidor (SORTEIOS_MANA). */
@@ -401,7 +405,7 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
     return { ...nada(), estado: { ...base, lembrete: acao.horario } };
   }
 
-  const aberto = podeAbrir(base, acao.dia, hoje, pago);
+  const aberto = podeAbrir(base, acao.dia, hoje, pago, ctx.plataforma ?? "web");
   if (!aberto.ok) return nada(aberto.motivo === "pagamento" ? "Dia bloqueado: falta a compra." : aberto.motivo === "amanha" ? "Este dia abre amanhã." : "Este dia ainda não abriu.");
 
   if (acao.tipo === "jejum") {

@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ArmazemConta } from "@/lib/chama-acesa/armazem";
-import { MAX_NOME, ROTULO_PLANO, type Conta as DadosConta } from "@/lib/chama-acesa/conta";
+import { MAX_NOME, ROTULO_PLANO, ROTULO_PLANO_ANDROID, type Conta as DadosConta } from "@/lib/chama-acesa/conta";
 import { reduzirFoto } from "@/lib/chama-acesa/foto";
-import { PRECO_MENSAL, PRECO_VITALICIO } from "@/lib/chama-acesa/precos";
+import { precosDe } from "@/lib/chama-acesa/precos";
+import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import type { Letra, Tema } from "@/lib/chama-acesa/tema";
 import { Avatar } from "./Avatar";
 import { CodigoConta } from "./Amigos";
 import { IconeCamera, IconeVoltar } from "./Icones";
 
 /** Tela "Conta": nome de exibição, foto, e-mail (só leitura), plano, preferência do ranking e sair. */
-export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
+export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
   /** Resumo no topo (talentos, brasas, versículos, maná). */
   topo?: React.ReactNode;
   armazem: ArmazemConta;
@@ -22,6 +23,10 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
   /** Opções da oferta de gratidão com link (vazio = item escondido). */
   gratidao?: { valor: number; href: string | null }[];
   onGratidao?: (valor: number, href: string) => void;
+  /** "web" = textos do paywall antigo; "android" = Premium pelo Google Play. */
+  plataforma?: Plataforma;
+  /** Android: bloco extra (ex.: "Restaurar compras"). */
+  extraConta?: React.ReactNode;
   /** Dias de chama, liga e horário do lembrete diário (só para mostrar). */
   chama: number;
   ligaNome: string;
@@ -154,19 +159,34 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
             </div>
           </div>
         )}
-        <div className="ch-item"><span>Plano</span><span className="plano">{ROTULO_PLANO[conta.plano]}</span></div>
+        <div className="ch-item"><span>Plano</span><span className="plano">{(plataforma === "android" ? ROTULO_PLANO_ANDROID : ROTULO_PLANO)[conta.plano]}</span></div>
       </section>
 
-      {conta.plano === "gratis" ? (
+      {plataforma === "android" ? (
+        <>
+          {conta.plano === "gratis" ? (
+            <div className="ch-card">
+              <span className="ch-etiqueta">Chama Acesa Premium</span>
+              <p className="ch-suave">O app é grátis para sempre. O Premium tira os anúncios, libera o devocional narrado e guarda 3 brasas: {precosDe("android").mensal}/mês ou {precosDe("android").vitalicio} uma vez.</p>
+              <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Seja Premium</button>
+            </div>
+          ) : conta.plano === "mensal" ? (
+            <p className="ch-suave">Premium mensal em dia <span className="ch-selo-premium">★ Premium</span>. Para cancelar, abra a Google Play, Pagamentos e assinaturas. Seu progresso fica guardado.</p>
+          ) : (
+            <p className="ch-suave">Premium sem mensalidade <span className="ch-selo-premium">★ Premium</span>. Obrigado por apoiar o Chama Acesa.</p>
+          )}
+          {extraConta}
+        </>
+      ) : conta.plano === "gratis" ? (
         <div className="ch-card">
-          <span className="ch-etiqueta">Chama Acesa Premium</span>
-          <p className="ch-suave">O app é grátis para sempre. O Premium tira os anúncios, libera o devocional narrado e guarda 3 brasas: {PRECO_MENSAL}/mês ou {PRECO_VITALICIO} uma vez.</p>
-          <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Seja Premium</button>
+          <span className="ch-etiqueta">Seu acesso</span>
+          <p className="ch-suave">Os dias 1 a 3 são grátis. Para seguir, escolha o vitalício ({precosDe("web").vitalicio}, em até 12x) ou o mensal ({precosDe("web").mensal}/mês, cancele quando quiser).</p>
+          <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Ver as opções</button>
         </div>
       ) : conta.plano === "mensal" ? (
-        <p className="ch-suave">Premium mensal em dia <span className="ch-selo-premium">★ Premium</span>. Para cancelar, use o link do recibo da Eduzz no seu e-mail. Seu progresso fica guardado.</p>
+        <p className="ch-suave">Assinatura em dia. Para cancelar, use o link do recibo da Eduzz no seu e-mail. Seu progresso fica guardado e a Bíblia continua grátis.</p>
       ) : (
-        <p className="ch-suave">Premium sem mensalidade <span className="ch-selo-premium">★ Premium</span>. Obrigado por apoiar o Chama Acesa.</p>
+        <p className="ch-suave">Acesso completo, sem mensalidade.</p>
       )}
 
       {gratidao.length > 0 && (

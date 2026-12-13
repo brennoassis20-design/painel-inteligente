@@ -1,44 +1,112 @@
-// Camada única de compra: `comprar(plano)`. Hoje abre o checkout web (Eduzz). No futuro, dentro do app Android
-// (TWA/Play Store), usará a cobrança do Google Play (Digital Goods API + Payment Request). Ainda NÃO ativado.
-export type PlanoCompra = "mensal" | "vitalicio" | "gratidao-5" | "gratidao-10" | "gratidao-20";
+// Camada única de compra do Premium no app ANDROID (Google Play). `comprar(plano)` usa a Digital Goods API + Payment Request
+// (método https://play.google.com/billing). Na web/iPhone NÃO se usa esta camada: o checkout Eduzz segue como sempre
+// (OfertasBloco). Dentro do app Android é PROIBIDO mostrar ou abrir link de pagamento fora do Google Play.
+import { SKU_MENSAL, SKU_VITALICIO, type SkuPlay } from "./google-play.ts";
+import { precosDe } from "./precos.ts";
 
-export interface ContextoCompra {
-  /** Links de checkout web (já com UTM) por plano. */
-  urls: Partial<Record<PlanoCompra, string | null>>;
-  /** Como abrir o link (padrão: window.open). Injetável para teste. */
-  abrir?: (url: string) => void;
-  /** Janela onde procurar a Digital Goods API (injetável para teste). */
-  janela?: object | null;
+export type PlanoCompra = "mensal" | "vitalicio";
+export const SKU_PLAY: Record<PlanoCompra, SkuPlay> = { mensal: SKU_MENSAL, vitalicio: SKU_VITALICIO };
+export const URL_PLAY_BILLING = "https://play.google.com/billing";
+
+/** NEXT_PUBLIC_CHAMA_PLAY_BILLING=on liga a cobrança do Google no Android. Desligado = "Premium em breve" (sem Eduzz). */
+export const playBillingLigado = (valor: string | undefined | null): boolean => String(valor || "").trim().toLowerCase() === "on";
+
+// Tipos mínimos da Digital Goods API (não existem no lib.dom).
+interface ItemDigital { itemId: string; title?: string; price?: { currency: string; value: string } }
+interface ServicoDigital {
+  getDetails(ids: string[]): Promise<ItemDigital[]>;
+  listPurchases(): Promise<{ itemId: string; purchaseToken: string }[]>;
 }
-export type ResultadoCompra = { via: "web"; url: string } | { via: "play"; sku: string } | { via: "indisponivel" };
+type JanelaPlay = { getDigitalGoodsService?: (url: string) => Promise<ServicoDigital>; PaymentRequest?: new (metodos: unknown[]) => { show(): Promise<{ details?: { purchaseToken?: string }; complete(r?: string): Promise<void> }> } };
 
 /** Dentro do app Android da Play Store o navegador expõe `getDigitalGoodsService`. */
 export function googlePlayDisponivel(janela: object | null | undefined = typeof window !== "undefined" ? window : null): boolean {
   return Boolean(janela && "getDigitalGoodsService" in janela);
 }
 
-/** SKUs a cadastrar no Google Play Console quando o app Android existir. */
-export const SKU_PLAY: Record<PlanoCompra, string> = {
-  mensal: "chama_premium_mensal",
-  vitalicio: "chama_premium_vitalicio",
-  "gratidao-5": "chama_gratidao_5",
-  "gratidao-10": "chama_gratidao_10",
-  "gratidao-20": "chama_gratidao_20",
-};
+export interface DepsCompra {
+  janela?: object | null;
+  /** Envia o token ao servidor (rota /api/membros/chama-google-play), que valida no Google. */
+  enviar(sku: SkuPlay, purchaseToken: string): Promise<{ ok: boolean; erro?: string }>;
+}
+export type ResultadoCompra =
+  | { estado: "ok"; sku: SkuPlay }
+  | { estado: "cancelado" }
+  | { estado: "indisponivel"; mensagem: string }
+  | { estado: "erro"; mensagem: string };
 
-/** Liga a cobrança do Google Play. Mantenha false até o app Android existir e os SKUs estarem criados no Play Console. */
-export const USAR_GOOGLE_PLAY = false;
+const MSG_INDISPONIVEL = "A cobrança do Google Play só funciona dentro do app instalado pela Play Store.";
+const MSG_ERRO = "Não foi possível concluir a compra agora. Se algum valor foi cobrado, use “Restaurar compras” em Minha conta.";
 
-export async function comprar(plano: PlanoCompra, ctx: ContextoCompra): Promise<ResultadoCompra> {
-  if (USAR_GOOGLE_PLAY && googlePlayDisponivel(ctx.janela)) {
-    // TODO(google-play): const servico = await window.getDigitalGoodsService("https://play.google.com/billing");
-    //   const [item] = await servico.getDetails([SKU_PLAY[plano]]);
-    //   const pedido = new PaymentRequest([{ supportedMethods: "https://play.google.com/billing", data: { sku: SKU_PLAY[plano] } }]);
-    //   const resposta = await pedido.show(); -> validar o purchaseToken NO SERVIDOR antes de liberar o Premium; depois servico.consume/acknowledge.
-    return { via: "play", sku: SKU_PLAY[plano] };
+async function servico(janela: object): Promise<ServicoDigital> {
+  return (janela as JanelaPlay).getDigitalGoodsService!(URL_PLAY_BILLING);
+}
+
+/** Compra o plano pelo Google Play. Nunca abre link externo. */
+export async function comprar(plano: PlanoCompra, deps: DepsCompra): Promise<ResultadoCompra> {
+  const janela = deps.janela ?? (typeof window !== "undefined" ? window : null);
+  if (!janela || !googlePlayDisponivel(janela)) return { estado: "indisponivel", mensagem: MSG_INDISPONIVEL };
+  const sku = SKU_PLAY[plano];
+  const J = janela as JanelaPlay;
+  try {
+    await servico(janela); // confirma que o Play Billing responde antes de abrir o pagamento
+    if (!J.PaymentRequest) return { estado: "indisponivel", mensagem: MSG_INDISPONIVEL };
+    const pedido = new J.PaymentRequest([{ supportedMethods: URL_PLAY_BILLING, data: { sku } }]);
+    let resposta;
+    try {
+      resposta = await pedido.show();
+    } catch (e) {
+      const nome = (e as { name?: string })?.name;
+      if (nome === "AbortError" || nome === "NotAllowedError") return { estado: "cancelado" };
+      return { estado: "erro", mensagem: MSG_ERRO };
+    }
+    const token = resposta.details?.purchaseToken;
+    if (!token) { await resposta.complete("fail").catch(() => undefined); return { estado: "erro", mensagem: MSG_ERRO }; }
+    const r = await deps.enviar(sku, token);
+    // "success" só depois que o servidor validou no Google; senão o Google devolve o valor ao cliente.
+    await resposta.complete(r.ok ? "success" : "fail").catch(() => undefined);
+    return r.ok ? { estado: "ok", sku } : { estado: "erro", mensagem: r.erro || MSG_ERRO };
+  } catch {
+    return { estado: "erro", mensagem: MSG_ERRO };
   }
-  const url = ctx.urls[plano];
-  if (!url) return { via: "indisponivel" };
-  (ctx.abrir ?? ((u: string) => void window.open(u, "_blank", "noopener,noreferrer")))(url);
-  return { via: "web", url };
+}
+
+/** Compras já feitas pela conta Google do aparelho: reenvia ao servidor (reinstalou, trocou de celular). */
+export async function restaurarCompras(deps: DepsCompra): Promise<{ estado: "ok"; recuperadas: number } | { estado: "indisponivel" | "erro"; mensagem: string }> {
+  const janela = deps.janela ?? (typeof window !== "undefined" ? window : null);
+  if (!janela || !googlePlayDisponivel(janela)) return { estado: "indisponivel", mensagem: MSG_INDISPONIVEL };
+  try {
+    const lista = await (await servico(janela)).listPurchases();
+    let recuperadas = 0;
+    for (const c of lista) {
+      if (c.itemId !== SKU_MENSAL && c.itemId !== SKU_VITALICIO) continue;
+      if ((await deps.enviar(c.itemId, c.purchaseToken)).ok) recuperadas += 1;
+    }
+    return { estado: "ok", recuperadas };
+  } catch {
+    return { estado: "erro", mensagem: "Não consegui consultar suas compras agora. Tente de novo." };
+  }
+}
+
+export interface PrecosExibidos { mensal: string; vitalicio: string; origem: "google" | "padrao" }
+/** "R$ 9,90" a partir do preço do Google (currency + value); null se vier algo estranho. */
+export function formatarPrecoPlay(p: { currency?: string; value?: string } | undefined): string | null {
+  const n = Number(String(p?.value ?? "").replace(",", "."));
+  if (!p?.currency || !Number.isFinite(n) || n <= 0) return null;
+  try { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: p.currency }).format(n).replaceAll(String.fromCharCode(160), " "); } catch { return null; }
+}
+
+/** Preços para mostrar: os do Google (getDetails) quando houver; senão os fixos (R$ 9,90 / R$ 79,90). */
+export async function precosParaMostrar(janela: object | null = typeof window !== "undefined" ? window : null): Promise<PrecosExibidos> {
+  const padrao = precosDe("android");
+  const fallback: PrecosExibidos = { mensal: padrao.mensal, vitalicio: padrao.vitalicio, origem: "padrao" };
+  if (!janela || !googlePlayDisponivel(janela)) return fallback;
+  try {
+    const itens = await (await servico(janela)).getDetails([SKU_MENSAL, SKU_VITALICIO]);
+    const mensal = formatarPrecoPlay(itens.find((i) => i.itemId === SKU_MENSAL)?.price);
+    const vitalicio = formatarPrecoPlay(itens.find((i) => i.itemId === SKU_VITALICIO)?.price);
+    return mensal || vitalicio ? { mensal: mensal ?? padrao.mensal, vitalicio: vitalicio ?? padrao.vitalicio, origem: "google" } : fallback;
+  } catch {
+    return fallback;
+  }
 }

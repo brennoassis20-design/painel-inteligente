@@ -26,14 +26,17 @@ export default function ChamaDev() {
   const parametros = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const cena = parametros?.get("cena") ?? null;
   const nMeta = Math.max(1, Math.floor(Number(parametros?.get("n"))) || 7);
+  // Plataforma da prévia: cenas android-* (ou ?plataforma=android) = app Android; as demais = web (paywall antigo).
+  const plataforma = cena?.startsWith("android-") || parametros?.get("plataforma") === "android" ? "android" : "web";
   const armazem = useMemo(
     () =>
       criarArmazemLocal(cena ? "dev-cena" : "dev", {
         buscarConteudo: async () => (await (await fetch("/api/chama-dev")).json()) as Conteudo,
-        checkoutUrl: "https://example.com/checkout-teste",
-        gratidao: cena === "gratidao" ? { v5: "https://example.com/g5", v10: "https://example.com/g10", v20: "https://example.com/g20" } : undefined,
-        ofertas: { vitalicioUrl: "https://chk.eduzz.com/mznmfsl3", mensalUrl: "https://example.com/chama-mensal", parcelaVitalicio: null },
-        oferta365Url: "https://example.com/chama-365",
+        checkoutUrl: plataforma === "android" ? null : "https://example.com/checkout-teste",
+        plataforma,
+        // Android nunca recebe link de pagamento externo (como o servidor).
+        ofertas: plataforma === "android" ? { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null } : { vitalicioUrl: "https://chk.eduzz.com/mznmfsl3", mensalUrl: "https://example.com/chama-mensal", parcelaVitalicio: "12x de R$ 15,20" },
+        oferta365Url: plataforma === "android" ? null : "https://example.com/chama-365",
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a cena vem da URL e não muda durante a visita
     [],
@@ -103,7 +106,7 @@ export default function ChamaDev() {
           </>
         )}
       </div>
-      <ChamaApp key={versao} armazem={armazem} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
+      <ChamaApp key={versao} armazem={armazem} playBilling={cena !== "android-em-breve"} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" || cena === "web-dia5" || cena === "android-premium" || cena === "android-em-breve" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
     </div>
   );
 }

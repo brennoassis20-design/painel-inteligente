@@ -1,27 +1,45 @@
-// Preços do Chama Acesa (texto de tela). Os valores reais cobrados são os das ofertas na Eduzz; aqui só o que aparece escrito.
-export const PRECO_MENSAL = "R$ 9,90";
-export const PRECO_VITALICIO = "R$ 79,90";
-/** 12 meses no mensal (12 x R$ 9,90). Aparece na tela de cobrança como comparação com o vitalício. */
-export const TOTAL_MENSAL_12_MESES = "R$ 118,80";
+// Preços do Chama Acesa (texto de tela), por plataforma.
+//  - web/iPhone (PWA): modelo antigo, teste grátis de 3 dias e depois R$ 19,90/mês ou R$ 147 (Eduzz).
+//  - android (Google Play): núcleo grátis + Premium R$ 9,90/mês ou R$ 79,90 vitalício (cobrança só pelo Google Play).
+// Os valores reais cobrados são os das ofertas na Eduzz (web) e dos produtos do Play Console (android); aqui só o que aparece escrito.
+import type { Plataforma } from "./plataforma.ts";
 
-/** Sem número fixo: a parcela real depende dos juros do checkout. Defina CHAMA_PARCELA_VITALICIO para mostrar (ex.: "12x de R$ 8,10"). */
-export const PARCELA_PADRAO: string | null = null;
+export interface PrecosChama {
+  mensal: string;
+  vitalicio: string;
+  /** 12 meses no mensal. Aparece na tela de cobrança como comparação com o vitalício. */
+  total12: string;
+  /** Parcela do vitalício quando CHAMA_PARCELA_VITALICIO não está definida (null = "à vista ou parcelado"). */
+  parcelaPadrao: string | null;
+}
+export const PRECOS: Record<Plataforma, PrecosChama> = {
+  web: { mensal: "R$ 19,90", vitalicio: "R$ 147", total12: "R$ 238,80", parcelaPadrao: "12x de R$ 15,20" },
+  android: { mensal: "R$ 9,90", vitalicio: "R$ 79,90", total12: "R$ 118,80", parcelaPadrao: null },
+};
+export const precosDe = (p: Plataforma | null | undefined): PrecosChama => PRECOS[p === "android" ? "android" : "web"];
+
+// Atalhos do modelo web (os mesmos nomes de antes de dez/2026).
+export const PRECO_MENSAL = PRECOS.web.mensal;
+export const PRECO_VITALICIO = PRECOS.web.vitalicio;
+export const TOTAL_MENSAL_12_MESES = PRECOS.web.total12;
+export const PARCELA_PADRAO: string | null = PRECOS.web.parcelaPadrao;
 
 export interface OfertasChama {
-  /** Checkout Eduzz do plano vitalício (R$ 79,90). */
+  /** Checkout Eduzz do plano vitalício (só web). */
   vitalicioUrl: string | null;
-  /** Checkout Eduzz da assinatura mensal (R$ 9,90/mês). */
+  /** Checkout Eduzz da assinatura mensal (só web). */
   mensalUrl: string | null;
-  /** Texto pronto da parcela (ex.: "12x de R$ 14,96"). Vazio = a tela diz "R$ 79,90 à vista ou parcelado". */
+  /** Texto pronto da parcela (ex.: "12x de R$ 14,96"). Vazio = a tela diz "R$ 147 à vista ou parcelado". */
   parcelaVitalicio: string | null;
 }
 
 /** Textos do bloco do vitalício: linha grande e linha de apoio. */
-export function textosVitalicio(parcela: string | null | undefined): { grande: string; apoio: string } {
+export function textosVitalicio(parcela: string | null | undefined, plataforma: Plataforma = "web"): { grande: string; apoio: string } {
   const p = (parcela || "").trim();
+  const v = precosDe(plataforma).vitalicio;
   return p
-    ? { grande: p, apoio: `ou ${PRECO_VITALICIO} à vista` }
-    : { grande: `${PRECO_VITALICIO} à vista ou parcelado`, apoio: "pagamento único" };
+    ? { grande: p, apoio: `ou ${v} à vista` }
+    : { grande: `${v} à vista ou parcelado`, apoio: "pagamento único" };
 }
 
 /** Tem as duas ofertas novas? Sem nenhuma, a tela cai no botão único do link antigo (CHAMA_CHECKOUT_URL). */

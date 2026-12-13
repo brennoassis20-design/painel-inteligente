@@ -7,7 +7,8 @@ import type { Meta } from "./marcos";
 import type { Versiculo } from "./pratica";
 import type { OfertasChama } from "./precos";
 import type { GratidaoChama } from "./premium";
-import { type Estado } from "./regras.ts";
+import { DIAS_GRATIS, type Estado } from "./regras.ts";
+import type { Plataforma } from "./plataforma.ts";
 
 export interface Painel {
   estado: Estado;
@@ -38,15 +39,17 @@ export interface Painel {
   /** Banco de missões dos dias depois do 21. */
   missoes: string[];
   oferta365Url: string | null;
-  /** Links da oferta de gratidão; opcional p/ painéis antigos. */
+  /** Links da oferta de gratidão; opcional p/ painéis antigos. (Desligada: TODO Play Billing.) */
   gratidao?: GratidaoChama;
+  /** "web" (padrão) ou "android" (app da Google Play). Define paywall, preços e telas. */
+  plataforma?: Plataforma;
   /** true = ainda é o conteúdo de exemplo (dias.json não existe). */
   exemplo: boolean;
   /** Amigos convidados pela pessoa (Brasa de irmão). Só o servidor preenche; opcional p/ painéis antigos e a bancada. */
   amigosLista?: AmigoChama[];
 }
 
-/** Todos os 21 dias são grátis (o Premium não trava conteúdo). */
-export function diasLiberados(todos: Dia[]): Dia[] {
-  return todos;
+/** Conteúdo pago nunca sai do servidor para quem não comprou (web). No Android todos os 21 dias são grátis (o Premium não trava conteúdo). */
+export function diasLiberados(todos: Dia[], pago = true, plataforma: Plataforma = "web"): Dia[] {
+  return plataforma === "android" ? todos : todos.filter((d) => pago || d.dia <= DIAS_GRATIS);
 }

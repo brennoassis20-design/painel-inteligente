@@ -1,21 +1,24 @@
 // Regra pura (sem banco): quem usa o Chama Acesa e quem já pagou.
 //   CHAMA_AREA_SLUG            área onde o app existe (padrão: chama-acesa)
 //   CHAMA_PRODUCT_SLUGS        slugs dos produtos que liberam o app além do dia 3 (compra ou assinatura em dia, via webhook Eduzz)
-//   CHAMA_CHECKOUT_MENSAL_URL  checkout Eduzz da assinatura Premium R$ 9,90/mês
-//   CHAMA_CHECKOUT_VITALICIO_URL checkout Eduzz do vitalício Premium R$ 79,90
-//   CHAMA_PARCELA_VITALICIO    texto pronto da parcela, ex.: "12x de R$ 14,96" (não definida ou vazia = "R$ 79,90 à vista ou parcelado")
+//   CHAMA_CHECKOUT_MENSAL_URL  checkout Eduzz da assinatura R$ 19,90/mês (só web)
+//   CHAMA_CHECKOUT_VITALICIO_URL checkout Eduzz do vitalício R$ 147 em até 12x (só web)
+//   CHAMA_PARCELA_VITALICIO    texto pronto da parcela, ex.: "12x de R$ 14,96" (não definida = "12x de R$ 15,20"; definida vazia = "R$ 147 à vista ou parcelado")
 //   CHAMA_PRODUCT_MENSAL_SLUG  slug do produto da assinatura mensal (padrão: chama-acesa-mensal); só serve para mostrar o plano na Conta
 //   CHAMA_LIGA_REAL_MINIMO     membros ativos na mesma liga na semana para trocar o ranking fictício pelo real (padrão 10)
 //   CHAMA_CHECKOUT_URL         checkout antigo (pagamento único): só vale se as duas URLs novas não existirem
 //   CHAMA_365_URL              oferta "Chama Acesa 365" mostrada ao fim do dia 21 (vazio = não mostra)
 //   CHAMA_ARMAZENAMENTO        "supabase" (padrão) ou "local" (navegador, enquanto a migration não foi aplicada)
 //   CHAMA_DEV_LIBERAR          só fora de produção: "pago" libera tudo para qualquer logado
-//   CHAMA_GRATIDAO_5_URL / _10_URL / _20_URL  links da oferta de gratidão (sem link = o item não aparece)
-// Desde dez/2026 o núcleo do app é grátis para sempre (todos os dias, chama infinita, Bíblia, liga, amigos, metas, Desafio, Maná).
-// `pago` = Premium (plano mensal, vitalício ou admin): sem anúncios, devocional narrado, 3 brasas.
+// Duas plataformas (lib/chama-acesa/plataforma.ts):
+//   web     (navegador/PWA/iPhone): teste de 3 dias e depois paywall com checkout Eduzz (R$ 19,90/mês ou R$ 147).
+//   android (app da Google Play): núcleo grátis para sempre + Premium R$ 9,90/mês ou R$ 79,90 pelo Google Play;
+//           aqui nenhum link de pagamento externo (Eduzz) é devolvido.
+// `pago` = comprou (Eduzz na web; Eduzz ou Google Play no Android) ou é admin.
 import type { PlanoChama } from "./conta.ts";
-import { PARCELA_PADRAO, type OfertasChama } from "./precos.ts";
-import { gratidaoDoEnv, type GratidaoChama } from "./premium.ts";
+import { precosDe, type OfertasChama } from "./precos.ts";
+import type { Plataforma } from "./plataforma.ts";
+import type { GratidaoChama } from "./premium.ts";
 
 export interface ChamaAcesso {
   app: boolean;
@@ -31,6 +34,7 @@ export interface ChamaAcesso {
   armazenamento: "supabase" | "local";
   /** Links da oferta de gratidão (R$ 5, 10, 20). Vazios = o item não aparece. */
   gratidao: GratidaoChama;
+  plataforma: Plataforma;
 }
 
 function lista(valor: string | undefined): string[] {
@@ -59,6 +63,8 @@ export function calcularAcesso(args: {
   produtos: { slug: string; owned: boolean }[];
   admin: boolean;
   env?: Record<string, string | undefined>;
+  /** "web" (padrão: teste de 3 dias + checkout Eduzz) ou "android" (núcleo grátis; nenhum link de pagamento fora do Google Play). */
+  plataforma?: Plataforma;
 }): ChamaAcesso | null {
   const env = args.env ?? process.env;
   if (args.areaSlug.toLowerCase() !== areaDoChama(env)) return null;
@@ -68,15 +74,23 @@ export function calcularAcesso(args: {
   if (env.NODE_ENV !== "production" && (env.CHAMA_DEV_LIBERAR || "").toLowerCase() === "pago") pago = true;
   const donoMensal = args.produtos.some((p) => p.owned && p.slug.toLowerCase() === mensal);
   const plano: PlanoChama = args.admin ? "admin" : !pago ? "gratis" : donoMensal && !args.produtos.some((p) => p.owned && slugs.includes(p.slug.toLowerCase()) && p.slug.toLowerCase() !== mensal) ? "mensal" : "vitalicio";
+  const plataforma: Plataforma = args.plataforma === "android" ? "android" : "web";
+  const android = plataforma === "android";
+  const parcelaPadrao = precosDe(plataforma).parcelaPadrao;
   return {
     app: true,
     pago,
     plano,
     biblia: bibliaLiberada(),
-    checkoutUrl: urlSegura(env.CHAMA_CHECKOUT_URL),
-    ofertas: { vitalicioUrl: urlSegura(env.CHAMA_CHECKOUT_VITALICIO_URL), mensalUrl: urlSegura(env.CHAMA_CHECKOUT_MENSAL_URL), parcelaVitalicio: env.CHAMA_PARCELA_VITALICIO === undefined ? PARCELA_PADRAO : env.CHAMA_PARCELA_VITALICIO.trim().slice(0, 40) || null },
-    oferta365Url: urlSegura(env.CHAMA_365_URL),
-    gratidao: gratidaoDoEnv(env),
+    // No Android (política do Google Play) nenhum link de pagamento externo sai do servidor.
+    checkoutUrl: android ? null : urlSegura(env.CHAMA_CHECKOUT_URL),
+    ofertas: android
+      ? { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null }
+      : { vitalicioUrl: urlSegura(env.CHAMA_CHECKOUT_VITALICIO_URL), mensalUrl: urlSegura(env.CHAMA_CHECKOUT_MENSAL_URL), parcelaVitalicio: env.CHAMA_PARCELA_VITALICIO === undefined ? parcelaPadrao : env.CHAMA_PARCELA_VITALICIO.trim().slice(0, 40) || null },
+    oferta365Url: android ? null : urlSegura(env.CHAMA_365_URL),
+    // TODO(play-billing): gratidão/doação no Android também teria de ser Play Billing; na web o modelo antigo não tem gratidão.
+    gratidao: { v5: null, v10: null, v20: null },
+    plataforma,
     armazenamento: (env.CHAMA_ARMAZENAMENTO || "supabase").trim().toLowerCase() === "local" ? "local" : "supabase",
   };
 }

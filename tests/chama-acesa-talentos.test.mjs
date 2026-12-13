@@ -57,9 +57,9 @@ test("comprar brasa: custa 50 talentos e respeita o limite (2; vitalício 3)", (
   assert.match(aplicarAcao({ ...e, brasas: 0, talentos: 49 }, { tipo: "comprarBrasa" }, D0, true).erro, /Faltam talentos/);
 });
 
-test("limite por plano: Premium (mensal, vitalício) e admin guardam 3", () => {
+test("limite por plano: só vitalício e admin guardam 3", () => {
   assert.equal(maxBrasasDoPlano("gratis"), 2);
-  assert.equal(maxBrasasDoPlano("mensal"), 3);
+  assert.equal(maxBrasasDoPlano("mensal"), 2);
   assert.equal(maxBrasasDoPlano("vitalicio"), 3);
   assert.equal(maxBrasasDoPlano("admin"), 3);
   // vitalício ganha a 3ª brasa no 21º dia
@@ -133,11 +133,11 @@ test("teste grátis: 3 dias de calendário desde o 1º acesso, mesmo sem conclui
   assert.deepEqual(podeAbrir(e, 1, somarDias(D0, 2), false), { ok: true }); // 3º dia: ainda grátis
   assert.equal(ultimoDiaGratis(e, somarDias(D0, 2)), true);
   assert.equal(testeAcabou(e, somarDias(D0, 3)), true);
-  assert.deepEqual(podeAbrir(e, 1, somarDias(D0, 3), false), { ok: true }); // 4º dia: não tranca mais (núcleo grátis para sempre)
+  assert.deepEqual(podeAbrir(e, 1, somarDias(D0, 3), false), { ok: false, motivo: "pagamento" }); // 4º dia: tranca até o dia 1
   assert.deepEqual(podeAbrir(e, 1, somarDias(D0, 3), true), { ok: true }); // quem pagou segue
   // concluiu 1 dia e sumiu: no 4º dia de calendário o dia 2 está trancado
   const um = completar(e, 1, D0).estado;
-  assert.deepEqual(podeAbrir(um, 2, somarDias(D0, 4), false), { ok: true });
+  assert.deepEqual(podeAbrir(um, 2, somarDias(D0, 4), false), { ok: false, motivo: "pagamento" });
   assert.deepEqual(podeAbrir(um, 1, somarDias(D0, 4), false), { ok: true }); // dia já feito pode rever
 });
 

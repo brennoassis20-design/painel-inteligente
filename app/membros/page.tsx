@@ -12,6 +12,7 @@ import { ReformaApp, type AcessoReforma } from "./reforma/ReformaApp";
 import { ChamaApp } from "./chama/ChamaApp";
 import { InstalarApp } from "./chama/Instalar";
 import { criarArmazemRemoto } from "@/lib/chama-acesa/armazem";
+import { detectarNoNavegador } from "@/lib/chama-acesa/plataforma";
 import type { ChamaAcesso } from "@/lib/chama-acesa/acesso-regra";
 import { api, areaBase, areaHeaders, areaSlug, AuthError, brl, readSession, writeSession } from "./session";
 
@@ -509,7 +510,8 @@ export default function MembrosPage() {
       /* eslint-enable react-hooks/set-state-in-effect */
     }
   }, [temChama]);
-  const armazemChama = useMemo(() => criarArmazemRemoto((path, init) => api(path, init)), []);
+  // Antes da 1ª chamada à API: reconhece o app Android (?app=android ou referrer android-app://) e grava a plataforma (localStorage + cookie).
+  const armazemChama = useMemo(() => { detectarNoNavegador(); return criarArmazemRemoto((path, init) => api(path, init)); }, []);
 
   // Celular que já ligou os avisos: mantém a inscrição em dia.
   useEffect(() => {

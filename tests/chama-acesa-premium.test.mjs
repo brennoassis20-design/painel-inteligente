@@ -1,31 +1,78 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { estadoVazio, podeAbrir, statusDoDia, somarDias } from "../lib/chama-acesa/regras.ts";
+import { estadoVazio, podeAbrir, statusDoDia } from "../lib/chama-acesa/regras.ts";
 import { maxBrasasDoPlano } from "../lib/chama-acesa/talentos.ts";
 import { ehPremium, audioLiberado, podeMostrarAnuncio, modoAnuncio, aplicarAssistaEGanha, podeConvidarPremium, opcoesGratidao, gratidaoDoEnv } from "../lib/chama-acesa/premium.ts";
-import { comprar, googlePlayDisponivel } from "../lib/chama-acesa/compra.ts";
+import { comprar, restaurarCompras, googlePlayDisponivel, playBillingLigado, formatarPrecoPlay, precosParaMostrar } from "../lib/chama-acesa/compra.ts";
 import { calcularAcesso } from "../lib/chama-acesa/acesso-regra.ts";
 import { diasLiberados } from "../lib/chama-acesa/painel.ts";
+import { detectarPlataforma, plataformaDoCookie, cookieDePlataforma } from "../lib/chama-acesa/plataforma.ts";
+import { precosDe, textosVitalicio } from "../lib/chama-acesa/precos.ts";
+import { novidadesDaPlataforma, NOVIDADES } from "../lib/chama-acesa/novidades.ts";
+import { pulaCobrancaDia4 } from "../lib/chama-acesa/cobranca-regra.ts";
+import { acessoDaAssinatura, acessoDoProduto, lerRtdn, processarRtdn, SKU_MENSAL, SKU_VITALICIO } from "../lib/chama-acesa/google-play.ts";
 
-test("plano gratis não bloqueia mais o dia 4 em diante", () => {
-  const e = { ...estadoVazio(), inicio: "2026-12-01", concluidos: { 1: "2026-12-01", 2: "2026-12-02", 3: "2026-12-03", 4: "2026-12-04" } };
-  const hoje = "2026-12-10";
-  assert.equal(podeAbrir(e, 5, hoje, false).ok, true);
-  assert.notEqual(statusDoDia(e, 5, hoje, false), "pago");
-  const dias = Array.from({ length: 21 }, (_, i) => ({ dia: i + 1 }));
-  assert.equal(diasLiberados(dias, false).length, 21);
+const e5 = { ...estadoVazio(), inicio: "2026-12-01", concluidos: { 1: "2026-12-01", 2: "2026-12-02", 3: "2026-12-03", 4: "2026-12-04" } };
+const dias21 = Array.from({ length: 21 }, (_, i) => ({ dia: i + 1 }));
+const env = { CHAMA_PRODUCT_SLUGS: "chama-acesa-21-dias,chama-acesa-mensal", CHAMA_CHECKOUT_VITALICIO_URL: "https://chk.eduzz.com/v", CHAMA_CHECKOUT_MENSAL_URL: "https://chk.eduzz.com/m", CHAMA_CHECKOUT_URL: "https://chk.eduzz.com/x", CHAMA_365_URL: "https://x.com/365" };
+
+test("detecção de plataforma: parâmetro, referrer, gravada, cookie", () => {
+  assert.equal(detectarPlataforma({ search: "?app=android" }), "android");
+  assert.equal(detectarPlataforma({ referrer: "android-app://com.prumadigital.chamaacesa/" }), "android");
+  assert.equal(detectarPlataforma({ referrer: "android-app://outro.app" }), "web");
+  assert.equal(detectarPlataforma({ gravada: "android" }), "android");
+  assert.equal(detectarPlataforma({ search: "?app=1", referrer: "https://google.com" }), "web");
+  assert.equal(plataformaDoCookie("a=1; chama_plataforma=android; b=2"), "android");
+  assert.equal(plataformaDoCookie("chama_plataforma=lixo"), "web");
+  assert.equal(plataformaDoCookie(null), "web");
+  assert.match(cookieDePlataforma("android"), /chama_plataforma=android; Max-Age=\d+; Path=\/; SameSite=Lax/);
 });
 
-test("Premium (mensal e vitalício) libera áudio e 3 brasas; grátis não", () => {
-  for (const p of ["mensal", "vitalicio", "admin"]) { assert.equal(ehPremium(p), true); assert.equal(audioLiberado(p), true); assert.equal(maxBrasasDoPlano(p), 3); }
-  assert.equal(audioLiberado("gratis"), false);
-  assert.equal(maxBrasasDoPlano("gratis"), 2);
-  const env = { CHAMA_PRODUCT_SLUGS: "chama-acesa-21-dias,chama-acesa-mensal" };
-  const v = calcularAcesso({ areaSlug: "chama-acesa", produtos: [{ slug: "chama-acesa-21-dias", owned: true }], admin: false, env });
-  assert.equal(v.plano, "vitalicio");
+test("WEB: paywall antigo (dia 4 bloqueia), 3 brasas só no vitalício, preços antigos", () => {
+  assert.deepEqual(podeAbrir(e5, 5, "2026-12-10", false), { ok: false, motivo: "pagamento" });
+  assert.deepEqual(podeAbrir(e5, 5, "2026-12-10", false, "web"), { ok: false, motivo: "pagamento" });
+  assert.equal(statusDoDia(e5, 5, "2026-12-10", false), "pago");
+  assert.equal(podeAbrir(e5, 5, "2026-12-10", true).ok, true);
+  assert.equal(diasLiberados(dias21, false).length, 3);
+  assert.equal(diasLiberados(dias21, true).length, 21);
+  assert.equal(maxBrasasDoPlano("mensal"), 2);
+  assert.equal(maxBrasasDoPlano("vitalicio"), 3);
+  assert.equal(precosDe("web").mensal, "R$ 19,90");
+  assert.equal(precosDe("web").vitalicio, "R$ 147");
+  assert.deepEqual(textosVitalicio("12x de R$ 15,20"), { grande: "12x de R$ 15,20", apoio: "ou R$ 147 à vista" });
   const g = calcularAcesso({ areaSlug: "chama-acesa", produtos: [], admin: false, env });
-  assert.equal(g.plano, "gratis");
-  assert.equal(g.app, true);
+  assert.equal(g.plataforma, "web");
+  assert.equal(g.ofertas.parcelaVitalicio, "12x de R$ 15,20");
+  assert.equal(g.ofertas.vitalicioUrl, "https://chk.eduzz.com/v");
+});
+
+test("ANDROID: núcleo grátis, sem nenhum link Eduzz, preços novos, 3 brasas no Premium mensal", () => {
+  assert.equal(podeAbrir(e5, 5, "2026-12-10", false, "android").ok, true);
+  assert.notEqual(statusDoDia(e5, 5, "2026-12-10", false, "android"), "pago");
+  assert.equal(diasLiberados(dias21, false, "android").length, 21);
+  assert.equal(maxBrasasDoPlano("mensal", 2, "android"), 3);
+  assert.equal(maxBrasasDoPlano("gratis", 2, "android"), 2);
+  assert.equal(precosDe("android").mensal, "R$ 9,90");
+  assert.equal(precosDe("android").vitalicio, "R$ 79,90");
+  assert.deepEqual(textosVitalicio(null, "android"), { grande: "R$ 79,90 à vista ou parcelado", apoio: "pagamento único" });
+  const a = calcularAcesso({ areaSlug: "chama-acesa", produtos: [], admin: false, env, plataforma: "android" });
+  assert.equal(a.plataforma, "android");
+  assert.deepEqual(a.ofertas, { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null });
+  assert.equal(a.checkoutUrl, null);
+  assert.equal(a.oferta365Url, null);
+  assert.equal(JSON.stringify(a).includes("eduzz"), false);
+  const v = calcularAcesso({ areaSlug: "chama-acesa", produtos: [{ slug: "chama-acesa-21-dias", owned: true }], admin: false, env, plataforma: "android" });
+  assert.equal(v.plano, "vitalicio");
+});
+
+test("Premium libera áudio; novidade 'agora é grátis' só no android; android não recebe cobrança do dia 4", () => {
+  for (const p of ["mensal", "vitalicio", "admin"]) { assert.equal(ehPremium(p), true); assert.equal(audioLiberado(p), true); }
+  assert.equal(audioLiberado("gratis"), false);
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "android").some((n) => n.id === "2026-12-12-gratis"), true);
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web").some((n) => n.id === "2026-12-12-gratis"), false);
+  assert.equal(pulaCobrancaDia4({ plataforma: "android" }), true);
+  assert.equal(pulaCobrancaDia4({}), false);
+  assert.equal(pulaCobrancaDia4(null), false);
 });
 
 test("anúncio: nunca para Premium, nunca fora das telas permitidas, off não renderiza", () => {
@@ -63,11 +110,72 @@ test("gratidão some sem link", () => {
   assert.deepEqual(opcoesGratidao(gratidaoDoEnv({ CHAMA_GRATIDAO_10_URL: "https://x.com/10" })).map((o) => o.valor), [10]);
 });
 
-test("compra: abre o checkout web; Google Play só com a API e desligado", async () => {
-  let aberto = "";
-  const r = await comprar("mensal", { urls: { mensal: "https://x.com/m" }, abrir: (u) => { aberto = u; }, janela: { getDigitalGoodsService() {} } });
-  assert.equal(r.via, "web"); assert.equal(aberto, "https://x.com/m");
-  assert.equal(googlePlayDisponivel({ getDigitalGoodsService() {} }), true);
+test("compra Google Play: fluxo completo, cancelamento, erro e sem API", async () => {
+  const chamadas = [];
+  const janela = (token, falha) => ({
+    getDigitalGoodsService: async () => ({ getDetails: async () => [{ itemId: SKU_MENSAL, price: { currency: "BRL", value: "9.90" } }], listPurchases: async () => [{ itemId: SKU_VITALICIO, purchaseToken: "t".repeat(30) }, { itemId: "outro", purchaseToken: "x" }] }),
+    PaymentRequest: class { constructor(m) { chamadas.push(m); } async show() { if (falha) { const e = new Error("x"); e.name = falha; throw e; } return { details: { purchaseToken: token }, complete: async (r) => chamadas.push(r) }; } },
+  });
+  const ok = await comprar("mensal", { janela: janela("a".repeat(30)), enviar: async () => ({ ok: true }) });
+  assert.deepEqual(ok, { estado: "ok", sku: "premium_mensal" });
+  assert.deepEqual(chamadas[0], [{ supportedMethods: "https://play.google.com/billing", data: { sku: "premium_mensal" } }]);
+  assert.equal(chamadas.at(-1), "success");
+  assert.equal((await comprar("vitalicio", { janela: janela("a".repeat(30), "AbortError"), enviar: async () => ({ ok: true }) })).estado, "cancelado");
+  const rec = await comprar("vitalicio", { janela: janela("a".repeat(30)), enviar: async () => ({ ok: false, erro: "Recusada" }) });
+  assert.deepEqual(rec, { estado: "erro", mensagem: "Recusada" });
+  assert.equal(chamadas.at(-1), "fail");
+  const sem = await comprar("mensal", { janela: {}, enviar: async () => ({ ok: true }) });
+  assert.equal(sem.estado, "indisponivel");
   assert.equal(googlePlayDisponivel({}), false);
-  assert.equal((await comprar("vitalicio", { urls: {}, abrir: () => {} })).via, "indisponivel");
+  assert.deepEqual(await restaurarCompras({ janela: janela("z"), enviar: async () => ({ ok: true }) }), { estado: "ok", recuperadas: 1 });
+  const p = await precosParaMostrar(janela("z"));
+  assert.deepEqual(p, { mensal: "R$ 9,90", vitalicio: "R$ 79,90", origem: "google" });
+  assert.equal((await precosParaMostrar({})).origem, "padrao");
+  assert.equal(formatarPrecoPlay({ currency: "BRL", value: "79.90" }), "R$ 79,90");
+  assert.equal(formatarPrecoPlay({ currency: "BRL", value: "x" }), null);
+  assert.equal(playBillingLigado("on"), true);
+  assert.equal(playBillingLigado(undefined), false);
+  assert.equal(playBillingLigado("off"), false);
 });
+
+test("resposta do Google: assinatura e vitalício viram acesso", () => {
+  const agora = Date.parse("2026-12-12T12:00:00Z");
+  const sub = (estado, exp, extra = {}) => ({ subscriptionState: estado, latestOrderId: "GPA.1", acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING", lineItems: [{ productId: SKU_MENSAL, expiryTime: exp }], ...extra });
+  const a = acessoDaAssinatura(sub("SUBSCRIPTION_STATE_ACTIVE", "2027-01-12T12:00:00Z"), agora);
+  assert.equal(a.valido, true); assert.equal(a.status, "active"); assert.equal(a.expiraEm, "2027-01-12T12:00:00.000Z"); assert.equal(a.orderId, "GPA.1"); assert.equal(a.confirmar, true); assert.equal(a.slug, "chama-acesa-mensal");
+  assert.equal(acessoDaAssinatura(sub("SUBSCRIPTION_STATE_CANCELED", "2027-01-12T12:00:00Z"), agora).valido, true); // cancelada: vale até o fim do período
+  assert.equal(acessoDaAssinatura(sub("SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "2026-12-14T12:00:00Z"), agora).valido, true);
+  assert.equal(acessoDaAssinatura(sub("SUBSCRIPTION_STATE_EXPIRED", "2026-12-01T12:00:00Z"), agora).valido, false);
+  assert.equal(acessoDaAssinatura(sub("SUBSCRIPTION_STATE_ON_HOLD", "2027-01-12T12:00:00Z"), agora).valido, false);
+  assert.equal(acessoDaAssinatura(sub("SUBSCRIPTION_STATE_ACTIVE", "2026-12-01T12:00:00Z"), agora).valido, false); // vencida de fato
+  assert.equal(acessoDaAssinatura({ ...sub("SUBSCRIPTION_STATE_ACTIVE", "2027-01-12T12:00:00Z"), lineItems: [{ productId: "outro", expiryTime: "2027-01-12T12:00:00Z" }] }, agora).valido, false);
+  assert.equal(acessoDaAssinatura(null).valido, false);
+  const v = acessoDoProduto({ purchaseState: 0, acknowledgementState: 0, orderId: "GPA.2" });
+  assert.equal(v.valido, true); assert.equal(v.expiraEm, null); assert.equal(v.slug, "chama-acesa-21-dias"); assert.equal(v.confirmar, true);
+  assert.equal(acessoDoProduto({ purchaseState: 0, acknowledgementState: 1 }).confirmar, false);
+  assert.equal(acessoDoProduto({ purchaseState: 1 }).status, "refunded");
+  assert.equal(acessoDoProduto({ purchaseState: 2 }).valido, false);
+});
+
+const rtdn = (m) => ({ message: { data: Buffer.from(JSON.stringify({ packageName: "com.prumadigital.chamaacesa", ...m })).toString("base64") } });
+test("RTDN: renovação atualiza a expiração; token desconhecido e outros pacotes são ignorados", async () => {
+  const ev = rtdn({ subscriptionNotification: { notificationType: 2, purchaseToken: "tok-1", subscriptionId: SKU_MENSAL } });
+  assert.deepEqual(lerRtdn(ev), { tipo: "assinatura", token: "tok-1", sku: SKU_MENSAL });
+  assert.equal(lerRtdn(rtdn({ testNotification: { version: "1.0" } })).tipo, "ignorar");
+  assert.equal(lerRtdn({ message: { data: Buffer.from(JSON.stringify({ packageName: "outro" })).toString("base64") } }).tipo, "ignorar");
+  assert.equal(lerRtdn({}).tipo, "ignorar");
+  const gravados = [];
+  const deps = {
+    consultar: async () => acessoDaAssinatura({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", latestOrderId: "GPA.3", lineItems: [{ productId: SKU_MENSAL, expiryTime: "2099-02-12T12:00:00Z" }] }),
+    vinculo: async (t) => (t === "tok-1" ? { email: "a@b.com", areaId: 7 } : null),
+    gravar: async (v) => { gravados.push(v); },
+  };
+  const r = await processarRtdn(ev, deps);
+  assert.equal(r.atualizado, true); assert.equal(r.expiraEm, "2099-02-12T12:00:00.000Z");
+  assert.equal(gravados[0].email, "a@b.com"); assert.equal(gravados[0].acesso.orderId, "GPA.3");
+  assert.equal((await processarRtdn(rtdn({ subscriptionNotification: { purchaseToken: "desconhecido", subscriptionId: SKU_MENSAL } }), deps)).atualizado, false);
+  // cancelamento/vencimento: status deixa de ser active
+  const vencida = { ...deps, consultar: async () => acessoDaAssinatura({ subscriptionState: "SUBSCRIPTION_STATE_EXPIRED", lineItems: [{ productId: SKU_MENSAL, expiryTime: "2026-01-01T00:00:00Z" }] }) };
+  assert.equal((await processarRtdn(ev, vencida)).status, "expired");
+});
+
