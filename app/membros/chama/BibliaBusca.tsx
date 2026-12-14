@@ -96,7 +96,7 @@ export function BibliaBusca({ indice, carregarLivro, onAbrirLivro, onAbrirCap, o
           )}
           {r.palavra && (
             <button type="button" className="ch-busca-palavra" onClick={() => void buscarNosVersiculos(r.palavra)}>
-              <IconeBusca tam={18} /> {contagem !== null ? `Ver ${contagem} ${contagem === 1 ? "resultado" : "resultados"} de “${r.palavra}” nos versículos` : `Buscar “${r.palavra}” nos versículos`}
+              <IconeBusca tam={18} /> {contagem === 0 ? `Nenhum versículo com “${r.palavra}”` : contagem !== null ? `Ver ${contagem} ${contagem === 1 ? "resultado" : "resultados"} de “${r.palavra}” nos versículos` : `Buscar “${r.palavra}” nos versículos`}
             </button>
           )}
           {r.capitulos.length === 0 && r.livros.length === 0 && !r.palavra && <p className="ch-suave">Nada encontrado. Tente “jo 3”, “sl 23” ou uma palavra do versículo.</p>}
