@@ -291,7 +291,7 @@ export function criarArmazemLocal(
           try { (typeof window !== "undefined" ? window.localStorage : undefined)?.removeItem(chave); } catch { /* segue */ }
         }
         // Cenas de usuário grátis (e a tela Premium/gratidão); as demais usam um Premium.
-        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "chat-gratis", "chat-gratis-ana", "chat-gratis-lista", "web-dia5", "premium", "android-premium", "android-em-breve", "audio-bloqueado", "gratidao"].includes(nome) };
+        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "chat-gratis", "chat-gratis-ana", "chat-gratis-lista", "chat-midia-gratis", "web-dia5", "premium", "android-premium", "android-em-breve", "audio-bloqueado", "gratidao"].includes(nome) };
         gravar(g0);
         // Só a cena "tour" mostra o tour; as outras já o têm como visto (senão ele cobriria a cena).
         if (nome !== "tour") { try { window.localStorage.setItem("chama-tour-versao", "1"); } catch { /* segue */ } }

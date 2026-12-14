@@ -3,7 +3,7 @@ import { limparMidias } from "@/lib/chama-acesa/chat-limpeza";
 
 export const maxDuration = 60;
 
-// Limpeza das fotos e áudios do chat com mais de 30 dias (e arquivos sem mensagem). Chamar 1x por dia pelo timer da VPS:
+// Limpeza das fotos e áudios do chat com mais de 15 dias (e arquivos sem mensagem). Chamar 1x por dia pelo timer da VPS:
 //   curl -fsS -H "Authorization: Bearer $CHAMA_CRON_SECRET" https://<endereço do painel>/api/membros/chama-chat-limpeza
 // ?dry=1 só conta, sem apagar. Mesmo segredo do chama-lembrete (CRON_SECRET ou CHAMA_CRON_SECRET).
 function authorized(request: Request) {

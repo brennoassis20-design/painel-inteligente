@@ -1,7 +1,7 @@
 "use client";
 
 // Foto e áudio no chat: escolher/reduzir a foto, gravar a voz, player e foto em tela cheia.
-// Tudo leve de propósito (o servidor guarda por 30 dias): foto até 1280 px em WebP/JPEG 0,72 (~150-250 KB), voz em mono a ~28 kbps.
+// Tudo leve de propósito (o servidor guarda por 15 dias): foto até 1280 px em WebP/JPEG 0,72 (~150-250 KB), voz em mono a ~28 kbps.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ALVO_FOTO_BYTES, AUDIO_BPS, MAX_AUDIO_S, MAX_FOTO_BYTES, MIN_AUDIO_S, QUALIDADE_FOTO, escolherMimeAudio, ladoReduzido, mimeBase, rotuloDuracao, MAX_LADO_FOTO, type MidiaChat } from "@/lib/chama-acesa/chat-midia";
 import { IconeFechar, IconePause, IconePlay } from "./Icones";

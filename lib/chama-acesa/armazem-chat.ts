@@ -71,12 +71,13 @@ export function inicialChat(agora = Date.now()): Guardado {
         m("a4", false, "Hoje o devocional falou direto ao meu coração.", 45),
         { ...m("a6", false, "Olha o céu de hoje cedo 🙏", 32), tipo: "foto" as const, url: fotoExemplo(), mime: "image/webp", largura: 640, altura: 480 },
         { ...m("a7", true, "", 26), tipo: "audio" as const, url: audioExemplo(23), mime: "audio/wav", duracao: 23 },
-        m("a5", false, "Você leu o de hoje? Salmo 23. Vale muito a pena 🔥", 20),
+        m("a5", false, "Você leu o de hoje? Salmo 23. Vale muito a pena 🔥", 40),
       ] },
       { id: "c-bruno", codigo: "b2c3d4e5", criadaPorMim: false, criadaPremium: true, lidaAte: t(300), msgs: [
         m("b1", false, "Oi! Vamos fazer a jornada juntos? Assim um lembra o outro.", 400),
         m("b2", true, "Vamos sim! Combinado.", 380),
-        m("b3", false, "Acendi a chama hoje cedo. E você?", 8),
+        m("b3", false, "Acendi a chama hoje cedo. E você?", 12),
+        { ...m("b4", false, "", 8), tipo: "foto" as const, url: fotoExemplo(), mime: "image/webp", largura: 640, altura: 480 },
       ] },
     ],
   };

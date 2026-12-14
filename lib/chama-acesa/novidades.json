@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-14-chat-midia",
+    "data": "2026-12-14",
+    "titulo": "Agora dá para mandar foto e áudio no chat (Premium) 📷🎤",
+    "texto": "No Premium você envia foto e áudio de voz nas conversas com seus amigos. Todo mundo vê as fotos e ouve os áudios que recebe. Fotos e áudios ficam guardados por 15 dias.",
+    "acao": {
+      "rotulo": "Ver Irmãos",
+      "destino": "irmaos"
+    }
+  },
+  {
     "id": "2026-12-14-mensagens",
     "data": "2026-12-14",
     "titulo": "Agora dá para conversar com os irmãos 💬",

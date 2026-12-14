@@ -1,4 +1,4 @@
-// Limpeza das mídias do chat: arquivos com mais de MIDIA_DIAS (30) saem do Storage e a mensagem vira "Foto expirada" / "Áudio expirado".
+// Limpeza das mídias do chat: arquivos com mais de MIDIA_DIAS (15) saem do Storage e a mensagem vira "Foto expirada" / "Áudio expirado".
 // Também apaga arquivos sem mensagem (conversa/conta apagada em cascata, upload que falhou). Chamada por rota autenticada (cron da VPS).
 import { supabaseRest } from "@/lib/panel-server";
 import { corteExpiracao } from "./chat-midia";

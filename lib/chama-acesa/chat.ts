@@ -31,7 +31,7 @@ export interface MensagemChat {
   tipo?: TipoMensagem;
   /** URL assinada curta (1 h). Ausente se o arquivo expirou ou foi apagado. */
   midia?: MidiaChat;
-  /** O arquivo passou de 30 dias e foi apagado: a tela mostra "Foto expirada" / "Áudio expirado". */
+  /** O arquivo passou de 15 dias e foi apagado: a tela mostra "Foto expirada" / "Áudio expirado". */
   expirada?: boolean;
 }
 
