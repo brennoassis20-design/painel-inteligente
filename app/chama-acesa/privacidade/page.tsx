@@ -8,7 +8,7 @@ export default function Privacidade() {
   return (
     <>
       <h1>Política de Privacidade</h1>
-      <p className="ca-nota">Chama Acesa · Atualizada em 12/12/2026</p>
+      <p className="ca-nota">Chama Acesa · Atualizada em 14/12/2026</p>
       <p>Esta política explica, em linguagem simples, quais dados o app Chama Acesa usa, para quê, com quem são compartilhados e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
 
       <h2>1. Quem é o responsável</h2>
@@ -43,6 +43,7 @@ export default function Privacidade() {
         <li><b>Eduzz:</b> pagamento e liberação do acesso.</li>
         <li><b>Google Play:</b> quando houver compra feita dentro do app Android.</li>
         <li><b>Brevo:</b> envio de e-mails (por exemplo, de acesso e avisos).</li>
+        <li><b>Meta (Facebook/Instagram):</b> o Pixel da Meta registra visitas e ações no app (por exemplo, abrir uma tela ou fazer o cadastro) junto com dados técnicos do aparelho e do navegador, para medirmos e melhorarmos a divulgação do app nas redes da Meta. Suas anotações, leituras e seu progresso não são enviados à Meta.</li>
         <li><b>Serviço de notificações do seu navegador/aparelho:</b> entrega dos lembretes (web push).</li>
         <li><b>Serviço de inteligência artificial:</b> o recurso &quot;Explicar&quot; da Bíblia envia a esse serviço apenas a referência e o texto do trecho bíblico, sem seu nome, e-mail ou outros dados pessoais.</li>
       </ul>
@@ -52,8 +53,7 @@ export default function Privacidade() {
       <p>Quem você segue e quem segue você pode ver seu nome de exibição, sua foto, sua chama e suas conquistas. Em Conta, você pode desligar a opção de mostrar seu nome e foto no ranking, e pode bloquear pessoas.</p>
 
       <h2>6. Anúncios</h2>
-      <p>O app pode exibir anúncios de terceiros (Google) para usuários que não são Premium. Esses anúncios podem usar cookies ou identificadores do aparelho, conforme a política do próprio Google. Usuários Premium não veem anúncios.</p>
-      <p className="ca-rev">Parágrafo a revisar quando os anúncios forem ligados: confirmar a rede usada, o consentimento exigido e a declaração do Google Play.</p>
+      <p>Hoje o app não exibe anúncios. Se isso mudar, esta política será atualizada antes, com a rede de anúncios usada, e você será avisado no app. Usuários Premium não verão anúncios.</p>
 
       <h2>7. Seus direitos</h2>
       <p>Você pode pedir a qualquer momento: confirmação de que tratamos seus dados, acesso a eles, correção, exclusão, portabilidade, informação sobre com quem compartilhamos e revogação de consentimento. Basta escrever para <a href={`mailto:${EMAIL}`}>{EMAIL}</a> pelo e-mail do seu cadastro. Respondemos em até 15 dias.</p>
