@@ -42,3 +42,6 @@ export function Anel({ pct, tam = 56, espessura = 6, texto, rotulo, tamTexto }: 
     </svg>
   );
 }
+export const IconeBalao = ({ tam = 22, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" /></svg>;
+export const IconeMais = ({ tam = 22, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M12 5v14M5 12h14" /></svg>;
+export const IconeMais3 = ({ tam = 22, largura = 2 }: P) => <svg {...base(tam, largura)}><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></svg>;

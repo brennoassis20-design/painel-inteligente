@@ -22,7 +22,7 @@ export default function ChamaDev() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- só renderiza no navegador (localStorage)
   useEffect(() => setMontado(true), []);
 
-  // Cenas de prévia (?cena=brasa | apagando | apagando-sem-talentos | meta&n=7 | audio | sem-audio | amigos | adicionar): estado próprio, não mexe no teste normal.
+  // Cenas de prévia (?cena=brasa | apagando | apagando-sem-talentos | meta&n=7 | audio | sem-audio | amigos | adicionar | chat-lista | chat-conversa | chat-gratis | chat-gratis-ana | chat-gratis-lista): estado próprio, não mexe no teste normal.
   const parametros = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const cena = parametros?.get("cena") ?? null;
   const nMeta = Math.max(1, Math.floor(Number(parametros?.get("n"))) || 7);
@@ -114,7 +114,7 @@ export default function ChamaDev() {
           </>
         )}
       </div>
-      <ChamaApp key={versao} armazem={armazem} playBilling={cena !== "android-em-breve"} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" || cena === "web-dia5" || cena === "android-premium" || cena === "android-em-breve" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "bau" ? { tipo: "bau" } : cena === "perfil" ? { tipo: "perfil" } : cena === "irmaos" ? { tipo: "irmaos" } : cena === "liga" ? { tipo: "liga" } : cena === "metas" ? { tipo: "metas" } : cena === "celebracao-dia" ? { tipo: "celebracao-dia" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
+      <ChamaApp key={versao} armazem={armazem} playBilling={cena !== "android-em-breve"} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" || cena === "web-dia5" || cena === "android-premium" || cena === "android-em-breve" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "bau" ? { tipo: "bau" } : cena === "perfil" ? { tipo: "perfil" } : cena === "chat-lista" || cena === "chat-gratis-lista" ? { tipo: "chat", ver: "lista" } : cena === "chat-conversa" || cena === "chat-gratis-ana" ? { tipo: "chat", ver: "conversa", codigo: "a1b2c3d4" } : cena === "chat-gratis" ? { tipo: "chat", ver: "conversa", codigo: "b2c3d4e5" } : cena === "irmaos" ? { tipo: "irmaos" } : cena === "liga" ? { tipo: "liga" } : cena === "metas" ? { tipo: "metas" } : cena === "celebracao-dia" ? { tipo: "celebracao-dia" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
     </div>
   );
 }

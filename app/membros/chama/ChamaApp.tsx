@@ -36,6 +36,7 @@ import { tagLink } from "@/lib/membros-utm";
 import { iniciarMusica, lerSomLigado, pararMusica, prepararAudio, salvarSomLigado } from "@/lib/chama-acesa/musica-oracao";
 import { Biblia } from "./Biblia";
 import { IrmaosTela } from "./Irmaos";
+import { Selo } from "./Chat";
 import { BauTela } from "./Bau";
 import { baus as lerBaus, contarBaus, textoBausParaAbrir } from "@/lib/chama-acesa/bau";
 import { Avatar } from "./Avatar";
@@ -111,7 +112,7 @@ const gravarLocal = (chave: string, valor: string) => {
 export interface ChamaAppProps {
   armazem: Armazem;
   /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
-  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
+  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "chat"; ver: "lista" | "conversa"; codigo?: string } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
   marca?: string;
   /** Android: força a cobrança do Google ligada/desligada (bancada). Padrão: NEXT_PUBLIC_CHAMA_PLAY_BILLING=on. */
   playBilling?: boolean;
@@ -136,9 +137,9 @@ let indiceBiblia: { sigla: string; nome: string; capitulos: number }[] | undefin
 export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada, playBilling }: ChamaAppProps) {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
+  const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" || cenaForcada?.tipo === "chat" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
@@ -273,6 +274,31 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     return () => { vivo = false; };
   }, [armazem, aba]);
   const amigosArmazem = armazem.amigos;
+  // Mensagens: contador de não lidas (selo no menu e no botão Mensagens). Só atualiza com a aba visível.
+  const chatArmazem = armazem.chat;
+  const [chatNaoLidas, setChatNaoLidas] = useState(0);
+  const atualizarNaoLidas = useCallback(() => { chatArmazem?.naoLidas().then(setChatNaoLidas).catch(() => undefined); }, [chatArmazem]);
+  useEffect(() => {
+    if (!chatArmazem) return;
+    atualizarNaoLidas();
+    const t = setInterval(() => { if (document.visibilityState === "visible") atualizarNaoLidas(); }, 45_000);
+    const v = () => { if (document.visibilityState === "visible") atualizarNaoLidas(); };
+    document.addEventListener("visibilitychange", v);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); };
+  }, [chatArmazem, atualizarNaoLidas]);
+  // Toque no aviso de mensagem (?chat=<código>): abre direto a conversa.
+  const [abrirChat, setAbrirChat] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const u = new URL(window.location.href);
+      const c = u.searchParams.get("chat");
+      if (!c) return;
+      u.searchParams.delete("chat");
+      window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+      setAba("irmaos");
+      setAbrirChat(c);
+    } catch { /* sem URL */ }
+  }, []);
   // Perfil: quantos amigos (amizade mútua) a pessoa tem.
   const [amigosN, setAmigosN] = useState<number | null>(null);
   const noPerfil = vista.v === "perfil";
@@ -989,7 +1015,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
 
       {aba === "irmaos" && (
         armazem.amigos ? (
-          <IrmaosTela amigos={armazem.amigos} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} />
+          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} naoLidas={chatNaoLidas} abrirChat={abrirChat} abrirInicial={cenaForcada?.tipo === "chat" ? (cenaForcada.ver === "conversa" ? { v: "conversa", codigo: cenaForcada.codigo ?? "a1b2c3d4" } : { v: "lista" }) : null} onNaoLidas={atualizarNaoLidas} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} />
         ) : (
           <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Irmãos</h1><p className="ch-suave">Os irmãos ainda não estão disponíveis neste teste.</p></section>
         )
@@ -1059,6 +1085,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             <button key={t.id} type="button" className={aba === t.id ? "on" : ""} aria-current={aba === t.id ? "page" : undefined} aria-label={t.nome} onClick={() => irAba(t.id)}>
               <IconeAba id={t.icone} />
               <span>{t.nome}</span>
+              {t.id === "irmaos" && <Selo n={chatNaoLidas} />}
             </button>
           ))}
         </div>

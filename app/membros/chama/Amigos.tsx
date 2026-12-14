@@ -205,7 +205,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
 
 // ---------------------------------------------------------------- perfil
 
-export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou }: { amigos: ArmazemAmigos; codigo: string; onVoltar: () => void; onMudou: () => void }) {
+export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou, onMensagem }: { amigos: ArmazemAmigos; codigo: string; onVoltar: () => void; onMudou: () => void; onMensagem?: (codigo: string) => void }) {
   const [p, setP] = useState<PerfilAmigo | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -255,6 +255,7 @@ export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou }: { amigos:
       ) : <p className="ch-nota">Este perfil é privado. Os detalhes aparecem para quem é amigo de volta.</p>}
       {erro && <p role="alert" className="ch-nota">{erro}</p>}
       <div className="ch-am-acoes">
+        {onMensagem && p.relacao === "amigos" && <button type="button" className="ch-btn" onClick={() => onMensagem(codigo)}>Mensagem</button>}
         <button type="button" className={`ch-btn${sigo ? " ch-btn-claro" : ""}`} disabled={ocupado} onClick={() => void agir(sigo ? "deixarDeSeguir" : "seguir")}>{sigo ? "Deixar de seguir" : p.relacao === "seguidor" ? "Seguir de volta" : "Seguir"}</button>
         {(p.relacao === "seguidor" || p.relacao === "amigos") && <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={() => void agir("removerSeguidor")}>Remover seguidor</button>}
         {!confirmar ? (

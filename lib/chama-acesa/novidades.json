@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-14-mensagens",
+    "data": "2026-12-14",
+    "titulo": "Agora dá para conversar com os irmãos 💬",
+    "texto": "Em Irmãos, toque em Mensagens para conversar em particular com seus amigos. Só quem é Premium começa uma conversa nova; todo mundo pode responder a quem começou.",
+    "acao": {
+      "rotulo": "Ver Irmãos",
+      "destino": "irmaos"
+    }
+  },
+  {
     "id": "2026-12-13-novo-jeito",
     "data": "2026-12-13",
     "titulo": "Novo jeito de navegar 🧭",
