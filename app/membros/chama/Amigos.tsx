@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { interpretarBusca, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
@@ -382,6 +382,48 @@ export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm 
       {aba === "feed" && rodapeFeed}
       {aba === "amigos" && <Listas amigos={amigos} onAbrir={setPerfil} atualizar={mudou} vez={vez} />}
       {aba === "adicionar" && <Adicionar amigos={amigos} codigo={codigo} link={linkConvite} texto={textoConvite} onAbrir={setPerfil} atualizar={mudou} />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- lista de amigos (aba Amigos de Irmãos)
+
+/** Lista de amigos (mútuos): busca local por nome ou código, "acendeu hoje", botão Mensagem e toque na linha abre o perfil. */
+export function AmigosLista({ lista, onPerfil, onMensagem, onConvidar }: { lista: PessoaAmigo[] | null; onPerfil: (codigo: string) => void; onMensagem?: (codigo: string) => void; onConvidar: () => void }) {
+  const [q, setQ] = useState("");
+  const todos = useMemo(() => ordenarAmigos(lista ?? []), [lista]);
+  const vistos = useMemo(() => filtrarAmigos(todos, q), [todos, q]);
+  if (!lista) return <p className="ch-suave">Abrindo seus amigos…</p>;
+  if (!todos.length) {
+    return (
+      <div className="ch-card ch-am-vazio">
+        <h2>Você ainda não tem amigos aqui</h2>
+        <p className="ch-suave">Amigos são irmãos que você segue e que seguem você de volta. Convide alguém e vocês viram amigos na hora.</p>
+        <button type="button" className="ch-btn" onClick={onConvidar}>Convidar um irmão</button>
+      </div>
+    );
+  }
+  return (
+    <div className="ch-am-amigos">
+      <div className="ch-busca-irmao" role="search">
+        <input type="text" placeholder="Buscar por nome ou código" aria-label="Buscar entre seus amigos" value={q} maxLength={60} autoCapitalize="none" autoCorrect="off" onChange={(e) => setQ(e.target.value)} />
+        <span aria-hidden="true" className="ch-chat-lupa"><IconeBusca tam={20} /></span>
+      </div>
+      {vistos.length === 0 && <p className="ch-nota">Nenhum amigo com esse nome ou código.</p>}
+      <ul className="ch-am-lista" aria-label="Seus amigos">
+        {vistos.map((p) => (
+          <li key={p.codigo} className="ch-am-pessoa">
+            <button type="button" className="ch-am-abrir" onClick={() => onPerfil(p.codigo)} aria-label={`Ver o perfil de ${p.nome}`}>
+              <Avatar nome={p.nome} foto={p.foto} tamanho={44} />
+              <span className="ch-am-nome">
+                <b>{p.nome}</b>
+                <small>🔥 {p.chama} {p.chama === 1 ? "dia" : "dias"}{p.acendeuHoje && <em className="ch-am-hoje"> · acendeu hoje</em>}</small>
+              </span>
+            </button>
+            {onMensagem && <button type="button" className="ch-am-add" onClick={() => onMensagem(p.codigo)} aria-label={`Enviar mensagem para ${p.nome}`}>Mensagem</button>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

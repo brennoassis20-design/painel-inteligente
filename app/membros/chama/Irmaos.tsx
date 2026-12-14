@@ -1,10 +1,10 @@
 "use client";
 
-// Aba Irmãos: feed de conquistas (Todos | Amigos | Pedidos), faixa de convite e busca por código ou e-mail.
+// Aba Irmãos: feed de conquistas (Todos), lista de amigos (Amigos) e Pedidos, faixa de convite e busca por código ou e-mail.
 import { useCallback, useEffect, useState } from "react";
 import { interpretarBusca, type ArmazemAmigos, type ListaAmigos, type PessoaAmigo } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
-import { Feed, PerfilAmigoTela } from "./Amigos";
+import { AmigosLista, Feed, PerfilAmigoTela } from "./Amigos";
 import { IconeBalao, IconeBusca, IconeSeta } from "./Icones";
 import { ConversaTela, MensagensTela, Selo } from "./Chat";
 import type { ArmazemChat } from "@/lib/chama-acesa/chat";
@@ -36,6 +36,16 @@ export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial
   const pedidos = (lista?.seguidores ?? []).filter((p) => p.relacao === "seguidor");
   // Sem pedidos, o segmento "Pedidos" some; se estava nele quando acabaram, volta para Todos.
   useEffect(() => { if (seg === "pedidos" && lista && pedidos.length === 0) setSeg("todos"); }, [seg, lista, pedidos.length]);
+
+  // "Mensagem" na lista de amigos: mesma regra de "Nova conversa". Sem conversa com a pessoa e sem Premium para começar = tela do Premium.
+  const abrirMensagem = async (codigo: string) => {
+    if (!chat) return;
+    try {
+      const l = await chat.conversas();
+      if (!l.itens.some((c) => c.com.codigo === codigo) && !l.podeIniciar) return onPremium?.();
+      setMsg({ v: "conversa", codigo });
+    } catch (x) { setErro(erroTxt(x)); }
+  };
 
   const procurar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,7 +130,7 @@ export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial
       ) : <p className="ch-nota">Não encontramos ninguém com esse código ou e-mail.</p>)}
 
       {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
-      {seg === "amigos" && <Feed key={`a${vez}`} amigos={amigos} modo="amigos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} listaAmigos={(lista?.seguindo ?? []).filter((q) => q.relacao === "amigos" || q.relacao === "seguindo")} onMudou={() => void carregarLista()} />}
+      {seg === "amigos" && <AmigosLista lista={lista ? lista.seguindo : null} onPerfil={setPerfil} onMensagem={chat ? (c) => void abrirMensagem(c) : undefined} onConvidar={onConvidar} />}
       {seg === "pedidos" && (
         <ul className="ch-am-lista" aria-label="Pedidos de amizade">
           {pedidos.map((q) => (

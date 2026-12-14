@@ -260,6 +260,8 @@ export interface PessoaAmigo {
   foto: string | null;
   chama: number;
   relacao: Relacao;
+  /** Já cumpriu o dia de hoje (ultima_data = hoje, dia de Brasília). Ausente em servidores antigos. */
+  acendeuHoje?: boolean;
 }
 export interface PerfilAmigo extends PessoaAmigo {
   /** false = perfil privado: só nome, foto e chama. */
@@ -302,4 +304,22 @@ export interface ArmazemAmigos {
   /** Feed global (aba "Todos"): conquistas de todos, respeitando ranking escondido e bloqueios. */
   feedGlobal(cursor?: string | null): Promise<PaginaFeed>;
   agir(acao: AcaoAmigos): Promise<{ ok: true; relacao?: Relacao; reacoes?: Record<TipoReacao, number>; minhas?: TipoReacao[] }>;
+}
+
+// ---------------------------------------------------------------- lista de amigos (aba Amigos de Irmãos)
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Só amigos mútuos; quem acendeu hoje primeiro, depois maior chama, depois nome. */
+export function ordenarAmigos<T extends PessoaAmigo>(lista: readonly T[]): T[] {
+  return lista
+    .filter((p) => p.relacao === "amigos")
+    .sort((a, b) => Number(Boolean(b.acendeuHoje)) - Number(Boolean(a.acendeuHoje)) || b.chama - a.chama || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Filtro local da busca: por nome (sem acento, qualquer parte) ou código (qualquer parte). Vazio = todos. */
+export function filtrarAmigos<T extends PessoaAmigo>(lista: readonly T[], termo: string): T[] {
+  const t = semAcento(termo);
+  if (!t) return [...lista];
+  return lista.filter((p) => semAcento(p.nome).includes(t) || p.codigo.toLowerCase().includes(t));
 }

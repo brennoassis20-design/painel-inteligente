@@ -5,13 +5,14 @@ import {
   TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushReacao,
   type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
 } from "./amigos";
+import { diaSP } from "./chat-regra";
 import { MARCOS_VERSOS } from "./versos-lidos";
 
 const enc = encodeURIComponent;
 const UUID = /^[0-9a-f-]{36}$/i;
 
-interface LinhaPerfil { user_id: string; codigo: string | null; nome: string | null; nome_exibicao: string | null; foto_url: string | null; mostrar_no_ranking: boolean | null; chama_atual: number | null; maior_chama: number | null; dias_feitos: number | null; medalhas: string[] | null }
-const CAMPOS = "user_id,codigo,nome,nome_exibicao,foto_url,mostrar_no_ranking,chama_atual,maior_chama,dias_feitos,medalhas";
+interface LinhaPerfil { user_id: string; codigo: string | null; nome: string | null; nome_exibicao: string | null; foto_url: string | null; mostrar_no_ranking: boolean | null; chama_atual: number | null; maior_chama: number | null; dias_feitos: number | null; medalhas: string[] | null; ultima_data?: string | null }
+const CAMPOS = "user_id,codigo,nome,nome_exibicao,foto_url,mostrar_no_ranking,chama_atual,maior_chama,dias_feitos,medalhas,ultima_data";
 
 const nomeDe = (p: LinhaPerfil | undefined) => nomeCurto(p?.nome_exibicao || p?.nome);
 const mostra = (p: LinhaPerfil | undefined) => p?.mostrar_no_ranking !== false;
@@ -42,7 +43,7 @@ export async function carregarRelacoes(eu: string): Promise<Relacoes> {
 }
 
 function pessoa(eu: string, p: LinhaPerfil, r: Relacoes): PessoaAmigo {
-  return { codigo: p.codigo ?? "", nome: nomeDe(p), foto: p.foto_url ?? null, chama: p.chama_atual ?? 0, relacao: relacaoCom(eu, p.user_id, r) };
+  return { codigo: p.codigo ?? "", nome: nomeDe(p), foto: p.foto_url ?? null, chama: p.chama_atual ?? 0, relacao: relacaoCom(eu, p.user_id, r), acendeuHoje: p.ultima_data === diaSP(Date.now()) };
 }
 
 // ---------------------------------------------------------------- busca

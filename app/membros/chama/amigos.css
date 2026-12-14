@@ -57,3 +57,8 @@
   .ch-am-reacao.anima::after { display: none; }
 }
 .ch-am-vazio .ch-am-lista { width: 100%; justify-items: stretch; text-align: left; }
+
+/* Aba Amigos de Irmãos: lista com busca, "acendeu hoje" e botão Mensagem. */
+.ch-am-amigos { display: grid; gap: 12px; }
+.ch-am-hoje { font-style: normal; color: var(--ch-ouro); font-weight: 700; }
+.ch-am-pessoa .ch-am-add { flex: none; }

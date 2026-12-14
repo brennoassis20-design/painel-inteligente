@@ -2,6 +2,7 @@
 //  - remoto: servidor (rota /api/membros/chama-amigos)
 //  - local: no navegador (bancada /membros/chama-dev), com pessoas fictícias; roda as MESMAS regras (amigos.ts).
 import type { Chamada } from "./armazem.ts";
+import { diaSP } from "./chat-regra.ts";
 import {
   TAMANHO_FEED, aplicarBloqueio, interpretarBusca, normalizarCodigo, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerNoFeedGlobal, podeVerPerfilCompleto, relacaoCom, textoDoFeed,
   type AcaoAmigos, type ArmazemAmigos, type ItemFeed, type PerfilAmigo, type PessoaAmigo, type Relacoes, type TipoReacao,
@@ -78,7 +79,7 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
   };
   const gravar = (g: Guardado) => { try { st?.setItem(k, JSON.stringify(g)); } catch { /* sem espaço */ } };
   const rel = (g: Guardado): Relacoes => ({ seguindo: new Set(g.seguindo), seguidores: new Set(g.seguidores), bloqueei: new Set(g.bloqueei), bloqueadoPor: new Set() });
-  const pessoa = (id: string, g: Guardado): PessoaAmigo => ({ codigo: FALSOS[id].codigo, nome: FALSOS[id].nome, foto: FALSOS[id].foto, chama: FALSOS[id].chama, relacao: relacaoCom(EU, id, rel(g)) });
+  const pessoa = (id: string, g: Guardado): PessoaAmigo => ({ codigo: FALSOS[id].codigo, nome: FALSOS[id].nome, foto: FALSOS[id].foto, chama: FALSOS[id].chama, relacao: relacaoCom(EU, id, rel(g)), acendeuHoje: g.eventos.some((e) => e.autor === id && e.tipo === "dia" && diaSP(Date.parse(e.criado)) === diaSP(Date.now())) });
   const contagem = (g: Guardado, id: string) => ({ aquecer: g.reacoes.filter((r) => r.feed === id && r.tipo === "aquecer").length, amem: g.reacoes.filter((r) => r.feed === id && r.tipo === "amem").length });
   const pagina = (g: Guardado, eventos: EventoLocal[], cursor?: string | null) => {
     const ok = eventos.filter((e) => !cursor || e.criado < cursor).sort((a, b) => (a.criado < b.criado ? 1 : -1));

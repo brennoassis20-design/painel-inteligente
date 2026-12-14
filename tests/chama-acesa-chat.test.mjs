@@ -263,3 +263,18 @@ test("bancada: denunciar grava e apagarMinha só apaga mensagem minha", async ()
   const de = await chat.mensagens({ codigo: ana.codigo });
   assert.equal(de.itens.find((m) => m.id === minha.id).apagada, true);
 });
+
+// ---------------------------------------------------------------- aba Amigos de Irmãos (lista)
+import { filtrarAmigos, ordenarAmigos } from "../lib/chama-acesa/amigos.ts";
+const P = (nome, codigo, chama, relacao = "amigos", acendeuHoje = false) => ({ nome, codigo, chama, relacao, acendeuHoje, foto: null });
+test("lista de amigos: só mútuos, quem acendeu hoje primeiro, depois maior chama", () => {
+  const l = [P("Davi", "d4", 5), P("Ana", "a1", 31), P("Bruno", "b2", 12, "amigos", true), P("Carla", "c3", 75, "seguindo"), P("Elisa", "e5", 9, "amigos", true)];
+  assert.deepEqual(ordenarAmigos(l).map((p) => p.nome), ["Bruno", "Elisa", "Ana", "Davi"]);
+});
+test("busca local de amigos: nome sem acento ou código; vazio = todos", () => {
+  const l = [P("José", "a1b2c3d4", 3), P("Ana", "zz99", 4)];
+  assert.deepEqual(filtrarAmigos(l, "jose").map((p) => p.nome), ["José"]);
+  assert.deepEqual(filtrarAmigos(l, " ZZ9").map((p) => p.nome), ["Ana"]);
+  assert.equal(filtrarAmigos(l, "").length, 2);
+  assert.equal(filtrarAmigos(l, "xyz").length, 0);
+});
