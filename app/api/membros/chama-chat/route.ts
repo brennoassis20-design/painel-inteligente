@@ -4,12 +4,12 @@ import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
 import { plataformaDoRequest } from "@/lib/chama-acesa/plataforma";
 import { ehPremium } from "@/lib/chama-acesa/premium";
 import { normalizarCodigo } from "@/lib/chama-acesa/amigos";
-import { apagarMinha, conversas, denunciar, enviar, marcarLida, mensagens, naoLidas } from "@/lib/chama-acesa/chat-servidor";
+import { apagarMinha, conversas, denunciar, enviar, enviarMidia, urlMidia, marcarLida, mensagens, naoLidas } from "@/lib/chama-acesa/chat-servidor";
 
-// Chat 1 a 1 entre irmãos do Chama Acesa (só texto). Tudo pelo servidor (chave de serviço), sempre com o usuário logado.
+// Chat 1 a 1 entre irmãos do Chama Acesa (texto, foto e áudio; foto e áudio só o Premium envia). Tudo pelo servidor (chave de serviço), sempre com o usuário logado.
 // Só amigos mútuos sem bloqueio; limites e regra do Premium (REGRA_CHAT) valem AQUI, não só na tela.
-// GET ?o=conversas | ?o=mensagens&codigo=...(ou conversa=)&depois=<cursor>|antes=<cursor> | ?o=naoLidas
-// POST { acao: enviar (codigo, texto, cid) | marcarLida (codigo) | denunciar (codigo, mensagem?, motivo) | apagarMinha (mensagem) }
+// GET ?o=conversas | ?o=midia&mensagem= (nova URL assinada) | ?o=mensagens&codigo=...(ou conversa=)&depois=<cursor>|antes=<cursor> | ?o=naoLidas
+// POST { acao: enviar (codigo, texto, cid) | marcarLida (codigo) | denunciar (codigo, mensagem?, motivo) | enviarMidia (codigo, cid, tipo, mime, dados base64, legenda?, duracao?) | apagarMinha (mensagem) }
 // SQL: supabase/migrations/20261214_chama_chat.sql.
 type Area = Parameters<typeof acessoDoUsuario>[1];
 
@@ -41,6 +41,7 @@ export async function GET(request: Request) {
     return seguro(async () => {
       if (o === "conversas") return conversas(q, area.id);
       if (o === "naoLidas") return { total: await naoLidas(q.id, area.id) };
+      if (o === "midia") return urlMidia(q.id, String(p.get("mensagem") ?? ""));
       if (o === "mensagens") {
         const codigo = normalizarCodigo(p.get("codigo"));
         if (!codigo) throw new OpError("Código inválido.");
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { acao?: string; codigo?: string; texto?: unknown; cid?: unknown; mensagem?: string; motivo?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { acao?: string; codigo?: string; texto?: unknown; cid?: unknown; mensagem?: string; motivo?: unknown; tipo?: unknown; mime?: unknown; dados?: unknown; legenda?: unknown; duracao?: unknown };
   return withUser(request, async (user, area) => {
     const q = await exigir(user, area, request);
     return seguro(async () => {
@@ -63,6 +64,8 @@ export async function POST(request: Request) {
       const codigo = normalizarCodigo(body.codigo);
       if (!codigo) throw new OpError("Código inválido.");
       if (body.acao === "enviar") return { ok: true, ...(await enviar(q, area, areaUrl(area), { codigo, texto: body.texto, cid: body.cid })) };
+      // Foto/áudio (só Premium): corpo JSON com o arquivo em base64 (leve: foto até 600 KB, áudio até 500 KB).
+      if (body.acao === "enviarMidia") return { ok: true, ...(await enviarMidia(q, area, areaUrl(area), { codigo, cid: body.cid, tipo: body.tipo, mime: body.mime, dados: body.dados, legenda: body.legenda, duracao: body.duracao })) };
       if (body.acao === "marcarLida") {
         await marcarLida(q.id, area.id, codigo);
         return { ok: true };

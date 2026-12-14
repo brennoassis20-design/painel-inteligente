@@ -22,6 +22,11 @@ export const IconeSeta = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, la
 export const IconeVoltar = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M15 5l-7 7 7 7" /></svg>;
 export const IconeBusca = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
 export const IconeCamera = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+export const IconeMicrofone = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
+export const IconePlay = ({ tam = 20 }: P) => <svg width={tam} height={tam} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>;
+export const IconePause = ({ tam = 20 }: P) => <svg width={tam} height={tam} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>;
+export const IconeFechar = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+export const IconeLixeira = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>;
 export const IconeCadeado = ({ tam = 18, largura = 2 }: P) => <svg {...base(tam, largura)}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 
 /** Chamazinha de uma linha só (quadradinho do dia na semana). */

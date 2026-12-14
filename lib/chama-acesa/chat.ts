@@ -1,5 +1,6 @@
 // Chat 1 a 1: tipos compartilhados (servidor, tela, bancada) e ajudas puras de ordenação, não lidas e datas.
 import type { InfoLimite, MotivoDenuncia } from "./chat-regra.ts";
+import type { MidiaChat, TipoMensagem, TipoMidia } from "./chat-midia.ts";
 
 export interface PessoaChat { codigo: string; nome: string; foto: string | null }
 
@@ -26,6 +27,12 @@ export interface MensagemChat {
   texto: string;
   criado: string;
   apagada: boolean;
+  /** Ausente = texto. Foto/áudio: `texto` é a legenda (pode ser vazia). */
+  tipo?: TipoMensagem;
+  /** URL assinada curta (1 h). Ausente se o arquivo expirou ou foi apagado. */
+  midia?: MidiaChat;
+  /** O arquivo passou de 30 dias e foi apagado: a tela mostra "Foto expirada" / "Áudio expirado". */
+  expirada?: boolean;
 }
 
 export interface PaginaMensagens {
@@ -38,6 +45,8 @@ export interface PaginaMensagens {
   conversa: string | null;
   com: PessoaChat;
   podeEnviar: boolean;
+  /** Pode enviar foto e áudio (só Premium). Falso = a tela mostra o cadeado "Disponível no Premium". */
+  podeMidia?: boolean;
   /** Por que não pode enviar ("premium" = mostrar o convite ao Premium). */
   motivo?: "premium";
   /** Contagem do limite de quem não é Premium (ausente = limite geral, sem contador na tela). */
@@ -56,6 +65,10 @@ export interface ArmazemChat {
   mensagens(p: { codigo: string; depois?: string | null; antes?: string | null }): Promise<PaginaMensagens>;
   /** `cid` = id gerado no aparelho (uuid): repetir o envio com o mesmo `cid` nunca duplica a mensagem. */
   enviar(p: { codigo: string; texto: string; cid: string }): Promise<{ mensagem: MensagemChat; podeEnviar: boolean; limite?: InfoLimite }>;
+  /** Foto ou áudio (só Premium; o servidor confere). `arquivo` já vem leve (foto reduzida, áudio de voz). */
+  enviarMidia(p: { codigo: string; cid: string; tipo: TipoMidia; arquivo: Blob; mime: string; duracao?: number; legenda?: string; largura?: number; altura?: number }): Promise<{ mensagem: MensagemChat; podeEnviar: boolean; limite?: InfoLimite }>;
+  /** Nova URL assinada (a de antes expira em 1 h). */
+  urlMidia(mensagem: string): Promise<string | null>;
   marcarLida(codigo: string): Promise<void>;
   denunciar(p: { codigo: string; mensagem?: string; motivo: MotivoDenuncia }): Promise<void>;
   apagarMinha(mensagem: string): Promise<void>;

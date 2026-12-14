@@ -7,7 +7,9 @@ import { MAX_TEXTO, MOTIVOS_DENUNCIA, ROTULO_DENUNCIA, temLink, type MotivoDenun
 import { comSeparadores, juntarMensagens, hora, rotuloBadge, rotuloLista, type ArmazemChat, type ListaConversas, type MensagemChat, type PessoaChat } from "@/lib/chama-acesa/chat";
 import type { InfoLimite } from "@/lib/chama-acesa/chat-regra";
 import { Avatar } from "./Avatar";
-import { IconeBusca, IconeEnvio, IconeMais, IconeMais3, IconeVoltar } from "./Icones";
+import { IconeBusca, IconeCadeado, IconeCamera, IconeEnvio, IconeMais, IconeMais3, IconeMicrofone, IconeVoltar } from "./Icones";
+import { FotoCheia, FotoMiniatura, Gravador, PlayerAudio, prepararFoto, type FotoPronta } from "./ChatMidia";
+import { ACEITA_FOTO, type TipoMidia } from "@/lib/chama-acesa/chat-midia";
 import "./chat.css";
 
 const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu certo. Tente de novo.");
@@ -100,6 +102,8 @@ function NovaConversa({ amigos, existentes, onVoltar, onAbrir }: { amigos: Armaz
 // ---------------------------------------------------------------- conversa
 
 type Item = MensagemChat & { estado?: "enviando" | "falhou"; erro?: string };
+/** O que falta para reenviar uma foto/áudio que falhou (o arquivo fica só na memória do aparelho). */
+interface Envio { tipo: TipoMidia; arquivo: Blob; mime: string; duracao?: number; legenda?: string }
 
 function useViewport() {
   const [v, setV] = useState<{ h: number; top: number } | null>(null);
@@ -122,6 +126,12 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
   const [com, setCom] = useState<PessoaChat | null>(null);
   const [itens, setItens] = useState<Item[]>([]);
   const [podeEnviar, setPodeEnviar] = useState(true);
+  const [podeMidia, setPodeMidia] = useState(false);
+  const [gravando, setGravando] = useState(false);
+  const [foto, setFoto] = useState<(FotoPronta & { url: string; legenda: string }) | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  const [cheia, setCheia] = useState<string | null>(null);
+  const envios = useRef(new Map<string, Envio>());
   const [limite, setLimite] = useState<InfoLimite | null>(null);
   const [proximoEm, setProximoEm] = useState(0);
   const [agora, setAgora] = useState(0);
@@ -144,6 +154,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
     const p = await chat.mensagens({ codigo, depois: depois ? cursor.current : null });
     setCom(p.com);
     setPodeEnviar(p.podeEnviar);
+    setPodeMidia(Boolean(p.podeMidia));
     if (!depois || p.limite) aplicarLimite(p.limite);
     if (p.cursor) cursor.current = p.cursor;
     if (!depois) setMaisAntigas(p.maisAntigas);
@@ -193,7 +204,9 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
 
   const enviarItem = async (id: string, t: string) => {
     try {
-      const r = await chat.enviar({ codigo, texto: t, cid: id });
+      const m = envios.current.get(id);
+      const r = m ? await chat.enviarMidia({ codigo, cid: id, tipo: m.tipo, arquivo: m.arquivo, mime: m.mime, duracao: m.duracao, legenda: m.legenda }) : await chat.enviar({ codigo, texto: t, cid: id });
+      envios.current.delete(id);
       setItens((a) => a.map((m) => (m.id === id ? { ...r.mensagem } : m)));
       cursor.current = cursor.current && cursor.current > r.mensagem.criado ? cursor.current : r.mensagem.criado;
       setPodeEnviar(r.podeEnviar);
@@ -216,6 +229,29 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
     setItens((a) => [...a, { id, minha: true, texto: t, criado: new Date().toISOString(), apagada: false, estado: "enviando" }]);
     setTexto("");
     void enviarItem(id, t);
+  };
+  /** Foto/áudio: aparece na hora (prévia local) e sobe em segundo plano; falhou = toca para tentar de novo. */
+  const enviarMidia = (e: Envio, extra: { largura?: number; altura?: number } = {}) => {
+    if (!podeMidia || esgotado || esperarMs > 0) return;
+    const id = novoId();
+    envios.current.set(id, e);
+    colarNoFim.current = true;
+    const url = URL.createObjectURL(e.arquivo);
+    setItens((a) => [...a, { id, minha: true, texto: e.legenda ?? "", criado: new Date().toISOString(), apagada: false, estado: "enviando", tipo: e.tipo, midia: { tipo: e.tipo, url, mime: e.mime, duracao: e.duracao ?? null, largura: extra.largura ?? null, altura: extra.altura ?? null } }]);
+    void enviarItem(id, e.legenda ?? "");
+  };
+  const escolherFoto = async (file: File | undefined) => {
+    if (!file) return;
+    setErro("");
+    setPreparando(true);
+    try { const f = await prepararFoto(file); setFoto({ ...f, url: URL.createObjectURL(f.blob), legenda: "" }); } catch (e) { setErro(erroTxt(e)); } finally { setPreparando(false); }
+  };
+  const fecharFoto = () => { if (foto) URL.revokeObjectURL(foto.url); setFoto(null); };
+  const enviarFoto = () => {
+    if (!foto) return;
+    const leg = foto.legenda.trim();
+    enviarMidia({ tipo: "foto", arquivo: foto.blob, mime: foto.mime, legenda: leg || undefined }, { largura: foto.largura, altura: foto.altura });
+    fecharFoto();
   };
   const tentarDeNovo = (m: Item) => {
     setItens((a) => a.map((x) => (x.id === m.id ? { ...x, estado: "enviando", erro: undefined } : x)));
@@ -265,7 +301,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
           {linhas.map((l) => l.tipo === "dia" ? (
             <div key={l.chave} className="ch-conv-dia"><span>{l.rotulo}</span></div>
           ) : (
-            <Balao key={l.chave} m={l.m as Item} selecionada={sel === l.m.id} onSel={() => setSel(sel === l.m.id ? null : l.m.id)} onRetentar={() => tentarDeNovo(l.m as Item)} onApagar={() => void apagar(l.m as Item)} onDenunciar={() => { setSel(null); setPainel({ tipo: "denunciar", mensagem: l.m.id }); }} />
+            <Balao key={l.chave} m={l.m as Item} renovar={() => chat.urlMidia(l.m.id)} onFoto={setCheia} selecionada={sel === l.m.id} onSel={() => setSel(sel === l.m.id ? null : l.m.id)} onRetentar={() => tentarDeNovo(l.m as Item)} onApagar={() => void apagar(l.m as Item)} onDenunciar={() => { setSel(null); setPainel({ tipo: "denunciar", mensagem: l.m.id }); }} />
           ))}
           <div ref={fim} />
         </div>
@@ -306,6 +342,20 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
             <p>{esgotado && podeEnviar ? `Você usou as ${limite?.maxDia ?? 10} mensagens de hoje.` : `Só quem é Premium começa uma conversa. ${nome} ainda não começou esta.`}</p>
             <button type="button" className="ch-btn" onClick={onPremium}>Assine o Premium e converse sem limite</button>
           </div>
+        ) : gravando ? (
+          <div className="ch-conv-campo">
+            <Gravador onErro={setErro} onCancelar={() => setGravando(false)} onEnviar={(r) => { setGravando(false); enviarMidia({ tipo: "audio", arquivo: r.blob, mime: r.mime, duracao: r.duracao }); }} />
+          </div>
+        ) : foto ? (
+          <div className="ch-conv-campo ch-foto-previa" role="dialog" aria-label="Enviar foto">
+            {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob) */}
+            <img src={foto.url} alt="Prévia da foto" />
+            <div className="ch-conv-linha">
+              <input type="text" value={foto.legenda} maxLength={MAX_TEXTO} placeholder="Legenda (opcional)" aria-label="Legenda da foto" onChange={(e) => setFoto({ ...foto, legenda: e.target.value })} />
+              <button type="button" className="ch-conv-enviar" aria-label="Enviar foto" disabled={esperarMs > 0} onClick={enviarFoto}><IconeEnvio tam={22} /></button>
+            </div>
+            <button type="button" className="ch-link" onClick={fecharFoto}>Cancelar</button>
+          </div>
         ) : (
           <form className="ch-conv-campo" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
             {limite?.gratis && (
@@ -314,7 +364,19 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
                 {esperarMs > 0 && <span className="espera">Você pode enviar de novo em {contagem(esperarMs)}</span>}
               </p>
             )}
+            {!podeMidia && (
+              <button type="button" className="ch-midia-trava" onClick={onPremium}><IconeCadeado tam={16} /> Foto e áudio: disponível no Premium</button>
+            )}
             <div className="ch-conv-linha">
+              {podeMidia && (
+                <>
+                  <label className={`ch-conv-midia${preparando ? " ocupado" : ""}`} aria-label="Enviar foto">
+                    <IconeCamera tam={22} />
+                    <input type="file" accept={ACEITA_FOTO} disabled={preparando || esperarMs > 0} onChange={(e) => { void escolherFoto(e.target.files?.[0]); e.target.value = ""; }} />
+                  </label>
+                  <button type="button" className="ch-conv-midia" aria-label="Gravar áudio" disabled={esperarMs > 0} onClick={() => { setErro(""); setGravando(true); }}><IconeMicrofone tam={22} /></button>
+                </>
+              )}
               <textarea
                 value={texto} rows={1} maxLength={MAX_TEXTO} placeholder="Escreva uma mensagem" aria-label="Mensagem" enterKeyHint="send"
                 onChange={(e) => { setTexto(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`; }}
@@ -322,27 +384,45 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
               />
               <button type="submit" className="ch-conv-enviar" aria-label="Enviar" disabled={!texto.trim() || esperarMs > 0}><IconeEnvio tam={22} /></button>
             </div>
+            {preparando && <small className="ch-suave">Preparando a foto…</small>}
             {texto.length > MAX_TEXTO - 150 && <small className="ch-suave">{texto.length}/{MAX_TEXTO}</small>}
             {esperarMs > 0 && limite?.gratis && <small className="ch-suave ch-conv-espera">Premium: converse sem esperar.</small>}
           </form>
         )}
+        {cheia && <FotoCheia url={cheia} onFechar={() => setCheia(null)} />}
       </div>
     </div>
   );
 }
 
-function Balao({ m, selecionada, onSel, onRetentar, onApagar, onDenunciar }: { m: Item; selecionada: boolean; onSel: () => void; onRetentar: () => void; onApagar: () => void; onDenunciar: () => void }) {
+function Balao({ m, selecionada, renovar, onFoto, onSel, onRetentar, onApagar, onDenunciar }: { m: Item; selecionada: boolean; renovar: () => Promise<string | null>; onFoto: (url: string) => void; onSel: () => void; onRetentar: () => void; onApagar: () => void; onDenunciar: () => void }) {
   const falhou = m.estado === "falhou";
+  const midia = m.tipo === "foto" || m.tipo === "audio";
   return (
     <div className={`ch-balao-linha${m.minha ? " minha" : ""}`}>
       <div className="ch-balao-col">
-        {falhou ? (
+        {m.apagada ? (
+          <div className="ch-balao apagada"><span className="t">Mensagem apagada</span></div>
+        ) : midia ? (
+          <div className={`ch-balao ch-balao-midia${m.minha ? " minha" : ""}${m.estado === "enviando" ? " enviando" : ""}${falhou ? " falhou" : ""}`}>
+            {m.expirada || !m.midia ? (
+              <span className="t ch-expirada">{m.tipo === "foto" ? "📷 Foto expirada" : "🎤 Áudio expirado"}</span>
+            ) : m.tipo === "foto" ? (
+              <FotoMiniatura midia={m.midia} onAbrir={onFoto} onRenovar={renovar} />
+            ) : (
+              <PlayerAudio midia={m.midia} onRenovar={renovar} minha={m.minha} />
+            )}
+            {m.texto && <span className="t">{m.texto}</span>}
+            <small>
+              {falhou ? <button type="button" className="ch-balao-retentar" onClick={onRetentar}>Não enviado: tocar para tentar de novo</button> : <>{hora(m.criado)}{m.estado === "enviando" ? " · enviando…" : ""}</>}
+              {!m.estado && <button type="button" className="ch-balao-mais" onClick={onSel} aria-expanded={selecionada} aria-label="Opções da mensagem">⋯</button>}
+            </small>
+          </div>
+        ) : falhou ? (
           <button type="button" className="ch-balao minha falhou" onClick={onRetentar}>
             <span className="t">{m.texto}</span>
             <small>Não enviado — tocar para tentar de novo</small>
           </button>
-        ) : m.apagada ? (
-          <div className="ch-balao apagada"><span className="t">Mensagem apagada</span></div>
         ) : (
           <button type="button" className={`ch-balao${m.minha ? " minha" : ""}${m.estado === "enviando" ? " enviando" : ""}`} onClick={onSel} aria-expanded={selecionada}>
             <span className="t">{m.texto}</span>
@@ -350,7 +430,7 @@ function Balao({ m, selecionada, onSel, onRetentar, onApagar, onDenunciar }: { m
           </button>
         )}
         {falhou && m.erro && <small className="ch-balao-erro">{m.erro}</small>}
-        {!falhou && !m.apagada && temLink(m.texto) && <small className="ch-balao-aviso">Esta mensagem tem um link. Não é clicável: só copie e abra se confiar em quem enviou.</small>}
+        {!falhou && !m.apagada && !midia && temLink(m.texto) && <small className="ch-balao-aviso">Esta mensagem tem um link. Não é clicável: só copie e abra se confiar em quem enviou.</small>}
         {selecionada && !m.estado && !m.apagada && (
           <div className="ch-balao-acoes">
             {m.minha ? <button type="button" onClick={onApagar}>Apagar</button> : <button type="button" onClick={onDenunciar}>Denunciar mensagem</button>}
