@@ -1,5 +1,6 @@
 import { PRECO } from "./talentos.ts";
 import type { Aviso, Estado } from "./regras.ts";
+import type { EstadoBaus } from "./bau.ts";
 
 // Extras do Chama Acesa (itens 4 a 7 do plano 2026-11-27): Dia do Senhor, Hora da vigília, Voto de 7 dias, Brasa de irmão.
 // Funções puras. regras.ts chama os GANCHOS abaixo; o resto da lógica fica aqui.
@@ -29,6 +30,8 @@ export interface Extras {
   novidadesVistas?: string[];
   /** Plataforma em que a pessoa abriu o app pela última vez como Android (app da Play Store). Quem tem "android" não recebe a cobrança do dia 4 (núcleo grátis). */
   plataforma?: "android";
+  /** Baús surpresa (bau.ts): pendentes, abertos e histórico para idempotência. */
+  baus?: EstadoBaus;
 }
 
 export const VIGILIA_MS = 15 * 60 * 1000;

@@ -106,7 +106,7 @@ export default function ChamaDev() {
           </>
         )}
       </div>
-      <ChamaApp key={versao} armazem={armazem} playBilling={cena !== "android-em-breve"} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" || cena === "web-dia5" || cena === "android-premium" || cena === "android-em-breve" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "perfil" ? { tipo: "perfil" } : cena === "irmaos" ? { tipo: "irmaos" } : cena === "liga" ? { tipo: "liga" } : cena === "metas" ? { tipo: "metas" } : cena === "celebracao-dia" ? { tipo: "celebracao-dia" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
+      <ChamaApp key={versao} armazem={armazem} playBilling={cena !== "android-em-breve"} cenaForcada={cena === "meta" ? { tipo: "meta", dia: nMeta } : cena === "premium" || cena === "web-dia5" || cena === "android-premium" || cena === "android-em-breve" ? { tipo: "premium" } : cena === "gratidao" ? { tipo: "conta" } : cena === "audio-bloqueado" ? { tipo: "devocional" } : cena === "bau" ? { tipo: "bau" } : cena === "perfil" ? { tipo: "perfil" } : cena === "irmaos" ? { tipo: "irmaos" } : cena === "liga" ? { tipo: "liga" } : cena === "metas" ? { tipo: "metas" } : cena === "celebracao-dia" ? { tipo: "celebracao-dia" } : cena === "amigos" ? { tipo: "amigos", aba: "feed" } : cena === "adicionar" ? { tipo: "amigos", aba: "adicionar" } : undefined} marca="Chama Acesa" instalarForcar={forcar} onAreaMembros={() => router.push("/membros")} />
     </div>
   );
 }

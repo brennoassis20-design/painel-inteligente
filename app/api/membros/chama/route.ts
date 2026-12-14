@@ -105,7 +105,7 @@ const CHECKS: Check[] = ["leu", "orou", "missao"];
 
 export async function POST(request: Request) {
   const plataforma = plataformaDoRequest(request);
-  const body = (await request.json().catch(() => ({}))) as { acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string; tour?: number; novidades?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { id?: string; acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string; tour?: number; novidades?: unknown };
   return withUser(request, async (user, area) => {
     const acesso = await exigir(user, area, plataforma);
     let acao: Acao;
@@ -123,6 +123,7 @@ export async function POST(request: Request) {
     else if (body.acao === "fazerVoto") acao = { tipo: "fazerVoto" };
     else if (body.acao === "darBrasa") acao = { tipo: "darBrasa", para: String(body.para ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) };
     else if (body.acao === "abrirMana") acao = { tipo: "abrirMana" };
+    else if (body.acao === "abrirBau") acao = { tipo: "abrirBau", id: String(body.id ?? "").slice(0, 40) };
     else if (body.acao === "visto") acao = { tipo: "visto", tour: Number.isInteger(body.tour) ? Number(body.tour) : undefined, novidades: Array.isArray(body.novidades) ? body.novidades.map((x) => String(x).slice(0, 60)).slice(0, 50) : undefined };
     else throw new OpError("Ação desconhecida.");
     const hoje = dataSP();
@@ -130,7 +131,7 @@ export async function POST(request: Request) {
     // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
     const amigo = acao.tipo === "darBrasa" ? ((await listarAmigos(user.id)).find((a) => a.codigo === acao.para) ?? null) : undefined;
     const antes = await emDia(await carregarEstado(user.id), hoje, user, area, conta);
-    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_MANA }, () => Math.random()) });
+    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_MANA + 3 }, () => Math.random()) });
     if (r.erro) throw new OpError(r.erro);
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
@@ -139,6 +140,6 @@ export async function POST(request: Request) {
     await registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta"));
     // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
     if (r.completouDia === 1) await premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e));
-    return { ...painel(r.estado, hoje, user, area, acesso, conta, await rankingAtual(r.estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana };
+    return { ...painel(r.estado, hoje, user, area, acesso, conta, await rankingAtual(r.estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
   });
 }

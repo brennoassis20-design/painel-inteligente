@@ -1,6 +1,7 @@
 "use client";
 // Itens 1 a 3 do plano 2026-11-27: brasas à vista, talentos (Tesouro) e restaurar a chama.
 import { diffDias, type Estado, type Restauravel } from "@/lib/chama-acesa/regras";
+import { textoBausParaAbrir } from "@/lib/chama-acesa/bau";
 import { LEITURA_VOLTA, PRECO, TALENTOS_GANHO } from "@/lib/chama-acesa/talentos";
 
 const brasasTxt = (n: number) => (n === 1 ? "1 brasa" : `${n} brasas`);
@@ -103,7 +104,9 @@ export function LeituraVoltaTela({ feito, onConcluir, onVoltar }: { feito: boole
 }
 
 /** Tesouro: saldo, como ganhar e onde gastar. */
-export function TesouroTela({ estado, max, vitalicio, hoje, onComprarBrasa, onRestaurar, onVoltar, extras }: {
+export function TesouroTela({ estado, max, vitalicio, hoje, onComprarBrasa, onRestaurar, onVoltar, extras, baus = 0, onAbrirBaus }: {
+  /** Baús surpresa ainda fechados e o atalho para abri-los. */
+  baus?: number; onAbrirBaus?: () => void;
   estado: Estado; max: number; vitalicio: boolean; hoje: string;
   onComprarBrasa: () => void; onRestaurar: () => void; onVoltar: () => void;
   /** Espaço para os itens 4 a 7 (Dia do Senhor, vigília, voto, brasa de irmão). */
@@ -124,6 +127,10 @@ export function TesouroTela({ estado, max, vitalicio, hoje, onComprarBrasa, onRe
         <b>{talentos}</b>
         <span>talentos</span>
       </div>
+
+      {baus > 0 && onAbrirBaus && (
+        <button type="button" className="ch-btn ch-btn-grande ch-bau-aviso" onClick={onAbrirBaus}>🎁 {textoBausParaAbrir(baus)}</button>
+      )}
 
       <section className="ch-card">
         <h2>Brasas guardadas</h2>

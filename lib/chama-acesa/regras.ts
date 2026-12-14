@@ -3,6 +3,7 @@
 import type { Plataforma } from "./plataforma.ts";
 import { DIAS_METAS_PADRAO, ehMeta, idEstudo, idMeta, metaAlcancada, temMeta } from "./marcos.ts";
 import { DIAS_PARA_RESTAURAR, PASSOS_VOLTA, PRECO, TALENTOS_GANHO, type PassoVolta } from "./talentos.ts";
+import { abrirBauPendente, concederBaus, type Bau, type PremioBau } from "./bau.ts";
 import { proximoMana, sortearMana, SORTEIOS_MANA, TALENTOS_NO_LUGAR_DA_BRASA, type PremioMana } from "./mana.ts";
 import { aoCompletarDia, comprarEscudo, darBrasa, diasCobertosPorExtras, fazerVoto, multiplicadorXp, quebrarVoto, semEscudoPassado, type AmigoChama, type Extras } from "./extras.ts";
 
@@ -273,6 +274,7 @@ export type Acao =
   | { tipo: "fazerVoto" }
   | { tipo: "darBrasa"; para: string }
   | { tipo: "abrirMana" }
+  | { tipo: "abrirBau"; id: string }
   | { tipo: "visto"; tour?: number; novidades?: string[] };
 
 /** Contexto do servidor: instante atual (vigília) e limite de brasas do plano (vitalício = 3). */
@@ -297,6 +299,10 @@ export interface Resultado {
   xpGanho: number;
   /** Prêmio(s) do Maná do dia, quando a ação foi abrir o maná. */
   mana?: PremioMana[];
+  /** Baús que apareceram por esta ação (bau.ts). */
+  novosBaus?: Bau[];
+  /** Prêmio do baú aberto por esta ação (abrirBau). */
+  premioBau?: PremioBau;
   erro?: string;
 }
 
@@ -315,6 +321,13 @@ export function aplicarAcao(entrada: Estado, acao: Acao, hoje: string, pago: boo
   }
   // Dia completo: liga a vigília (vale a partir daqui, não dobra o XP do próprio dia) e resolve o voto de 7 dias.
   if (!out.erro && out.completouDia != null) out = { ...out, estado: aoCompletarDia(out.estado, hoje, agora) };
+  // Baú surpresa: dia completo (sempre), passo do dia (1 em 4, com garantia de 1 a cada 3 dias) e meta batida.
+  if (!out.erro && acao.tipo === "check") {
+    const metaDia = out.novasMedalhas.map((m) => /^meta(\d+)$/.exec(m)).find(Boolean);
+    const sorteio = ctx.sorteio && ctx.sorteio.length > SORTEIOS_MANA ? ctx.sorteio[SORTEIOS_MANA] : Math.random();
+    const c = concederBaus(out.estado.extras, { hoje, completouDia: out.completouDia != null, passo: out.completouDia == null && r.xpGanho > 0, meta: metaDia ? Number(metaDia[1]) : null, sorteio });
+    if (c.novos.length) out = { ...out, estado: { ...out.estado, extras: c.extras }, novosBaus: c.novos };
+  }
   return out;
 }
 
@@ -333,6 +346,17 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
     const ids = [...new Set([...(ex.novidadesVistas ?? []), ...(acao.novidades ?? []).filter((x) => typeof x === "string" && x.length > 0 && x.length <= 60)])].slice(-200);
     const tour = Number.isInteger(acao.tour) ? Math.max(ex.tourVersao ?? 0, acao.tour as number) : ex.tourVersao;
     return { ...nada(), estado: { ...base, extras: { ...ex, novidadesVistas: ids, ...(tour ? { tourVersao: tour } : {}) } } };
+  }
+  if (acao.tipo === "abrirBau") {
+    const id = String(acao.id ?? "").slice(0, 40);
+    const rs = ctx.sorteio && ctx.sorteio.length >= SORTEIOS_MANA + 3 ? ctx.sorteio.slice(SORTEIOS_MANA + 1, SORTEIOS_MANA + 3) : [Math.random(), Math.random()];
+    const a = abrirBauPendente(base.extras, id, rs, base.brasas >= maxBrasas);
+    if (a.erro || !a.premio) return nada(a.erro ?? "Este baú não existe mais.");
+    // Pedido repetido: devolve o prêmio já gravado e NÃO paga de novo.
+    if (a.repetido) return { ...nada(), premioBau: a.premio };
+    let estado: Estado = { ...base, extras: a.extras, talentos: (base.talentos ?? 0) + a.premio.talentos };
+    if (a.premio.brasa) estado = { ...estado, brasas: Math.min(maxBrasas, estado.brasas + 1) };
+    return { ...nada(), estado, premioBau: a.premio };
   }
   if (acao.tipo === "abrirMana") {
     // Só depois de fazer o dia; um por dia.

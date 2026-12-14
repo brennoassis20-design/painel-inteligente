@@ -1,0 +1,47 @@
+/* Baú surpresa. Só transform/opacity nas animações (60 fps). Visual e cores herdados das cenas (cenas.css) e das variáveis --ch-*. */
+.ch-bau-cena { align-content: start; gap: 12px; min-height: calc(100dvh - 24px); padding-top: 28px; }
+.ch-bau-cena h1 { margin: 0; text-wrap: balance; }
+.ch-bau-cena p { margin: 0; text-wrap: pretty; max-width: 28ch; }
+.ch-bau-palco { position: relative; width: 260px; height: 260px; display: grid; place-items: center; margin: 8px 0; }
+.ch-bau-luz { position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(closest-side, var(--ch-brilho-chama), transparent 72%); opacity: 0.55; transform: scale(0.8); }
+.ch-bau-cena.aberto .ch-bau-luz { animation: ch-bau-clarao 0.9s ease-out both; }
+.ch-bau-btn { position: relative; z-index: 2; background: none; border: 0; padding: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ch-bau-btn:disabled { cursor: default; }
+.ch-bau-pulo { display: block; animation: ch-bau-pula 0.85s cubic-bezier(0.25, 1.4, 0.4, 1) both, ch-bau-respira 1.8s ease-in-out 0.9s infinite; will-change: transform; }
+.ch-bau-cena.aberto .ch-bau-pulo { animation: none; }
+.ch-bau-corpo { display: block; transform-origin: 50% 90%; will-change: transform; }
+.ch-bau-corpo.sacode { animation: ch-bau-sacode 0.42s ease-in-out; }
+.ch-bau-tampa { transform-origin: 14px 66px; transform-box: view-box; transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.ch-bau-cena.aberto .ch-bau-tampa { transform: rotate(-58deg) translate(-4px, -6px); }
+.ch-bau-rachas path { opacity: 0; transition: opacity 0.2s; }
+.ch-bau-cena[data-toques="1"] .r1, .ch-bau-cena[data-toques="2"] .r1, .ch-bau-cena[data-toques="3"] .r1 { opacity: 1; }
+.ch-bau-cena[data-toques="2"] .r2, .ch-bau-cena[data-toques="3"] .r2 { opacity: 1; }
+.ch-bau-cena[data-toques="3"] .r3 { opacity: 1; }
+.ch-bau-cena[data-toques="1"] .ch-bau-corpo svg { filter: brightness(1.05); }
+.ch-bau-cena[data-toques="2"] .ch-bau-corpo svg { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255, 190, 80, 0.5)); }
+.ch-bau-pontos { display: flex; gap: 10px; margin-top: 8px; }
+.ch-bau-pontos i { width: 12px; height: 12px; border-radius: 50%; background: var(--ch-trilho); transition: transform 0.2s, background-color 0.2s; }
+.ch-bau-pontos i.on { background: var(--ch-acento); transform: scale(1.25); }
+
+.ch-bau-faiscas { position: absolute; left: 50%; top: 46%; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.ch-bau-faiscas i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ch-amarelo); animation: ch-bau-faisca 0.95s cubic-bezier(0.1, 0.7, 0.3, 1) both; will-change: transform, opacity; }
+.ch-bau-faiscas i:nth-child(3n) { background: var(--ch-acento); width: 6px; height: 6px; }
+.ch-bau-premio { position: absolute; left: 50%; top: 4px; z-index: 4; display: grid; gap: 8px; justify-items: center; transform: translateX(-50%); animation: ch-bau-sobe 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) 0.25s both; }
+.ch-bau-premio .item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--ch-card); border: 1px solid var(--ch-linha-forte); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); white-space: nowrap; }
+.ch-bau-premio b { font: 800 calc(24px * var(--ch-k, 1))/1 var(--ch-f-num), sans-serif; color: var(--ch-ouro); }
+.ch-bau-premio span { font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); }
+
+@keyframes ch-bau-pula { 0% { transform: translateY(-340px) scale(0.7); opacity: 0; } 55% { transform: translateY(14px) scale(1.06, 0.92); opacity: 1; } 75% { transform: translateY(-22px) scale(0.98, 1.03); } 100% { transform: none; opacity: 1; } }
+@keyframes ch-bau-respira { 0%, 100% { transform: none; } 50% { transform: scale(1.03) translateY(-3px); } }
+@keyframes ch-bau-sacode { 0% { transform: none; } 15% { transform: rotate(-9deg) translateX(-6px); } 35% { transform: rotate(8deg) translateX(6px); } 55% { transform: rotate(-5deg) translateX(-3px); } 75% { transform: rotate(3deg); } 100% { transform: none; } }
+@keyframes ch-bau-clarao { 0% { transform: scale(0.4); opacity: 0.2; } 35% { transform: scale(2.4); opacity: 1; } 100% { transform: scale(1.5); opacity: 0.45; } }
+@keyframes ch-bau-faisca { 0% { transform: rotate(var(--a)) translateX(0) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2); opacity: 0; } }
+@keyframes ch-bau-sobe { from { transform: translate(-50%, 40px) scale(0.6); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-bau-pulo, .ch-bau-corpo.sacode, .ch-bau-cena.aberto .ch-bau-luz, .ch-bau-faiscas i, .ch-bau-premio { animation: none; }
+  .ch-bau-faiscas { display: none; }
+  .ch-bau-tampa { transition: none; }
+}
+.ch-bau-corpo svg { overflow: visible; }
+.ch-bau-cena.aberto .ch-bau-rachas path { opacity: 0 !important; }

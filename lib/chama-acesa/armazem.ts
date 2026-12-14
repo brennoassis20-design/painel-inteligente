@@ -13,6 +13,7 @@ import { diasDasMetas, marcosLiberados, type Meta } from "./marcos.ts";
 import { diasLiberados, type Painel } from "./painel.ts";
 import type { GratidaoChama } from "./premium.ts";
 import type { Plataforma } from "./plataforma.ts";
+import type { Bau, PremioBau } from "./bau.ts";
 import type { OfertasChama } from "./precos.ts";
 import type { Versiculo } from "./pratica.ts";
 import { maxBrasasDoPlano } from "./talentos.ts";
@@ -26,6 +27,9 @@ export interface RespostaAcao extends Painel {
   xpGanho: number;
   /** Prêmio(s) do Maná do dia, na ação abrirMana. */
   mana?: PremioMana[];
+  /** Baús que apareceram nesta ação e prêmio do baú aberto (bau.ts). */
+  novosBaus?: Bau[];
+  premioBau?: PremioBau;
 }
 
 export type AcaoConta =
@@ -220,7 +224,7 @@ export function criarArmazemLocal(
       if (r.erro) throw new Error(r.erro);
       g.estado = r.estado;
       gravar(g);
-      return { ...painel(g, c), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana };
+      return { ...painel(g, c), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
     },
     dev: {
       avancar(dias) {
@@ -294,6 +298,7 @@ export function criarArmazemLocal(
         }
         this.simularHistorico(nome === "meta" ? Math.max(1, n) : nome === "sem-audio" ? 10 : 6);
         const g = ler();
+        if (nome === "bau") { const hoje = hojeDe(g); g.estado = { ...g.estado, extras: { ...(g.estado.extras ?? {}), baus: { pendentes: [{ id: `dia:${hoje}`, origem: "dia", dia: hoje }], abertos: [], concedidos: [`dia:${hoje}`], ultimo: hoje } } }; }
         if (nome === "brasa") g.estado = { ...g.estado, brasas: 2 };
         else if (nome === "apagando" || nome === "apagando-sem-talentos") g.estado = { ...g.estado, brasas: 0, talentos: nome === "apagando" ? 150 : 40 };
         gravar(g);

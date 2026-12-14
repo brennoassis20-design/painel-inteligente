@@ -5,6 +5,7 @@ import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bricolage_Grotesque, Inter, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import type { Armazem, RespostaAcao } from "@/lib/chama-acesa/armazem";
+import { aplicarAcao, type Acao } from "@/lib/chama-acesa/regras";
 import type { Dia } from "@/lib/chama-acesa/dias";
 import type { Painel } from "@/lib/chama-acesa/painel";
 import { diaAtual, diasConcluidos, inicioSemana, NOME_JORNADA, podeAbrir, somarDias, statusDoDia, TOTAL_DIAS, XP, type Check, type StatusDia } from "@/lib/chama-acesa/regras";
@@ -35,6 +36,8 @@ import { tagLink } from "@/lib/membros-utm";
 import { iniciarMusica, lerSomLigado, pararMusica, prepararAudio, salvarSomLigado } from "@/lib/chama-acesa/musica-oracao";
 import { Biblia } from "./Biblia";
 import { IrmaosTela } from "./Irmaos";
+import { BauTela } from "./Bau";
+import { baus as lerBaus, contarBaus, textoBausParaAbrir } from "@/lib/chama-acesa/bau";
 import { Avatar } from "./Avatar";
 import { JornadaTela, MetaSemanaCard, MetasTela, MissaoCard, PerfilTela, Topo, ChamaHero } from "./Telas";
 import { Chama } from "./Chama";
@@ -90,7 +93,8 @@ type Vista =
   | { v: "tesouro" }
   | { v: "mana" }
   | { v: "marcoVersos"; n: number }
-  | { v: "volta" };
+  | { v: "volta" }
+  | { v: "bau"; baus: { id: string; origem: string }[]; depois: Vista };
 
 /** Tela cheia de abertura: a brasa guardou a chama, ou a chama está apagando (ainda dá para restaurar). */
 type CenaTela =
@@ -107,7 +111,7 @@ const gravarLocal = (chave: string, valor: string) => {
 export interface ChamaAppProps {
   armazem: Armazem;
   /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
-  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" };
+  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
   marca?: string;
   /** Android: força a cobrança do Google ligada/desligada (bancada). Padrão: NEXT_PUBLIC_CHAMA_PLAY_BILLING=on. */
   playBilling?: boolean;
@@ -134,12 +138,17 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
   const [xpPop, setXpPop] = useState<{ n: number; k: number } | null>(null);
   const [convidar, setConvidar] = useState(false);
+  // Baús que o servidor acabou de conceder: aparecem assim que a pessoa está nas abas (depois da tela de dia cumprido).
+  const [bausNovos, setBausNovos] = useState<{ id: string; origem: string }[]>([]);
+  // Resposta instantânea: ações aplicadas na hora na tela e gravadas no servidor em segundo plano (fila, uma por vez).
+  const fila = useRef<Promise<unknown>>(Promise.resolve());
+  const naFila = useRef(0);
   const [cartaoInstalarFechado, setCartaoInstalarFechado] = useState(false);
   const visaoInstalar = useVisaoInstalar(instalarForcar);
   // Popup dos avisos: aparece uma vez por dia (no aparelho) até a pessoa ativar as notificações.
@@ -332,6 +341,23 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     window.scrollTo({ top: Math.max(0, topo), behavior: "instant" as ScrollBehavior });
   }, [vista]);
 
+  // Prévia (?cena=bau): abre direto no baú pendente.
+  const cenaBau = cenaForcada?.tipo === "bau";
+  useEffect(() => {
+    if (!cenaBau || !painel) return;
+    const p = lerBaus(painel.estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem }));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- só na prévia
+    if (p.length) setBausNovos((l) => (l.length ? l : p));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez, quando o painel chega
+  }, [cenaBau, painel === null]);
+  useEffect(() => {
+    if (bausNovos.length === 0 || vista.v !== "abas" || cena) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- o baú "pula" na tela quando a pessoa volta às abas
+    setVista({ v: "bau", baus: bausNovos, depois: { v: "abas" } });
+    setBausNovos([]);
+    window.scrollTo({ top: 0 });
+  }, [bausNovos, vista.v, cena]);
+
   const toast = (t: string) => {
     setAviso(t);
     window.setTimeout(() => setAviso((a) => (a === t ? "" : a)), 3500);
@@ -433,9 +459,37 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     }
   };
 
-  const marcar = async (dia: number, check: Check) => {
-    const r = await agir({ tipo: "check", dia, check });
-    if (!r) return;
+  /**
+   * Resposta instantânea: roda a MESMA regra pura (aplicarAcao) na hora e atualiza a tela; o servidor grava em segundo plano.
+   * Falhou: tenta de novo uma vez; se continuar falhando, avisa e recarrega o estado verdadeiro do servidor.
+   */
+  const agirOtimista = (acao: Acao, aoServidor?: (r: RespostaAcao) => void) => {
+    const previsto = aplicarAcao(estado, acao, hoje, pago, diasMetas, { agora: Date.now(), maxBrasas: maxBrasasDoPlano(painel.perfil.plano, 2, plataforma), plataforma });
+    if (previsto.erro) { toast(previsto.erro); return previsto; }
+    setPainel((p) => (p ? { ...p, estado: previsto.estado } : p));
+    if (previsto.xpGanho > 0) {
+      const k = Date.now();
+      setXpPop({ n: previsto.xpGanho, k });
+      window.setTimeout(() => setXpPop((x) => (x && x.k === k ? null : x)), 1700);
+    }
+    naFila.current += 1;
+    fila.current = fila.current.then(async () => {
+      let r: RespostaAcao | null = null;
+      for (let tentativa = 0; tentativa < 2 && !r; tentativa += 1) {
+        try { r = await armazem.agir(acao); } catch { if (tentativa === 0) { toast("Sem conexão. Tentando salvar de novo…"); await new Promise((ok) => window.setTimeout(ok, 1500)); } }
+      }
+      naFila.current -= 1;
+      if (!r) { toast("Não deu para salvar. Desfizemos a última ação."); carregar(); return; }
+      if (naFila.current === 0) setPainel(r); // só a última resposta vale (as anteriores já estão na tela)
+      aoServidor?.(r);
+    });
+    return previsto;
+  };
+  const receberBaus = (r: RespostaAcao) => { if (r.novosBaus?.length) setBausNovos((l) => [...l, ...r.novosBaus!.filter((b) => !l.some((x) => x.id === b.id))]); };
+
+  const marcar = (dia: number, check: Check) => {
+    const r = agirOtimista({ tipo: "check", dia, check }, receberBaus);
+    if (r.erro) return;
     if (r.completouDia) irPara({ v: "acendeu", r: { completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho } });
     else voltarAoDia();
   };
@@ -552,7 +606,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         onAbrirBiblia={() => { setAba("biblia"); irPara({ v: "abas" }); }}
         premium={audioOk}
         onPremium={() => irPara({ v: "pagamento" })}
-        onConcluir={() => void marcar(vista.dia, vista.passo)}
+        onConcluir={() => marcar(vista.dia, vista.passo)}
       />
     ) : (
       <Vazio onVoltar={() => irPara({ v: "abas" })} />
@@ -713,7 +767,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         hoje={hoje}
         onVoltar={voltar}
         extras={<ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosLista} onPraticar={() => irPara({ v: "pratica" })} />}
-        onComprarBrasa={async () => { if (await agir({ tipo: "comprarBrasa" })) toast("Brasa guardada. Sua chama está mais protegida."); }}
+        onComprarBrasa={() => { if (!agirOtimista({ tipo: "comprarBrasa" }).erro) toast("Brasa guardada. Sua chama está mais protegida."); }}
+        baus={contarBaus(estado.extras)}
+        onAbrirBaus={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem })), depois: { v: "tesouro" } })}
         onRestaurar={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) { toast("A chama voltou!"); voltar(); } }}
       />
     );
@@ -764,6 +820,15 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             onMana={() => irPara({ v: "mana" })}
           />
         }
+      />
+    );
+  } else if (vista.v === "bau") {
+    const depois = vista.depois;
+    corpo = (
+      <BauTela
+        baus={vista.baus}
+        onAbrir={async (id) => (await agir({ tipo: "abrirBau", id }))?.premioBau ?? null}
+        onFim={() => { rolarAteODia.current = depois.v === "abas"; irPara(depois); }}
       />
     );
   } else if (vista.v === "perfil") {
@@ -821,9 +886,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         meta={m}
         feito={estado.medalhas.includes(idEstudo(vista.dia))}
         onVoltar={() => { voltarRef.current = { v: "perfil" }; irPara({ v: "metas" }); }}
-        onConcluir={async () => {
-          const r = await agir({ tipo: "estudo", dia: vista.dia });
-          if (r) { voltarRef.current = { v: "perfil" }; irPara({ v: "metas" }); }
+        onConcluir={() => {
+          const r = agirOtimista({ tipo: "estudo", dia: vista.dia });
+          if (!r.erro) { voltarRef.current = { v: "perfil" }; irPara({ v: "metas" }); }
         }}
       />
     ) : (
@@ -902,12 +967,15 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
               if (passo === "orou") prepararAudio(); // o toque que abre a oração destrava o áudio no iPhone
               irPara({ v: "passo", dia: atual, passo });
             }}
-            onJejum={(valor) => void agir({ tipo: "jejum", dia: atual, valor })}
+            onJejum={(valor) => agirOtimista({ tipo: "jejum", dia: atual, valor })}
           />
 
           <MetaSemanaCard meta={semana} proxima={nomeMeta(proxima)} onAbrir={() => irPara({ v: "metas" })} />
           <BarraTesouro brasas={estado.brasas} max={maxBrasas} talentos={estado.talentos ?? 0} onAbrir={() => irPara({ v: "tesouro" })} />
 
+          {contarBaus(estado.extras) > 0 && (
+            <button type="button" className="ch-btn ch-btn-claro ch-bau-aviso" onClick={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem })), depois: { v: "abas" } })}>🎁 {textoBausParaAbrir(contarBaus(estado.extras))}</button>
+          )}
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
           <FaixaVigilia estado={estado} />
 
