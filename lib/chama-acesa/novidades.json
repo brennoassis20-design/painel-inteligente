@@ -5,18 +5,18 @@
     "titulo": "Agora dá para mandar foto e áudio no chat (Premium) 📷🎤",
     "texto": "No Premium você envia foto e áudio de voz nas conversas com seus amigos. Todo mundo vê as fotos e ouve os áudios que recebe. Fotos e áudios ficam guardados por 15 dias.",
     "acao": {
-      "rotulo": "Ver Irmãos",
-      "destino": "irmaos"
+      "rotulo": "Abrir o Bate-papo",
+      "destino": "batepapo"
     }
   },
   {
     "id": "2026-12-14-mensagens",
     "data": "2026-12-14",
     "titulo": "Agora dá para conversar com os irmãos 💬",
-    "texto": "Em Irmãos, toque em Mensagens para conversar em particular com seus amigos. Só quem é Premium começa uma conversa nova; todo mundo pode responder a quem começou.",
+    "texto": "No Bate-papo você conversa em particular com seus amigos. Só quem é Premium começa uma conversa nova; todo mundo pode responder a quem começou.",
     "acao": {
-      "rotulo": "Ver Irmãos",
-      "destino": "irmaos"
+      "rotulo": "Abrir o Bate-papo",
+      "destino": "batepapo"
     }
   },
   {
@@ -25,7 +25,7 @@
     "titulo": "Novo jeito de navegar 🧭",
     "texto": "O menu agora tem Hoje, Bíblia, Irmãos e Liga. Seu perfil abre ao tocar na sua foto, lá em cima, e junta amigos, guardados, tesouro, metas e conta. Em Irmãos você vê as conquistas de todos e, quando alguém entra pelo seu convite, vocês viram amigos na hora.",
     "acao": {
-      "rotulo": "Ver Irmãos",
+      "rotulo": "Ver a Comunidade",
       "destino": "irmaos"
     }
   },
@@ -45,7 +45,7 @@
     "titulo": "Agora dá para seguir os irmãos 🤝",
     "texto": "Adicione amigos pelo código da conta (fica no seu perfil) ou pelo e-mail. No feed você vê as conquistas de quem segue e pode reagir com 🔥 Aquecer ou 🙏 Amém. Quem recebe a reação ganha um aviso no celular.",
     "acao": {
-      "rotulo": "Ver irmãos",
+      "rotulo": "Ver a Comunidade",
       "destino": "irmaos"
     }
   },

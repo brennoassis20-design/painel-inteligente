@@ -1,13 +1,13 @@
 // Limpeza das mídias do chat: arquivos com mais de MIDIA_DIAS (15) saem do Storage e a mensagem vira "Foto expirada" / "Áudio expirado".
 // Também apaga arquivos sem mensagem (conversa/conta apagada em cascata, upload que falhou). Chamada por rota autenticada (cron da VPS).
 import { supabaseRest } from "@/lib/panel-server";
-import { corteExpiracao } from "./chat-midia";
+import { copiaDenunciaVencida, corteExpiracao } from "./chat-midia";
 import { apagarArquivos, listar } from "./chat-storage";
 
 const LOTE = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export interface ResultadoLimpeza { expiradas: number; orfaos: number; lotes: number; dry: boolean }
+export interface ResultadoLimpeza { expiradas: number; orfaos: number; copiasDenuncia: number; lotes: number; dry: boolean }
 
 /** Expira em lotes de 200 (até `maxLotes` por chamada). dry = só conta, não apaga nada. */
 export async function expirarMidias(agora: number, opcoes: { dry?: boolean; maxLotes?: number } = {}): Promise<{ expiradas: number; lotes: number }> {
@@ -49,8 +49,16 @@ export async function apagarOrfaos(opcoes: { dry?: boolean; maxPastas?: number }
   return n;
 }
 
+/** Apaga as cópias de denúncia (pasta "denuncias/") com mais de 7 dias. Independe dos 15 dias das mensagens. */
+export async function apagarCopiasDenuncia(agora: number, opcoes: { dry?: boolean } = {}): Promise<number> {
+  const velhas = (await listar("denuncias", 500)).filter((a) => a.id && a.created_at && copiaDenunciaVencida(Date.parse(a.created_at), agora)).map((a) => `denuncias/${a.name}`);
+  if (velhas.length && !opcoes.dry) await apagarArquivos(velhas);
+  return velhas.length;
+}
+
 export async function limparMidias(agora = Date.now(), opcoes: { dry?: boolean } = {}): Promise<ResultadoLimpeza> {
   const e = await expirarMidias(agora, opcoes);
   const orfaos = await apagarOrfaos(opcoes).catch((x) => { console.error("chama-chat-orfaos", x instanceof Error ? x.message.slice(0, 200) : x); return 0; });
-  return { expiradas: e.expiradas, orfaos, lotes: e.lotes, dry: Boolean(opcoes.dry) };
+  const copiasDenuncia = await apagarCopiasDenuncia(agora, opcoes).catch((x) => { console.error("chama-chat-denuncias", x instanceof Error ? x.message.slice(0, 200) : x); return 0; });
+  return { expiradas: e.expiradas, orfaos, copiasDenuncia, lotes: e.lotes, dry: Boolean(opcoes.dry) };
 }

@@ -8,8 +8,8 @@ import {
   MENSAGEM_SEM_CHAT, MOTIVOS_DENUNCIA, REGRA_CHAT, checarLimiteEnvio, decidirPushChat, parOrdenado, podeConversar, podeEnviarPorPremium, podeIniciarConversa, previaTexto, situacaoLimite, textoPushChat, validarTexto,
   type MotivoDenuncia,
 } from "./chat-regra";
-import { MAX_BASE64, checarLimiteMidia, caminhoMidia, podeEnviarMidia, previaMidia, textoPushMidia, validarMidia, type TipoMidia } from "./chat-midia";
-import { apagarArquivos, assinar, enviarArquivo } from "./chat-storage";
+import { MAX_BASE64, checarLimiteMidia, caminhoMidia, podeEnviarMidia, previaMidia, textoPushMidia, caminhoDenuncia, validarMidia, type TipoMidia } from "./chat-midia";
+import { apagarArquivos, assinar, copiarArquivo, enviarArquivo } from "./chat-storage";
 import { inicioDiaSP } from "./chat-regra";
 import { contarNaoLidas, ordenarConversas, totalNaoLidas, type ConversaResumo, type ListaConversas, type MensagemChat, type PaginaMensagens, type PessoaChat } from "./chat";
 
@@ -193,15 +193,21 @@ export async function denunciar(eu: string, areaId: number, p: { codigo: string;
   const conv = await conversaDoPar(eu, alvo.user_id);
   if (!conv) throw new Error("Não encontramos essa conversa.");
   let mensagemId: string | null = null;
+  let midia: { path: string | null; mime: string | null } | null = null;
   if (p.mensagem) {
     if (!UUID.test(p.mensagem)) throw new Error("Mensagem não encontrada.");
-    const m = (await supabaseRest<{ id: string }[]>(`/chama_mensagens?id=eq.${p.mensagem}&conversa_id=eq.${conv.id}&select=id&limit=1`))[0];
+    const m = (await supabaseRest<{ id: string; midia_path: string | null; midia_mime: string | null }[]>(`/chama_mensagens?id=eq.${p.mensagem}&conversa_id=eq.${conv.id}&select=id,midia_path,midia_mime&limit=1`))[0];
     if (!m) throw new Error("Mensagem não encontrada.");
     mensagemId = m.id;
+    midia = { path: m.midia_path, mime: m.midia_mime };
   }
   const hoje = await supabaseRest<{ id: string }[]>(`/chama_denuncias?quem=eq.${eu}&criado=gte.${enc(new Date(Date.now() - 86400_000).toISOString())}&select=id&limit=30`);
   if (hoje.length >= 20) throw new Error("Você já enviou muitas denúncias hoje.");
-  await supabaseRest(`/chama_denuncias`, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ quem: eu, alvo_user: alvo.user_id, conversa_id: conv.id, mensagem_id: mensagemId, motivo }) });
+  const criada = await supabaseRest<{ id: string }[]>(`/chama_denuncias?select=id`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ quem: eu, alvo_user: alvo.user_id, conversa_id: conv.id, mensagem_id: mensagemId, motivo }) });
+  // Foto/áudio denunciado: copia o arquivo para denuncias/<id_denuncia>.<ext> (guardado 7 dias para o admin avaliar; a limpeza diária apaga).
+  // O caminho é sempre este (id da denúncia + tipo da mensagem): não precisa de coluna. Falhar a cópia nunca derruba a denúncia.
+  const destino = criada?.[0]?.id && midia?.path && midia.mime ? caminhoDenuncia(criada[0].id, midia.mime) : null;
+  if (destino && midia?.path) await copiarArquivo(midia.path, destino).catch((e) => console.error("chama-chat-denuncia-copia", e instanceof Error ? e.message.slice(0, 200) : e));
 }
 
 export async function apagarMinha(eu: string, mensagem: string) {

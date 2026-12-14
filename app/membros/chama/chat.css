@@ -5,7 +5,7 @@
 .ch-msg-btn .ch-selo-n { position: absolute; top: -6px; right: -4px; }
 .ch-selo-n { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ch-acento); color: var(--ch-btn-fg); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; display: inline-block; box-sizing: border-box; }
 .ch-nav button { position: relative; }
-.ch-nav .ch-selo-n { position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; font-size: 11px; box-shadow: 0 0 0 2px var(--ch-nav-bg); }
+.ch-nav .ch-selo-n { position: absolute; top: 2px; right: calc(50% - 22px); min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; font-size: 11px; box-shadow: 0 0 0 2px var(--ch-nav-bg); }
 
 .ch-chat-pag { display: grid; gap: 14px; padding-top: 8px; align-content: start; }
 .ch-chat-cab { display: flex; align-items: center; gap: 12px; }
@@ -101,3 +101,7 @@
 .ch-grav-tempo { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; font-size: calc(14px * var(--ch-k, 1)); }
 .ch-grav-onda { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 2px; overflow: hidden; }
 .ch-grav-onda i { flex: 1; min-width: 2px; max-width: 5px; border-radius: 2px; background: var(--ch-acento); }
+
+/* Aba Bate-papo: título e "+ Nova" na mesma linha. */
+.ch-chat-cab-aba { justify-content: space-between; }
+.ch-chat-cab-aba .ch-chat-nova { min-height: 44px; padding: 0 16px; width: auto; flex: none; }

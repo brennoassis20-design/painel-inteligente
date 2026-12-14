@@ -38,7 +38,7 @@ import { atualizarSelo, completouHoje } from "@/lib/chama-acesa/selo";
 import { tagLink } from "@/lib/membros-utm";
 import { iniciarMusica, lerSomLigado, pararMusica, prepararAudio, salvarSomLigado } from "@/lib/chama-acesa/musica-oracao";
 import { Biblia } from "./Biblia";
-import { IrmaosTela } from "./Irmaos";
+import { BatepapoTela, IrmaosTela } from "./Irmaos";
 import { Selo } from "./Chat";
 import { BauTela } from "./Bau";
 import { baus as lerBaus, contarBaus, textoBausParaAbrir } from "@/lib/chama-acesa/bau";
@@ -77,7 +77,7 @@ function Raiz({ tema, letra = "normal", className = "", children }: { tema: Tema
 
 const SEGUNDOS_ORACAO = 20;
 
-type Aba = "hoje" | "biblia" | "irmaos" | "liga";
+type Aba = "hoje" | "biblia" | "comunidade" | "batepapo" | "liga";
 type Vista =
   | { v: "abas" }
   | { v: "passo"; dia: number; passo: Check }
@@ -140,7 +140,7 @@ let indiceBiblia: { sigla: string; nome: string; capitulos: number }[] | undefin
 export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada, playBilling }: ChamaAppProps) {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" || cenaForcada?.tipo === "chat" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
+  const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "chat" ? "batepapo" : cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" ? "comunidade" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
   const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" || cenaForcada.tipo === "avisos" || cenaForcada.tipo === "nome" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
@@ -328,7 +328,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); };
   }, [chatArmazem, atualizarNaoLidas]);
   // Toque no aviso de mensagem (?chat=<código>): abre direto a conversa.
-  const [abrirChat, setAbrirChat] = useState<string | null>(null);
+  const [abrirChat, setAbrirChat] = useState<string | null>(() => (cenaForcada?.tipo === "chat" && cenaForcada.ver === "conversa" ? cenaForcada.codigo ?? "a1b2c3d4" : null));
+  const [abrirPerfilCom, setAbrirPerfilCom] = useState<string | null>(null);
+  const [abrirSegCom, setAbrirSegCom] = useState<"amigos" | null>(null);
   useEffect(() => {
     try {
       const u = new URL(window.location.href);
@@ -338,11 +340,17 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
         setIrNome(true);
       }
+      // Aviso de reação (?amigos=1): cai na Comunidade.
+      if (u.searchParams.get("amigos")) {
+        u.searchParams.delete("amigos");
+        window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+        setAba("comunidade");
+      }
       const c = u.searchParams.get("chat");
       if (!c) return;
       u.searchParams.delete("chat");
       window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
-      setAba("irmaos");
+      setAba("batepapo");
       setAbrirChat(c);
     } catch { /* sem URL */ }
   }, []);
@@ -509,6 +517,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     else if (destino === "metas") irPara({ v: "metas" });
     else if (destino === "perfil") irPara({ v: "perfil" });
     else if (destino === "jornada" || destino === "ouvir") irPara({ v: "jornada" });
+    else if (destino === "irmaos" || destino === "comunidade") irAba("comunidade");
+    else if (destino === "batepapo") irAba("batepapo");
     else irAba(destino);
   };
   const metaDe = (dia: number): Meta | null => metaDoDia(dia, painel.marcos ?? [], diasMetas);
@@ -986,7 +996,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const ABAS: { id: Aba; icone: IdAba; nome: string }[] = [
     { id: "hoje", icone: "hoje", nome: "Hoje" },
     { id: "biblia", icone: "biblia", nome: "Bíblia" },
-    { id: "irmaos", icone: "irmaos", nome: "Irmãos" },
+    { id: "comunidade", icone: "comunidade", nome: "Comunidade" },
+    { id: "batepapo", icone: "batepapo", nome: "Bate-papo" },
     { id: "liga", icone: "liga", nome: "Liga" },
   ];
   const topo = (
@@ -1068,11 +1079,19 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         </section>
       )}
 
-      {aba === "irmaos" && (
+      {aba === "comunidade" && (
         armazem.amigos ? (
-          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} naoLidas={chatNaoLidas} abrirChat={abrirChat} abrirInicial={cenaForcada?.tipo === "chat" ? (cenaForcada.ver === "conversa" ? { v: "conversa", codigo: cenaForcada.codigo ?? "a1b2c3d4" } : { v: "lista" }) : null} onNaoLidas={atualizarNaoLidas} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} onConversaAberta={() => pedirAvisos("primeiro-chat")} />
+          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} abrirPerfil={abrirPerfilCom} abrirSeg={abrirSegCom} onUsado={() => { setAbrirPerfilCom(null); setAbrirSegCom(null); }} onMensagem={(c) => { setAbrirChat(c); irAba("batepapo"); }} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} />
         ) : (
-          <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Irmãos</h1><p className="ch-suave">Os irmãos ainda não estão disponíveis neste teste.</p></section>
+          <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Comunidade</h1><p className="ch-suave">A comunidade ainda não está disponível neste teste.</p></section>
+        )
+      )}
+
+      {aba === "batepapo" && (
+        armazem.amigos && chatArmazem ? (
+          <BatepapoTela amigos={armazem.amigos} chat={chatArmazem} abrirChat={abrirChat} onUsado={() => setAbrirChat(null)} onNaoLidas={atualizarNaoLidas} onPremium={() => irPara({ v: "pagamento" })} onPerfil={(c) => { setAbrirPerfilCom(c); irAba("comunidade"); }} onVerAmigos={() => { setAbrirSegCom("amigos"); irAba("comunidade"); }} topo={topo} onMudou={carregar} onConversaAberta={() => pedirAvisos("primeiro-chat")} />
+        ) : (
+          <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Bate-papo</h1><p className="ch-suave">O bate-papo ainda não está disponível neste teste.</p></section>
         )
       )}
 
@@ -1140,7 +1159,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             <button key={t.id} type="button" className={aba === t.id ? "on" : ""} aria-current={aba === t.id ? "page" : undefined} aria-label={t.nome} onClick={() => irAba(t.id)}>
               <IconeAba id={t.icone} />
               <span>{t.nome}</span>
-              {t.id === "irmaos" && <Selo n={chatNaoLidas} />}
+              {t.id === "batepapo" && <Selo n={chatNaoLidas} />}
             </button>
           ))}
         </div>
@@ -1163,7 +1182,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           }}
         />
       )}
-      {mostrarTour && <Tour aba={aba} onAba={setAba} feitoHoje={feitoHoje} onFim={fimDoTour} visaoInstalar={visaoInstalar} />}
+      {mostrarTour && <Tour aba={aba === "comunidade" ? "irmaos" : aba === "batepapo" ? "irmaos" : aba} onAba={(a) => setAba(a === "irmaos" ? "comunidade" : a)} feitoHoje={feitoHoje} onFim={fimDoTour} visaoInstalar={visaoInstalar} />}
       {convidar && <ConviteSheet texto={textoConvite} link={linkConvite} onFechar={() => setConvidar(false)} chama={estado.chama} />}
       {popupAvisos && !convidar && (
         <PopupAvisos

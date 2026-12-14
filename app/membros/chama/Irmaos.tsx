@@ -5,28 +5,26 @@ import { useCallback, useEffect, useState } from "react";
 import { interpretarBusca, type ArmazemAmigos, type ListaAmigos, type PessoaAmigo } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
 import { AmigosLista, Feed, PerfilAmigoTela } from "./Amigos";
-import { IconeBalao, IconeBusca, IconeSeta } from "./Icones";
-import { ConversaTela, MensagensTela, Selo } from "./Chat";
+import { IconeBusca, IconeSeta } from "./Icones";
+import { ConversaTela, MensagensTela } from "./Chat";
 import type { ArmazemChat } from "@/lib/chama-acesa/chat";
 import "./amigos.css";
 import "./telas-b.css";
 
-type Segmento = "todos" | "amigos" | "pedidos";
+export type Segmento = "todos" | "amigos" | "pedidos";
 const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu certo. Tente de novo.");
 
 type VistaMsg = { v: "lista" } | { v: "conversa"; codigo: string };
 
-export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial, onNaoLidas, onPremium, topo, onConvidar, onMudou, onIrHoje, onConversaAberta }: { amigos: ArmazemAmigos; chat?: ArmazemChat; naoLidas?: number; abrirChat?: string | null; abrirInicial?: { v: "lista" } | { v: "conversa"; codigo: string } | null; onNaoLidas?: () => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void; onConversaAberta?: () => void }) {
-  const [msg, setMsg] = useState<VistaMsg | null>(abrirChat ? { v: "conversa", codigo: abrirChat } : abrirInicial ?? null);
-  // Toque no aviso (push) com o app já aberto: abre a conversa.
-  useEffect(() => { if (abrirChat) setMsg({ v: "conversa", codigo: abrirChat }); }, [abrirChat]);
-  // Abrir uma conversa: ChamaApp pode perguntar das notificações (uma vez, se ainda não ligou).
-  useEffect(() => { if (msg?.v === "conversa") onConversaAberta?.(); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [msg?.v === "conversa"]);
-  const [seg, setSeg] = useState<Segmento>("todos");
+/** Comunidade: feed (Todos), lista de amigos (Amigos) e Pedidos. As conversas ficam na aba Bate-papo. */
+export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMensagem, onPremium, topo, onConvidar, onMudou, onIrHoje }: { amigos: ArmazemAmigos; chat?: ArmazemChat; abrirPerfil?: string | null; abrirSeg?: Segmento | null; onUsado?: () => void; onMensagem?: (codigo: string) => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void }) {
+  const [seg, setSeg] = useState<Segmento>(abrirSeg ?? "todos");
   const [lista, setLista] = useState<ListaAmigos | null>(null);
   const [vez, setVez] = useState(0);
-  const [perfil, setPerfil] = useState<string | null>(null);
+  const [perfil, setPerfil] = useState<string | null>(abrirPerfil ?? null);
+  // Vindo de outra aba (perfil de quem está no Bate-papo; "ver meus amigos" do Bate-papo vazio).
+  useEffect(() => { if (abrirPerfil) setPerfil(abrirPerfil); if (abrirSeg) setSeg(abrirSeg); if (abrirPerfil || abrirSeg) onUsado?.(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirPerfil, abrirSeg]);
   const [campo, setCampo] = useState("");
   const [res, setRes] = useState<{ pessoa: PessoaAmigo | null } | null>(null);
   const [erro, setErro] = useState("");
@@ -46,7 +44,7 @@ export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial
     try {
       const l = await chat.conversas();
       if (!l.itens.some((c) => c.com.codigo === codigo) && !l.podeIniciar) return onPremium?.();
-      setMsg({ v: "conversa", codigo });
+      onMensagem?.(codigo);
     } catch (x) { setErro(erroTxt(x)); }
   };
 
@@ -78,20 +76,8 @@ export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial
   if (perfil) {
     return (
       <div className="ch-cheia ch-passo ch-amigos">
-        <PerfilAmigoTela amigos={amigos} codigo={perfil} onVoltar={() => setPerfil(null)} onMudou={mudou} onMensagem={chat ? (c) => { setPerfil(null); setMsg({ v: "conversa", codigo: c }); } : undefined} />
+        <PerfilAmigoTela amigos={amigos} codigo={perfil} onVoltar={() => setPerfil(null)} onMudou={mudou} onMensagem={chat ? (c) => { setPerfil(null); onMensagem?.(c); } : undefined} />
       </div>
-    );
-  }
-  if (chat && msg) {
-    const premiumIr = () => { setMsg(null); onPremium?.(); };
-    if (msg.v === "conversa") {
-      return <ConversaTela chat={chat} amigos={amigos} codigo={msg.codigo} onVoltar={() => { setMsg({ v: "lista" }); onNaoLidas?.(); }} onPerfil={(c) => setPerfil(c)} onPremium={premiumIr} onMudou={() => { onNaoLidas?.(); mudou(); }} />;
-    }
-    return (
-      <section className="ch-tela ch-irmaos">
-        {topo}
-        <MensagensTela chat={chat} amigos={amigos} onVoltar={() => { setMsg(null); onNaoLidas?.(); }} onAbrir={(c) => setMsg({ v: "conversa", codigo: c })} onPremium={premiumIr} onMudou={() => onNaoLidas?.()} />
-      </section>
     );
   }
   const p = res?.pessoa;
@@ -99,8 +85,7 @@ export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial
     <section className="ch-tela ch-irmaos">
       {topo}
       <div className="ch-irm-cab">
-        <h1 className="ch-tit-aba">Irmãos</h1>
-        {chat && <button type="button" className="ch-msg-btn" onClick={() => setMsg({ v: "lista" })} aria-label={naoLidas > 0 ? `Mensagens, ${naoLidas} não lidas` : "Mensagens"}><IconeBalao tam={20} /> Mensagens<Selo n={naoLidas} /></button>}
+        <h1 className="ch-tit-aba">Comunidade</h1>
       </div>
       <div className="ch-segm cheio" role="radiogroup" aria-label="Quem mostrar">
         <button type="button" role="radio" aria-checked={seg === "todos"} onClick={() => setSeg("todos")}>Todos</button>
@@ -148,6 +133,27 @@ export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+
+/** Bate-papo: abre direto a lista de conversas; a conversa aberta ocupa a tela. */
+export function BatepapoTela({ amigos, chat, abrirChat, onUsado, onNaoLidas, onPremium, onPerfil, onVerAmigos, topo, onMudou, onConversaAberta }: { amigos: ArmazemAmigos; chat: ArmazemChat; abrirChat?: string | null; onUsado?: () => void; onNaoLidas?: () => void; onPremium?: () => void; onPerfil: (codigo: string) => void; onVerAmigos: () => void; topo: React.ReactNode; onMudou?: () => void; onConversaAberta?: () => void }) {
+  const [codigo, setCodigo] = useState<string | null>(abrirChat ?? null);
+  // Toque no aviso (?chat=) ou "Mensagem" na Comunidade com o app já aberto: abre a conversa.
+  useEffect(() => { if (abrirChat) { setCodigo(abrirChat); onUsado?.(); } // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirChat]);
+  // Abrir uma conversa: o app pode perguntar das notificações (uma vez, se ainda não ligou).
+  useEffect(() => { if (codigo) onConversaAberta?.(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codigo !== null]);
+  if (codigo) {
+    return <ConversaTela chat={chat} amigos={amigos} codigo={codigo} onVoltar={() => { setCodigo(null); onNaoLidas?.(); }} onPerfil={onPerfil} onPremium={() => { setCodigo(null); onPremium?.(); }} onMudou={() => { onNaoLidas?.(); onMudou?.(); }} />;
+  }
+  return (
+    <section className="ch-tela ch-irmaos">
+      {topo}
+      <MensagensTela chat={chat} amigos={amigos} onAbrir={setCodigo} onPremium={() => onPremium?.()} onMudou={() => onNaoLidas?.()} onVerAmigos={onVerAmigos} />
     </section>
   );
 }

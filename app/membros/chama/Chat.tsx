@@ -23,7 +23,7 @@ export function Selo({ n }: { n: number }) {
 
 // ---------------------------------------------------------------- lista de conversas + nova conversa
 
-export function MensagensTela({ chat, amigos, onVoltar, onAbrir, onPremium, onMudou }: { chat: ArmazemChat; amigos: ArmazemAmigos; onVoltar: () => void; onAbrir: (codigo: string) => void; onPremium: () => void; onMudou: () => void }) {
+export function MensagensTela({ chat, amigos, onAbrir, onPremium, onMudou, onVerAmigos }: { chat: ArmazemChat; amigos: ArmazemAmigos; onAbrir: (codigo: string) => void; onPremium: () => void; onMudou: () => void; onVerAmigos?: () => void }) {
   const [lista, setLista] = useState<ListaConversas | null>(null);
   const [erro, setErro] = useState("");
   const [nova, setNova] = useState(false);
@@ -37,17 +37,17 @@ export function MensagensTela({ chat, amigos, onVoltar, onAbrir, onPremium, onMu
   if (nova) return <NovaConversa amigos={amigos} existentes={lista?.itens ?? []} onVoltar={() => setNova(false)} onAbrir={onAbrir} />;
   return (
     <div className="ch-chat-pag">
-      <header className="ch-chat-cab">
-        <button type="button" className="ch-voltar" aria-label="Voltar" onClick={onVoltar}><IconeVoltar /></button>
-        <h1>Mensagens</h1>
+      <header className="ch-chat-cab ch-chat-cab-aba">
+        <h1>Bate-papo</h1>
+        <button type="button" className="ch-btn ch-chat-nova" onClick={() => (lista && !lista.podeIniciar ? onPremium() : setNova(true))}><IconeMais tam={18} /> Nova</button>
       </header>
-      <button type="button" className="ch-btn ch-chat-nova" onClick={() => (lista && !lista.podeIniciar ? onPremium() : setNova(true))}><IconeMais tam={20} /> Nova conversa</button>
       {erro && <p role="alert" className="ch-nota">{erro}</p>}
       {!lista && !erro && <p className="ch-suave">Abrindo as mensagens…</p>}
       {lista && lista.itens.length === 0 && (
         <div className="ch-cartao ch-chat-vazio">
-          <b>Nenhuma conversa ainda</b>
-          <p className="ch-suave">Você pode conversar com os irmãos que são seus amigos (vocês dois se seguem). Toque em “Nova conversa”.</p>
+          <b>Comece uma conversa com um amigo</b>
+          <p className="ch-suave">Você pode conversar com os irmãos que são seus amigos (vocês dois se seguem).</p>
+          {onVerAmigos && <button type="button" className="ch-btn ch-btn-claro" onClick={onVerAmigos}>Ver meus amigos</button>}
         </div>
       )}
       {lista && lista.itens.length > 0 && (

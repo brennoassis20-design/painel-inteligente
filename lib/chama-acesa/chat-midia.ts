@@ -220,6 +220,15 @@ export interface MidiaChat {
   altura?: number | null;
 }
 
+/** Cópia de mídia denunciada: guardada 7 dias para o Brenno avaliar (não segue os 15 dias nem o "apagar mensagem"). */
+export const DENUNCIA_DIAS = 7;
+/** denuncias/<id_denuncia>.<ext> no mesmo bucket. O id da denúncia + o tipo da mensagem bastam para achar a cópia (não há coluna nova). */
+export function caminhoDenuncia(denunciaId: string, mime: string): string | null {
+  const ext = extensaoDe(mimeBase(mime));
+  return UUID.test(denunciaId) && ext !== "bin" ? `denuncias/${denunciaId.toLowerCase()}.${ext}` : null;
+}
+export const copiaDenunciaVencida = (criadoMs: number, agoraMs: number): boolean => agoraMs - criadoMs >= DENUNCIA_DIAS * 86_400_000;
+
 /** Ainda dentro do prazo de guarda? (a limpeza apaga o arquivo depois de MIDIA_DIAS). */
 export const midiaVencida = (criadoMs: number, agoraMs: number): boolean => agoraMs - criadoMs >= MIDIA_DIAS * 86_400_000;
 /** Instante (ISO) antes do qual as mídias já venceram. */

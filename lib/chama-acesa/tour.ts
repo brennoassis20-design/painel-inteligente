@@ -39,7 +39,7 @@ export interface PassoTour {
   instalar?: boolean;
 }
 
-// Menu de baixo: 1 Hoje · 2 Bíblia · 3 Irmãos · 4 Liga.
+// Menu de baixo: 1 Hoje · 2 Bíblia · 3 Comunidade · 4 Bate-papo · 5 Liga.
 const navAba = (n: number) => `.ch-nav-barra button:nth-child(${n})`;
 
 export const PASSOS_TOUR: readonly PassoTour[] = [
@@ -49,8 +49,8 @@ export const PASSOS_TOUR: readonly PassoTour[] = [
   { id: "brasas", aba: "hoje", alvo: [".ch-tesouro-barra"], titulo: "Brasas e talentos", texto: "A brasa guarda a chama se você esquecer um dia (você ganha 1 a cada 7 dias). Os talentos compram brasas e salvam a chama no Tesouro." },
   { id: "metas", aba: "hoje", alvo: [".ch-meta-semana"], titulo: "Metas automáticas", texto: "As metas contam sozinhas: é só cumprir o dia. Ao chegar em 3, 7, 21, 30… dias, a meta acende e abre um estudo bíblico daquele número." },
   { id: "biblia", aba: "biblia", alvo: [navAba(2)], titulo: "Bíblia", texto: "Planos de leitura e a explicação dos versículos, tudo dentro do app." },
-  { id: "irmaos", aba: "irmaos", alvo: [navAba(3)], titulo: "Irmãos", texto: "Veja as conquistas de todos, reaja com Aquecer e Amém e adicione irmãos. Quem entra pelo seu convite vira seu amigo na hora e você ganha uma brasa." },
-  { id: "liga", aba: "liga", alvo: [navAba(4)], titulo: "Liga", texto: "Cada dia com Deus rende XP. Some XP na semana e suba de liga." },
+  { id: "irmaos", aba: "irmaos", alvo: [navAba(3)], titulo: "Comunidade", texto: "Veja as conquistas de todos, reaja com Aquecer e Amém e adicione irmãos. As conversas ficam em Bate-papo. Quem entra pelo seu convite vira seu amigo na hora e você ganha uma brasa." },
+  { id: "liga", aba: "liga", alvo: [navAba(5)], titulo: "Liga", texto: "Cada dia com Deus rende XP. Some XP na semana e suba de liga." },
   { id: "perfil", aba: "hoje", alvo: [".ch-topo-avatar"], titulo: "Seu perfil", texto: "Toque no seu avatar lá em cima para pôr nome e foto. É assim que os irmãos te encontram. Ali também ficam amigos, versículos guardados, tesouro, metas, o código de convite e a conta." },
   { id: "sino", aba: "hoje", alvo: [".ch-sino"], titulo: "Sininho", texto: "Ative os avisos para receber o lembrete diário e o aviso de meta chegando. As novidades do app também aparecem aqui. Pronto! Agora é só acender a chama de hoje." },
 ];

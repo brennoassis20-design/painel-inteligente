@@ -153,3 +153,16 @@ test("armazém local: grátis não envia mídia, Premium envia e a lista mostra 
   assert.equal(depois.midia, undefined);
   assert.ok(audioExemplo(2).startsWith("data:audio/wav;base64,"));
 });
+
+import { DENUNCIA_DIAS, caminhoDenuncia, copiaDenunciaVencida } from "../lib/chama-acesa/chat-midia.ts";
+test("denúncia: cópia em denuncias/<id>.<ext>, guardada 7 dias (independe dos 15 da mensagem)", () => {
+  const id = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+  assert.equal(caminhoDenuncia(id, "image/webp"), `denuncias/${id}.webp`);
+  assert.equal(caminhoDenuncia(id, "audio/mp4"), `denuncias/${id}.m4a`);
+  assert.equal(caminhoDenuncia("../x", "image/webp"), null);
+  assert.equal(caminhoDenuncia(id, "text/html"), null);
+  assert.equal(DENUNCIA_DIAS, 7);
+  const agora = Date.parse("2026-12-14T12:00:00Z");
+  assert.equal(copiaDenunciaVencida(agora - 6 * 86400_000, agora), false);
+  assert.equal(copiaDenunciaVencida(agora - 7 * 86400_000, agora), true);
+});

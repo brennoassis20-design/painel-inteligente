@@ -36,10 +36,17 @@ export async function assinar(paths: string[]): Promise<Map<string, string>> {
   return mapa;
 }
 
+/** Copia um arquivo dentro do bucket (a cópia de uma mídia denunciada). */
+export async function copiarArquivo(de: string, para: string): Promise<void> {
+  const c = getSupabaseConfig();
+  const r = await fetch(`${c.url}/storage/v1/object/copy`, { method: "POST", headers: { ...cab(c), "Content-Type": "application/json" }, body: JSON.stringify({ bucketId: BUCKET_CHAT, sourceKey: de, destinationKey: para }) });
+  if (!r.ok) throw new Error(`Falha ao copiar o arquivo (${r.status}).`);
+}
+
 /** Lista nomes dentro de uma pasta do bucket ("" = raiz: as pastas são os ids das conversas). */
-export async function listar(prefixo: string, limite = 200, deslocamento = 0): Promise<{ name: string; id: string | null }[]> {
+export async function listar(prefixo: string, limite = 200, deslocamento = 0): Promise<{ name: string; id: string | null; created_at?: string | null }[]> {
   const c = getSupabaseConfig();
   const r = await fetch(`${c.url}/storage/v1/object/list/${BUCKET_CHAT}`, { method: "POST", headers: { ...cab(c), "Content-Type": "application/json" }, body: JSON.stringify({ prefix: prefixo, limit: limite, offset: deslocamento }) });
   if (!r.ok) throw new Error(`Falha ao listar arquivos (${r.status}).`);
-  return (await r.json()) as { name: string; id: string | null }[];
+  return (await r.json()) as { name: string; id: string | null; created_at?: string | null }[];
 }
