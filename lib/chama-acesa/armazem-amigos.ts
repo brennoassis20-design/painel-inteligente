@@ -53,6 +53,9 @@ export function inicialAmigos(agora = Date.now()): Guardado {
       { id: "e6", autor: "bruno", tipo: "liga", dados: { liga: "Prata" }, criado: h(50) },
       { id: "e7", autor: "ana", tipo: "versos", dados: { n: 500 }, criado: h(70) },
       { id: "e8", autor: "elisa", tipo: "meta", dados: { dia: 7 }, criado: h(3) },
+      { id: "e10", autor: "bruno", tipo: "dia", dados: { chama: 12 }, criado: h(0.5) },
+      { id: "e11", autor: "ana", tipo: "dia", dados: { chama: 31 }, criado: h(2) },
+      { id: "e12", autor: EU, tipo: "dia", dados: { chama: 1 }, criado: h(4) },
       { id: "e9", autor: "davi", tipo: "plano", dados: { nome: "Salmos em 30 dias" }, criado: h(12) },
     ],
     reacoes: [
