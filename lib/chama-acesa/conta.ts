@@ -13,6 +13,9 @@ export function primeiroNome(nome: unknown): string {
   return t.slice(0, 20);
 }
 
+/** Tem algum nome que dê para mostrar (a mesma regra que hoje devolve "Membro" quando não há)? */
+export const temNomeUtil = (...nomes: unknown[]): boolean => nomes.some((n) => String(n ?? "").trim() !== "" && primeiroNome(n) !== "Membro");
+
 /** Valida o nome de exibição digitado. Devolve o nome limpo ou o motivo da recusa (em português, para a tela). */
 export function validarNome(cru: unknown): { ok: true; nome: string } | { ok: false; erro: string } {
   const nome = String(cru ?? "").replace(/\s+/g, " ").trim();

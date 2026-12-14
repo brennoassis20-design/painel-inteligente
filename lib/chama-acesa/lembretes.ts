@@ -1,5 +1,6 @@
 // Lembretes diários estilo Duolingo: quem recebe, qual categoria e qual texto. Lógica pura (testável);
 // a rota /api/membros/chama-lembrete só executa o que sai daqui.
+import { temNomeUtil } from "./conta.ts";
 import { aleatorio, situacaoNaLiga, type ConfigLigas } from "./ligas.ts";
 import { DIAS_METAS_PADRAO, ehMeta, proximaMeta } from "./marcos.ts";
 import { diffDias, estadoVazio, inicioSemana, type Estado, type LigaEstado } from "./regras.ts";
@@ -298,4 +299,36 @@ export function nomeCurto(nome: string): string {
   const p = nome.trim().split(/\s+/).filter(Boolean);
   if (!p.length) return "Alguém";
   return p.length > 1 && TITULOS.test(p[0]) ? `${p[0]} ${p[1]}` : p[0];
+}
+
+// ------------------------------------------------------------------ lembrete "ponha seu nome" (quem aparece como "Membro")
+
+export const HORA_AVISO_NOME = "11";
+export const MAX_AVISOS_NOME = 3;
+export const INTERVALO_AVISO_NOME_DIAS = 3;
+export const TEXTO_AVISO_NOME = { titulo: "Os irmãos ainda não sabem quem você é 🙏", corpo: "Coloque seu nome no Chama Acesa." } as const;
+
+export interface PerfilNome { user_id: string; nome?: string | null; nome_exibicao?: string | null; extras?: { avisoNome?: { ultimo?: string; n?: number } } | null }
+
+const diasEntre = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
+
+/**
+ * Quem recebe o aviso do nome nesta hora: sem nome útil, com aparelho inscrito, no máximo 1 a cada 3 dias e 3 vezes no total.
+ * `jaAvisados` = quem já recebeu outro aviso nesta hora (1 aviso por hora). Só envia na hora HORA_AVISO_NOME.
+ */
+export function quemRecebeAvisoNome(perfis: readonly PerfilNome[], hora: string, hoje: string, comAparelho: ReadonlySet<string>, jaAvisados: ReadonlySet<string>): PerfilNome[] {
+  if (hora !== HORA_AVISO_NOME) return [];
+  return perfis.filter((p) => {
+    if (!comAparelho.has(p.user_id) || jaAvisados.has(p.user_id)) return false;
+    if (temNomeUtil(p.nome_exibicao, p.nome)) return false;
+    const a = p.extras?.avisoNome;
+    const n = Math.max(0, Math.floor(Number(a?.n)) || 0);
+    if (n >= MAX_AVISOS_NOME) return false;
+    return !a?.ultimo || diasEntre(a.ultimo, hoje) >= INTERVALO_AVISO_NOME_DIAS;
+  });
+}
+
+/** Extras novos depois de enviar (guarda quando e quantas vezes; o resto do jsonb fica igual). */
+export function extrasComAvisoNome<T extends { avisoNome?: { ultimo?: string; n?: number } }>(extras: T | null | undefined, hoje: string): T & { avisoNome: { ultimo: string; n: number } } {
+  return { ...(extras ?? ({} as T)), avisoNome: { ultimo: hoje, n: Math.min(MAX_AVISOS_NOME, (Number(extras?.avisoNome?.n) || 0) + 1) } };
 }

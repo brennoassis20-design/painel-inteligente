@@ -190,7 +190,7 @@ export function criarArmazemLocal(
   };
   const painel = (g: Guardado, c: Conteudo): Painel => ({
     estado: g.estado, hoje: hojeDe(g), hora: horaSP(), pago: g.pago, dias: diasLiberados(c.dias, g.pago, opcoes.plataforma ?? "web"), versiculos: c.versiculos, ligas: c.ligas,
-    semente: SEMENTE_LOCAL, nome: g.conta?.nome ? primeiroNome(g.conta.nome) : "Você", perfil: { foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: contaDe(g).plano }, ranking: rankingLocal(g, c, hojeDe(g)), codigo: "dev12345", conviteBase: opcoes.conviteBase ?? "http://localhost:3000/membros/chama-dev",
+    semNome: Boolean(g.conta) && !g.conta?.nome?.trim(), semente: SEMENTE_LOCAL, nome: g.conta?.nome ? primeiroNome(g.conta.nome) : "Você", perfil: { foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: contaDe(g).plano }, ranking: rankingLocal(g, c, hojeDe(g)), codigo: "dev12345", conviteBase: opcoes.conviteBase ?? "http://localhost:3000/membros/chama-dev",
     checkoutUrl: opcoes.checkoutUrl ?? null, ofertas: opcoes.ofertas ?? { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null },
     marcos: marcosLiberados(c.marcos ?? [], g.estado.maior), missoes: c.missoes ?? [], oferta365Url: opcoes.oferta365Url ?? null, gratidao: opcoes.gratidao, plataforma: opcoes.plataforma ?? "web", exemplo: false,
   });
@@ -297,6 +297,7 @@ export function criarArmazemLocal(
         if (nome !== "tour") { try { window.localStorage.setItem("chama-tour-versao", "1"); } catch { /* segue */ } }
         amigos.dev.zerar();
         chat.dev.zerar();
+        if (nome === "nome") { this.simularHistorico(3); const gn = ler(); gn.conta = { nome: "", foto: null, mostrar: true }; gravar(gn); return; }
         if (nome === "audio") return;
         if (nome === "gratis-dia5" || nome === "web-dia5" || nome === "android-premium" || nome === "android-em-breve") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.

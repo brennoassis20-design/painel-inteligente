@@ -23,6 +23,8 @@ export interface Painel {
   semente: string;
   nome: string;
   /** Foto, preferência do ranking e plano da própria pessoa (e-mail e dados de conta ficam em /api/membros/chama-conta). */
+  /** Ninguém sabe o nome desta pessoa (cai em "Membro" no feed e no chat): a tela pede o nome. */
+  semNome?: boolean;
   perfil: { foto: string | null; mostrarNoRanking: boolean; plano: PlanoChama };
   /** Ranking real da semana (só primeiro nome, foto e XP) quando há membros suficientes na liga; null = ranking fictício. */
   ranking: Linha[] | null;

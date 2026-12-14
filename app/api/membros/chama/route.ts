@@ -7,7 +7,7 @@ import { diasLiberados, type Painel } from "@/lib/chama-acesa/painel";
 import { atualizarLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { carregarConta, membrosAtivos, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
 import { ligaRealMinimo, outrosReais, rankingReal, type MembroRanking } from "@/lib/chama-acesa/ranking";
-import { primeiroNome } from "@/lib/chama-acesa/conta";
+import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { plataformaDoRequest, type Plataforma } from "@/lib/chama-acesa/plataforma";
@@ -59,6 +59,7 @@ function painel(estado: Estado, hoje: string, user: User, area: Area, acesso: Aw
   return {
     estado, hoje, hora: horaSP(), pago: acesso.pago, dias: diasLiberados(dias, acesso.pago, plataforma), versiculos: carregarVersiculos(), ligas: carregarLigas(),
     semente: user.id, nome: primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name) === "Membro" ? "Você" : primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name),
+    semNome: !temNomeUtil(conta.nomeExibicao, conta.nomeAuth, user.name),
     perfil: { foto: conta.foto, mostrarNoRanking: conta.mostrarNoRanking, plano: acesso.plano }, ranking: ranking.real, outrosReais: ranking.outros, codigo: codigoDe(user.id), conviteBase: `${areaUrl(area)}/gratis`,
     checkoutUrl: acesso.checkoutUrl, ofertas: acesso.ofertas, marcos: marcosLiberados(carregarMarcos(), estado.maior), missoes: carregarMissoes(), oferta365Url: acesso.oferta365Url, gratidao: acesso.gratidao, plataforma, exemplo,
   };

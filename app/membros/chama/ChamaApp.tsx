@@ -32,6 +32,7 @@ import { InstalarApp, useVisaoInstalar, type ForcarInstalacao } from "./Instalar
 import { platform as sistemaDoAparelho, pushPermission } from "../app";
 import { CHAVE_AVISOS, decidirCartaoAvisos, dicaPermissaoNegada, lerEstado, numeroDoBadge, registrarAbertura, registrarPedido, type Momento, type VarianteAvisos } from "@/lib/chama-acesa/avisos-regra";
 import { CartaoAvisos } from "./CartaoAvisos";
+import { PassoNome } from "./PassoNome";
 import { compartilharCartao, gerarCartao, gerarPapelDeParede } from "@/lib/chama-acesa/cartao";
 import { atualizarSelo, completouHoje } from "@/lib/chama-acesa/selo";
 import { tagLink } from "@/lib/membros-utm";
@@ -114,7 +115,7 @@ const gravarLocal = (chave: string, valor: string) => {
 export interface ChamaAppProps {
   armazem: Armazem;
   /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
-  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "chat"; ver: "lista" | "conversa"; codigo?: string } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "avisos"; variante: "ios" | "ios-instalado" | "android" } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
+  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "chat"; ver: "lista" | "conversa"; codigo?: string } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "avisos"; variante: "ios" | "ios-instalado" | "android" } | { tipo: "nome" } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
   marca?: string;
   /** Android: força a cobrança do Google ligada/desligada (bancada). Padrão: NEXT_PUBLIC_CHAMA_PLAY_BILLING=on. */
   playBilling?: boolean;
@@ -141,7 +142,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" || cenaForcada?.tipo === "chat" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" || cenaForcada.tipo === "avisos" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" || cenaForcada.tipo === "avisos" || cenaForcada.tipo === "nome" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
@@ -228,8 +229,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   // Pedir as notificações nos momentos certos (regra: avisos-regra.ts): depois do tour, 2ª abertura em outro dia, ao completar o dia e no 1º chat.
   // No máximo 1 vez por dia e poucas vezes no total (guardado no aparelho); permissão negada nunca pergunta de novo (só a dica em Conta).
   const [cartaoAvisos, setCartaoAvisos] = useState<{ momento: Momento; variante: VarianteAvisos; visao?: "ios" } | null>(() => (cenaForcada?.tipo === "avisos" ? { momento: "pos-tour", variante: cenaForcada.variante === "ios" ? "instalar-primeiro" : "ativar", visao: "ios" } : null));
-  const pedirAvisos = (momento: Momento) => {
+  // Quem ainda não tem nome preenche o passo do nome ANTES de qualquer pedido de notificação.
+  const [irNome, setIrNome] = useState(false);
+  const pedirAvisos = (momento: Momento, depoisDoNome = false) => {
     if (!painel || !onAtivarPush || cenaForcada) return;
+    if (painel.semNome && !depoisDoNome) return;
     const estadoAv = lerEstado(lerLocal(CHAVE_AVISOS));
     const d = decidirCartaoAvisos({ momento, permissao: pushPermission(), hoje: painel.hoje, estado: estadoAv, visaoInstalar, sistema: sistemaDoAparelho() });
     if (!d.mostrar) return;
@@ -328,6 +332,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   useEffect(() => {
     try {
       const u = new URL(window.location.href);
+      // Toque no aviso "ponha seu nome" (?nome=1): abre direto o passo do nome (só aparece se a pessoa ainda não tem nome).
+      if (u.searchParams.get("nome")) {
+        u.searchParams.delete("nome");
+        window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+        setIrNome(true);
+      }
       const c = u.searchParams.get("chat");
       if (!c) return;
       u.searchParams.delete("chat");
@@ -1045,6 +1055,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           <FaixaVigilia estado={estado} />
 
           {visaoInstalar !== "nada" && !cartaoInstalarFechado && !mostrarTour && <InstalarApp forcar={instalarForcar} onFechar={() => { setCartaoInstalarFechado(true); gravarLocal("chama-cartao-instalar", "fechado"); }} />}
+          {!painel.perfil.foto && !painel.semNome && !mostrarTour && (
+            <button type="button" className="ch-cartao-perfil" onClick={() => irPara({ v: "perfil" })}>
+              <Avatar nome={painel.nome} foto={null} tamanho={40} />
+              <span><b>Complete seu perfil</b><small>Ponha uma foto: é assim que os irmãos te encontram.</small></span>
+            </button>
+          )}
           <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => setVista({ v: "pratica" })}>
             <span>Desafio da Palavra</span>
             <small>5 perguntas para ganhar XP e talentos</small>
@@ -1129,6 +1145,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           ))}
         </div>
       </nav>
+      {painel?.semNome && armazem.conta && (!mostrarTour || irNome) && !cartaoAvisos && (
+        <PassoNome conta={armazem.conta} onSalvo={() => { setIrNome(false); void carregar(); pedirAvisos("pos-tour", true); }} />
+      )}
       {cartaoAvisos && (
         <CartaoAvisos
           momento={cartaoAvisos.momento}
@@ -1153,7 +1172,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           horario={estado.lembrete}
           instalarForcar={instalarForcar}
           onFechar={() => { setPopupAvisos(false); setDestacadas([]); }}
-          novidades={<ListaNovidades itens={NOVIDADES_DA_PLATAFORMA} novas={destacadas} onAcao={irNovidade} />}
+          novidades={<>{painel?.semNome && <p className="ch-nota">Os irmãos ainda não sabem quem você é 🙏 <button type="button" className="ch-link" onClick={() => { setPopupAvisos(false); setIrNome(true); }}>Colocar meu nome</button></p>}<ListaNovidades itens={NOVIDADES_DA_PLATAFORMA} novas={destacadas} onAcao={irNovidade} /></>}
           onAtivar={async (horario) => {
             if (avisosAtivos) {
               if (horario !== estado.lembrete) await agir({ tipo: "lembrete", horario });

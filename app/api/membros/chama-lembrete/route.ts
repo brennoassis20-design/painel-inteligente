@@ -5,7 +5,7 @@ import { areaDoChama } from "@/lib/chama-acesa/acesso-regra";
 import { rodarCobranca } from "@/lib/chama-acesa/cobranca";
 import { carregarDias, carregarLigas, carregarMarcos, carregarTextos, carregarVersiculos } from "@/lib/chama-acesa/conteudo-servidor";
 import { diasDasMetas } from "@/lib/chama-acesa/marcos";
-import { HORA_VERSICULO, mensagemVersiculo, quemRecebe, quemRecebeExtras, quemRecebeVersiculo, registrarEnvio, versiculoDoDia, type PerfilLembrete } from "@/lib/chama-acesa/lembretes";
+import { HORA_VERSICULO, mensagemVersiculo, quemRecebe, extrasComAvisoNome, quemRecebeAvisoNome, quemRecebeExtras, TEXTO_AVISO_NOME, quemRecebeVersiculo, registrarEnvio, versiculoDoDia, type PerfilLembrete, type PerfilNome } from "@/lib/chama-acesa/lembretes";
 import { ligaRealMinimo, type PerfilRanking } from "@/lib/chama-acesa/ranking";
 import { dataSP, inicioSemana } from "@/lib/chama-acesa/regras";
 import { ehDomingo, fontesDoPerfil, podeReceberVersos, quemRecebeVersosSemana, totalDoPerfil, type CandidatoVersos } from "@/lib/chama-acesa/versos-domingo";
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     const area = await getArea(areaDoChama());
     const textos = carregarTextos();
     const perfis = await supabaseRest<(PerfilLembrete & { inicio?: string | null; praticas?: Record<string, number> | null; extras?: CandidatoVersos["extras"] })[]>(
-      `/chama_perfil?area_id=eq.${area.id}&select=user_id,nome,chama_atual,maior_chama,ultima_data,ultimo_acesso,horario_lembrete,dias_feitos,xp_semana,liga,lembretes_hist,inicio,praticas,extras`,
+      `/chama_perfil?area_id=eq.${area.id}&select=user_id,nome,nome_exibicao,chama_atual,maior_chama,ultima_data,ultimo_acesso,horario_lembrete,dias_feitos,xp_semana,liga,lembretes_hist,inicio,praticas,extras`,
     );
     // Liga igual à do app (real ou mista). Se a leitura falhar, o lembrete segue com a liga fictícia.
     const liga = await supabaseRest<PerfilRanking[]>(
@@ -96,6 +96,25 @@ export async function GET(request: Request) {
     } catch (e) {
       console.error("chama-lembrete-extras", e);
       extras = { alvos: 0, enviados: 0, erro: e instanceof Error ? e.message.slice(0, 200) : "erro" };
+    }
+    // Aviso do nome: quem aparece como "Membro" (sem nome nem foto de identificação). Máx. 1 a cada 3 dias e 3 no total (contagem em chama_perfil.extras.avisoNome);
+    // 1 aviso por hora (quem já recebeu outro aqui fica de fora). Toque no aviso abre direto o passo do nome (?nome=1). Bloco isolado.
+    let avisoNome: { alvos: number; enviados: number; erro?: string } = { alvos: 0, enviados: 0 };
+    try {
+      const subs = await supabaseRest<{ user_id: string }[]>(`/mp_push_subs?area_id=eq.${area.id}&select=user_id`);
+      const jaAvisados = new Set([...entregas.map((x) => x.perfil.user_id), ...extrasIds]);
+      const lista = quemRecebeAvisoNome(perfis as unknown as PerfilNome[], hora, hoje, new Set(subs.map((s) => s.user_id)), jaAvisados);
+      avisoNome = { alvos: lista.length, enviados: 0 };
+      lista.forEach((x) => extrasIds.push(x.user_id)); // os avisos seguintes (versos, Bíblia) também respeitam 1 por hora
+      if (!dry) {
+        for (const p of lista) {
+          avisoNome.enviados += await pushParaUsuarios(area.id, [p.user_id], { title: TEXTO_AVISO_NOME.titulo, body: TEXTO_AVISO_NOME.corpo, url: `${areaUrl(area)}/?app=1&nome=1`, tag: "chama-nome" });
+          await supabaseRest(`/chama_perfil?user_id=eq.${p.user_id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ extras: extrasComAvisoNome(p.extras as never, hoje) }) });
+        }
+      }
+    } catch (e) {
+      console.error("chama-lembrete-nome", e);
+      avisoNome = { alvos: 0, enviados: 0, erro: e instanceof Error ? e.message.slice(0, 200) : "erro" };
     }
     // Lembrete da leitura bíblica: bloco isolado (antes da migration banco-biblia-estudo.sql a tabela não existe; segue tudo normal).
     let biblia: { alvos: number; enviados: number; erro?: string; previa?: { titulo: string; corpo: string }[]; ids: string[] } = { alvos: 0, enviados: 0, ids: [] };
@@ -159,7 +178,7 @@ export async function GET(request: Request) {
     const horaCobranca = String(process.env.CHAMA_COBRANCA_HORA || "10").padStart(2, "0");
     // Web/iPhone: cobrança do dia 4 como sempre. Quem abriu o app Android (extras.plataforma = "android") tem o núcleo grátis e é pulado dentro de rodarCobranca.
     const cobranca = hora === horaCobranca || params.get("cobranca") === "1" ? await rodarCobranca(area, hoje, textos, dry) : null;
-    return Response.json({ dry, hora, alvos: entregas.length, enviados, extras, versos, versiculo, biblia: { ...biblia, ids: undefined }, cobranca, ...(dry ? { previa: entregas.slice(0, 20).map((e) => ({ categoria: e.mensagem.categoria, titulo: e.mensagem.titulo, corpo: e.mensagem.corpo })) } : {}) });
+    return Response.json({ dry, hora, alvos: entregas.length, enviados, extras, avisoNome, versos, versiculo, biblia: { ...biblia, ids: undefined }, cobranca, ...(dry ? { previa: entregas.slice(0, 20).map((e) => ({ categoria: e.mensagem.categoria, titulo: e.mensagem.titulo, corpo: e.mensagem.corpo })) } : {}) });
   } catch (error) {
     console.error("chama-lembrete", error);
     return jsonError(error instanceof Error ? error.message : "Erro no lembrete.", 500);
