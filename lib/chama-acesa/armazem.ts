@@ -287,7 +287,7 @@ export function criarArmazemLocal(
         if (nome === "audio") return;
         if (nome === "gratis-dia5" || nome === "web-dia5" || nome === "android-premium" || nome === "android-em-breve") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
-        if (nome === "amigos" || nome === "adicionar") {
+        if (nome === "amigos" || nome === "adicionar" || nome === "irmaos") {
           this.simularHistorico(7);
           amigos.dev.semear();
           return;

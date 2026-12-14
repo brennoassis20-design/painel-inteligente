@@ -1,5 +1,5 @@
 /* Opção B: topo com avatar, Hoje estilo Duolingo, Irmãos e Perfil. Só variáveis --ch-* (tema claro e escuro); animação só em transform/opacity. */
-.ch-topo { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
+.ch-barra-topo { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
 .ch-topo-avatar { width: 44px; height: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--ch-card2); border: 2px solid var(--ch-acento); cursor: pointer; flex: none; overflow: hidden; }
 .ch-topo-avatar .ch-avatar { width: 38px !important; height: 38px !important; border: 0; }
 .ch-topo-cont { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: calc(15px * var(--ch-k, 1)); white-space: nowrap; }
@@ -7,7 +7,7 @@
 .ch-topo-cont.talento { color: var(--ch-desce); }
 .ch-topo-cont.liga { color: var(--ch-suave); font-weight: 700; }
 .ch-topo-folga { flex: 1; min-width: 0; }
-@media (max-width: 360px) { .ch-topo { gap: 8px; } .ch-topo-cont.liga { display: none; } }
+@media (max-width: 360px) { .ch-barra-topo { gap: 8px; } .ch-topo-cont.liga { display: none; } }
 
 .ch-tit-aba { font-size: calc(28px * var(--ch-k, 1)); letter-spacing: -0.02em; margin: 2px 0 0; }
 
@@ -91,3 +91,6 @@
 .ch-perfil-mais { display: grid; gap: 10px; }
 .ch-aviso-convite { display: flex; align-items: center; gap: 10px; }
 .ch-conta-links { display: grid; gap: 10px; justify-items: center; }
+.ch-missao-jejum span { display: grid; gap: 2px; min-width: 0; }
+.ch-missao-jejum b { font-size: calc(15px * var(--ch-k, 1)); font-weight: 700; }
+.ch-missao-jejum small { font-size: calc(13px * var(--ch-k, 1)); color: var(--ch-suave); line-height: 1.35; }

@@ -36,7 +36,7 @@ const IconeConvidar = () => <Svg tam={18}><path d="M4 12l16-8-6 16-2-6-8-2z" /><
 /** Topo de todas as abas: avatar (abre o perfil) + chama, talentos e liga + sininho de novidades. */
 export function Topo({ nome, foto, chama, talentos, liga, sinoN, onPerfil, onSino }: { nome: string; foto: string | null; chama: number; talentos: number; liga: string; sinoN: number; onPerfil: () => void; onSino: () => void }) {
   return (
-    <header className="ch-topo">
+    <header className="ch-barra-topo">
       <button type="button" className="ch-topo-avatar" aria-label="Abrir meu perfil" onClick={onPerfil}>
         <Avatar nome={nome} foto={foto} tamanho={40} />
       </button>
