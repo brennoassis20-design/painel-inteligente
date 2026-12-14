@@ -64,8 +64,9 @@ test("tour: 10 passos, o de metas diz que são automáticas, ids únicos", () =>
   assert.equal(PASSOS_TOUR.length, 10);
   assert.equal(new Set(PASSOS_TOUR.map((p) => p.id)).size, 10);
   const metas = PASSOS_TOUR.find((p) => p.id === "metas");
-  assert.match(metas.texto, /não precisa fazer nada/);
-  assert.equal(metas.aba, "conquistas");
+  assert.match(metas.texto, /contam sozinhas/);
+  assert.equal(metas.aba, "hoje");
+  assert.deepEqual(PASSOS_TOUR.filter((p) => p.alvo.some((a) => a.includes("nth-child"))).map((p) => p.id), ["biblia", "irmaos", "liga"]); // menu: Hoje · Bíblia · Irmãos · Liga
 });
 
 test("ação visto: grava tour e novidades em extras, sem repetir nem baixar a versão", () => {

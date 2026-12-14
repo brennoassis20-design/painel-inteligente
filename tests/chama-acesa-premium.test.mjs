@@ -28,22 +28,48 @@ test("detecção de plataforma: parâmetro, referrer, gravada, cookie", () => {
   assert.match(cookieDePlataforma("android"), /chama_plataforma=android; Max-Age=\d+; Path=\/; SameSite=Lax/);
 });
 
-test("WEB: paywall antigo (dia 4 bloqueia), 3 brasas só no vitalício, preços antigos", () => {
-  assert.deepEqual(podeAbrir(e5, 5, "2026-12-10", false), { ok: false, motivo: "pagamento" });
-  assert.deepEqual(podeAbrir(e5, 5, "2026-12-10", false, "web"), { ok: false, motivo: "pagamento" });
-  assert.equal(statusDoDia(e5, 5, "2026-12-10", false), "pago");
-  assert.equal(podeAbrir(e5, 5, "2026-12-10", true).ok, true);
-  assert.equal(diasLiberados(dias21, false).length, 3);
+test("WEB: núcleo grátis para sempre (sem paywall do dia 4); Premium R$ 9,90/79,90 cobrado pela Eduzz; 3 brasas no Premium", () => {
+  assert.deepEqual(podeAbrir(e5, 5, "2026-12-10", false), { ok: true });
+  assert.deepEqual(podeAbrir(e5, 5, "2026-12-10", false, "web"), { ok: true });
+  assert.equal(statusDoDia(e5, 5, "2026-12-10", false), "hoje");
+  assert.equal(diasLiberados(dias21, false).length, 21);
   assert.equal(diasLiberados(dias21, true).length, 21);
-  assert.equal(maxBrasasDoPlano("mensal"), 2);
+  assert.equal(maxBrasasDoPlano("gratis"), 2);
+  assert.equal(maxBrasasDoPlano("mensal"), 3);
   assert.equal(maxBrasasDoPlano("vitalicio"), 3);
-  assert.equal(precosDe("web").mensal, "R$ 19,90");
-  assert.equal(precosDe("web").vitalicio, "R$ 147");
-  assert.deepEqual(textosVitalicio("12x de R$ 15,20"), { grande: "12x de R$ 15,20", apoio: "ou R$ 147 à vista" });
+  assert.equal(precosDe("web").mensal, "R$ 9,90");
+  assert.equal(precosDe("web").vitalicio, "R$ 79,90");
+  assert.deepEqual(textosVitalicio("3x de R$ 26,63"), { grande: "3x de R$ 26,63", apoio: "ou R$ 79,90 à vista" });
   const g = calcularAcesso({ areaSlug: "chama-acesa", produtos: [], admin: false, env });
   assert.equal(g.plataforma, "web");
-  assert.equal(g.ofertas.parcelaVitalicio, "12x de R$ 15,20");
-  assert.equal(g.ofertas.vitalicioUrl, "https://chk.eduzz.com/v");
+  assert.equal(g.pago, false); // não é Premium
+  assert.equal(g.ofertas.vitalicioUrl, "https://chk.eduzz.com/v"); // sem as ofertas novas: cai nas atuais
+  assert.equal(g.ofertas.mensalUrl, "https://chk.eduzz.com/m");
+});
+
+test("WEB: links do Premium vêm das envs novas (CHAMA_EDUZZ_PREMIUM_*) e só https; Android nunca recebe link", () => {
+  const novo = { ...env, CHAMA_EDUZZ_PREMIUM_MENSAL_URL: "https://chk.eduzz.com/pm", CHAMA_EDUZZ_PREMIUM_VITALICIO_URL: "https://chk.eduzz.com/pv" };
+  const w = calcularAcesso({ areaSlug: "chama-acesa", produtos: [], admin: false, env: novo });
+  assert.equal(w.ofertas.mensalUrl, "https://chk.eduzz.com/pm");
+  assert.equal(w.ofertas.vitalicioUrl, "https://chk.eduzz.com/pv");
+  const inseguro = calcularAcesso({ areaSlug: "chama-acesa", produtos: [], admin: false, env: { CHAMA_EDUZZ_PREMIUM_MENSAL_URL: "http://x.com", CHAMA_CHECKOUT_MENSAL_URL: "https://chk.eduzz.com/m" } });
+  assert.equal(inseguro.ofertas.mensalUrl, "https://chk.eduzz.com/m");
+  const a = calcularAcesso({ areaSlug: "chama-acesa", produtos: [], admin: false, env: novo, plataforma: "android" });
+  assert.deepEqual(a.ofertas, { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null });
+  assert.equal(JSON.stringify(a).includes("eduzz"), false);
+});
+
+test("WEB: quem já pagou conta como Premium (vitalício sem expiração, mensal ativo), mesmo sem CHAMA_PRODUCT_SLUGS definida", () => {
+  const sem = { NODE_ENV: "production" };
+  const vit = calcularAcesso({ areaSlug: "chama-acesa", produtos: [{ slug: "chama-acesa-21-dias", owned: true }], admin: false, env: sem });
+  assert.equal(vit.pago, true);
+  assert.equal(vit.plano, "vitalicio");
+  assert.equal(ehPremium(vit.plano), true);
+  const men = calcularAcesso({ areaSlug: "chama-acesa", produtos: [{ slug: "chama-acesa-mensal", owned: true }], admin: false, env: sem });
+  assert.equal(men.plano, "mensal");
+  const nada = calcularAcesso({ areaSlug: "chama-acesa", produtos: [{ slug: "chama-acesa-mensal", owned: false }], admin: false, env: sem });
+  assert.equal(nada.pago, false);
+  assert.equal(nada.plano, "gratis");
 });
 
 test("ANDROID: núcleo grátis, sem nenhum link Eduzz, preços novos, 3 brasas no Premium mensal", () => {
@@ -65,14 +91,15 @@ test("ANDROID: núcleo grátis, sem nenhum link Eduzz, preços novos, 3 brasas n
   assert.equal(v.plano, "vitalicio");
 });
 
-test("Premium libera áudio; novidade 'agora é grátis' só no android; android não recebe cobrança do dia 4", () => {
+test("Premium libera áudio; novidade 'agora é grátis' aparece na web e no android; ninguém recebe cobrança do dia 4", () => {
   for (const p of ["mensal", "vitalicio", "admin"]) { assert.equal(ehPremium(p), true); assert.equal(audioLiberado(p), true); }
   assert.equal(audioLiberado("gratis"), false);
   assert.equal(novidadesDaPlataforma(NOVIDADES, "android").some((n) => n.id === "2026-12-12-gratis"), true);
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "web").some((n) => n.id === "2026-12-12-gratis"), false);
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web").some((n) => n.id === "2026-12-12-gratis"), true);
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[0].id, "2026-12-13-novo-jeito"); // item novo no topo, para todos
   assert.equal(pulaCobrancaDia4({ plataforma: "android" }), true);
-  assert.equal(pulaCobrancaDia4({}), false);
-  assert.equal(pulaCobrancaDia4(null), false);
+  assert.equal(pulaCobrancaDia4({}), true);
+  assert.equal(pulaCobrancaDia4(null), true);
 });
 
 test("anúncio: nunca para Premium, nunca fora das telas permitidas, off não renderiza", () => {

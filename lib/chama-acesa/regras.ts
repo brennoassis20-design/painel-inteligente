@@ -181,6 +181,7 @@ export type Abertura = { ok: true } | { ok: false; motivo: Motivo };
  * Desde dez/2026 o núcleo do app é grátis para sempre em TODAS as plataformas (web, iPhone e Android): `pago` (Premium) não libera nem trava dias.
  * Os parâmetros `pago` e `plataforma` ficam só por compatibilidade com quem já chama esta função.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- parâmetros mantidos por compatibilidade
 export function podeAbrir(e: Estado, dia: number, hoje: string, _pago: boolean = false, _plataforma: Plataforma = "web"): Abertura {
   if (!Number.isInteger(dia) || dia < 1 || dia > MAX_DIA) return { ok: false, motivo: "fim" };
   if (e.concluidos[dia]) return { ok: true }; // dia já feito: pode rever

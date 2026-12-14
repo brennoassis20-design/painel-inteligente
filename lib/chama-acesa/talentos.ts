@@ -8,6 +8,7 @@ export const PRECO = { brasa: 50, restaurar: 100, escudoDomingo: 30, voto: 25 } 
 
 /** Brasas guardadas: 2 no grátis e 3 no Premium (mensal, vitalício ou admin), na web e no Android. */
 export const MAX_BRASAS_VITALICIO = 3;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- parâmetro mantido por compatibilidade
 export function maxBrasasDoPlano(plano: PlanoChama | null | undefined, padrao = 2, _plataforma: "web" | "android" = "web"): number {
   return plano === "mensal" || plano === "vitalicio" || plano === "admin" ? MAX_BRASAS_VITALICIO : padrao;
 }

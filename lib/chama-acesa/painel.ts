@@ -50,6 +50,7 @@ export interface Painel {
 }
 
 /** Todos os 21 dias são grátis em todas as plataformas (o Premium não trava conteúdo). Parâmetros mantidos por compatibilidade. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- parâmetros mantidos por compatibilidade
 export function diasLiberados(todos: Dia[], _pago = true, _plataforma: Plataforma = "web"): Dia[] {
   return todos;
 }

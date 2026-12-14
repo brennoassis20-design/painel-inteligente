@@ -792,6 +792,8 @@ export default function MembrosPage() {
 
   return (
     <div className="gp" style={theme}>
+      {/* O Chama Acesa parece app próprio: sem o cabeçalho da área de membros (Início, Meus produtos, Loja). Outros produtos mantêm o cabeçalho. */}
+      {!(chamaAberto && home.chama?.app && !slug && !contaAberta) && (
       <div className={`gp-top-bar${solid || slug || reformaAberto || chamaAberto || contaAberta ? " is-solid" : ""}`}>
         <header className="gp-top gp-wrap">
           <button type="button" className="gp-logo" onClick={() => go(null)} aria-label={`${home.settings.brand_name}: início`}>
@@ -858,6 +860,7 @@ export default function MembrosPage() {
           </div>
         </header>
       </div>
+      )}
 
       {home.live && (
         <div className="gp-wrap">

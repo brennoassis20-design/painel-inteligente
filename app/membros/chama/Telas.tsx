@@ -7,7 +7,6 @@ import type { DiaContinuo } from "@/lib/chama-acesa/continuo";
 import { codigoBonito, membroDesde, type MetaSemana } from "@/lib/chama-acesa/meta-semana";
 import { temAudio } from "@/lib/chama-acesa/audios";
 import { inicioSemana, NOME_JORNADA, somarDias, TOTAL_DIAS, type Check, type Estado, type StatusDia } from "@/lib/chama-acesa/regras";
-import type { Meta } from "@/lib/chama-acesa/marcos";
 import { Avatar } from "./Avatar";
 import { Chama } from "./Chama";
 import { Anel, IconeCheck, IconeCoracao, IconeEnvio, IconeLivro, IconeSeta, IconeVoltar, MiniChama } from "./Icones";
@@ -31,7 +30,6 @@ const IconeConta = () => <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 
 const IconeMapa = () => <Svg><path d="M4 19h4l3-8 3 5 2-3 4 6" /></Svg>;
 const IconeLink = () => <Svg tam={18}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Svg>;
 const IconeConvidar = () => <Svg tam={18}><path d="M4 12l16-8-6 16-2-6-8-2z" /></Svg>;
-const IconeMais = () => <Svg tam={18}><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.5 3-6 6-6 1.5 0 2.9.5 4 1.3" /><path d="M18 8v6M15 11h6" /></Svg>;
 
 // ---------------------------------------------------------------- topo
 
@@ -188,7 +186,8 @@ export function PerfilTela(p: {
   };
   const convidar = async () => {
     try {
-      if (typeof navigator !== "undefined" && "share" in navigator) await navigator.share({ text: p.textoConvite });
+      const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
+      if (nav.share) await nav.share({ text: p.textoConvite });
       else { await navigator.clipboard.writeText(p.textoConvite); dizer("Convite copiado. É só colar na conversa."); }
     } catch { /* a pessoa cancelou */ }
   };
@@ -364,8 +363,3 @@ export function JornadaTela(p: {
     </div>
   );
 }
-
-// ---------------------------------------------------------------- convite aceito
-
-/** Faixa mostrada a quem convidou: "Fulano aceitou seu convite. Agora vocês são amigos." */
-export function IconeAmigoNovo() { return <IconeMais />; }

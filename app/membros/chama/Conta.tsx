@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ArmazemConta } from "@/lib/chama-acesa/armazem";
-import { MAX_NOME, ROTULO_PLANO, ROTULO_PLANO_ANDROID, type Conta as DadosConta } from "@/lib/chama-acesa/conta";
+import { MAX_NOME, ROTULO_PLANO_ANDROID, type Conta as DadosConta } from "@/lib/chama-acesa/conta";
 import { reduzirFoto } from "@/lib/chama-acesa/foto";
 import { precosDe } from "@/lib/chama-acesa/precos";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
@@ -12,7 +12,7 @@ import { CodigoConta } from "./Amigos";
 import { IconeCamera, IconeVoltar } from "./Icones";
 
 /** Tela "Conta": nome de exibição, foto, e-mail (só leitura), plano, preferência do ranking e sair. */
-export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
+export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, onNotificacoes, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
   /** Resumo no topo (talentos, brasas, versículos, maná). */
   topo?: React.ReactNode;
   armazem: ArmazemConta;
@@ -42,6 +42,8 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
   onMudou: () => void;
   onAssinar: () => void;
   onSair?: () => void;
+  /** Abre o painel de avisos (lembrete diário e notificações). */
+  onNotificacoes?: () => void;
 }) {
   const [conta, setConta] = useState<DadosConta | null>(null);
   const [nome, setNome] = useState("");
@@ -141,7 +143,7 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
       {codigo && <CodigoConta codigo={codigo} link={linkConvite ?? ""} texto={textoConvite ?? ""} />}
 
       <section className="ch-cartao lista" aria-label="Configurações">
-        <div className="ch-item"><span>Lembrete diário</span><span className="v">{lembrete ?? "Desligado"}</span></div>
+        <div className="ch-item"><span>Notificações</span>{onNotificacoes ? <button type="button" className="ch-link" onClick={onNotificacoes}>{lembrete ? `Lembrete às ${lembrete}` : "Ligar avisos"}</button> : <span className="v">{lembrete ?? "Desligado"}</span>}</div>
         <div className="ch-item">
           <span id="ch-rotulo-aparencia">Aparência</span>
           <div className="ch-segm" role="radiogroup" aria-labelledby="ch-rotulo-aparencia">
@@ -159,35 +161,21 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
             </div>
           </div>
         )}
-        <div className="ch-item"><span>Plano</span><span className="plano">{(plataforma === "android" ? ROTULO_PLANO_ANDROID : ROTULO_PLANO)[conta.plano]}</span></div>
+        <div className="ch-item"><span>Plano</span><span className="plano">{ROTULO_PLANO_ANDROID[conta.plano]}</span></div>
       </section>
 
-      {plataforma === "android" ? (
-        <>
-          {conta.plano === "gratis" ? (
-            <div className="ch-card">
-              <span className="ch-etiqueta">Chama Acesa Premium</span>
-              <p className="ch-suave">O app é grátis para sempre. O Premium tira os anúncios, libera o devocional narrado e guarda 3 brasas: {precosDe("android").mensal}/mês ou {precosDe("android").vitalicio} uma vez.</p>
-              <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Seja Premium</button>
-            </div>
-          ) : conta.plano === "mensal" ? (
-            <p className="ch-suave">Premium mensal em dia <span className="ch-selo-premium">★ Premium</span>. Para cancelar, abra a Google Play, Pagamentos e assinaturas. Seu progresso fica guardado.</p>
-          ) : (
-            <p className="ch-suave">Premium sem mensalidade <span className="ch-selo-premium">★ Premium</span>. Obrigado por apoiar o Chama Acesa.</p>
-          )}
-          {extraConta}
-        </>
-      ) : conta.plano === "gratis" ? (
+      {conta.plano === "gratis" ? (
         <div className="ch-card">
-          <span className="ch-etiqueta">Seu acesso</span>
-          <p className="ch-suave">Os dias 1 a 3 são grátis. Para seguir, escolha o vitalício ({precosDe("web").vitalicio}, em até 12x) ou o mensal ({precosDe("web").mensal}/mês, cancele quando quiser).</p>
-          <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Ver as opções</button>
+          <span className="ch-etiqueta">Chama Acesa Premium</span>
+          <p className="ch-suave">O app é grátis para sempre. O Premium tira os anúncios, libera o devocional narrado e guarda 3 brasas: {precosDe(plataforma).mensal}/mês ou {precosDe(plataforma).vitalicio} uma vez.</p>
+          <button type="button" className="ch-btn ch-btn-grande" onClick={onAssinar}>Seja Premium</button>
         </div>
       ) : conta.plano === "mensal" ? (
-        <p className="ch-suave">Assinatura em dia. Para cancelar, use o link do recibo da Eduzz no seu e-mail. Seu progresso fica guardado e a Bíblia continua grátis.</p>
+        <p className="ch-suave">Premium mensal em dia <span className="ch-selo-premium">★ Premium</span>. {plataforma === "android" ? "Para cancelar, abra a Google Play, Pagamentos e assinaturas." : "Para cancelar, use o link do recibo da Eduzz no seu e-mail."} Seu progresso fica guardado.</p>
       ) : (
-        <p className="ch-suave">Acesso completo, sem mensalidade.</p>
+        <p className="ch-suave">Premium sem mensalidade <span className="ch-selo-premium">★ Premium</span>. Obrigado por apoiar o Chama Acesa.</p>
       )}
+      {plataforma === "android" && extraConta}
 
       {gratidao.length > 0 && (
         <div className="ch-card">
@@ -200,7 +188,10 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
       )}
 
       {msg && <p role={msg.tom === "erro" ? "alert" : "status"} className={msg.tom === "erro" ? "ch-nota" : "ch-suave"}>{msg.texto}</p>}
-      {onSair && <button type="button" className="ch-sair" onClick={onSair}>Sair da conta</button>}
+      <div className="ch-conta-links">
+        {onSair && <button type="button" className="ch-sair" onClick={onSair}>Sair da conta</button>}
+        <a className="ch-link" href="/chama-acesa/excluir-conta" target="_blank" rel="noreferrer">Excluir minha conta</a>
+      </div>
     </div>
   );
 }

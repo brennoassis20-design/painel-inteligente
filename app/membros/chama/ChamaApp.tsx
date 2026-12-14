@@ -7,7 +7,9 @@ import { Bricolage_Grotesque, Inter, Newsreader, Plus_Jakarta_Sans } from "next/
 import type { Armazem, RespostaAcao } from "@/lib/chama-acesa/armazem";
 import type { Dia } from "@/lib/chama-acesa/dias";
 import type { Painel } from "@/lib/chama-acesa/painel";
-import { diaAtual, diasConcluidos, inicioSemana, NOME_JORNADA, ultimoDiaGratis, podeAbrir, somarDias, statusDoDia, TOTAL_DIAS, XP, type Check, type StatusDia } from "@/lib/chama-acesa/regras";
+import { diaAtual, diasConcluidos, inicioSemana, NOME_JORNADA, podeAbrir, somarDias, statusDoDia, TOTAL_DIAS, XP, type Check, type StatusDia } from "@/lib/chama-acesa/regras";
+import { convitesParaAvisar, metaDaSemana } from "@/lib/chama-acesa/meta-semana";
+import { textoAvisoConvite } from "@/lib/chama-acesa/amigos";
 import { progressoBiblia } from "@/lib/chama-acesa/biblia-estudo";
 import { aplicarTemaNaPagina, lerLetra, lerTema, salvarLetra, salvarTema, type Letra, type Tema } from "@/lib/chama-acesa/tema";
 import { CHAVE_ADIADO, CHAVE_METAS_VISTAS, cenaDeAbertura, deveComemorarMeta, diasSalvosPelaBrasa, lerMetasVistas, semanaDaTela, type DiaSemana } from "@/lib/chama-acesa/cenas";
@@ -32,20 +34,21 @@ import { atualizarSelo, completouHoje } from "@/lib/chama-acesa/selo";
 import { tagLink } from "@/lib/membros-utm";
 import { iniciarMusica, lerSomLigado, pararMusica, prepararAudio, salvarSomLigado } from "@/lib/chama-acesa/musica-oracao";
 import { Biblia } from "./Biblia";
+import { IrmaosTela } from "./Irmaos";
 import { Avatar } from "./Avatar";
+import { JornadaTela, MetaSemanaCard, MetasTela, MissaoCard, PerfilTela, Topo, ChamaHero } from "./Telas";
 import { Chama } from "./Chama";
 import { CenaApagando, CenaBrasa, CenaMeta } from "./Cenas";
 import { OuvirDevocional } from "./Ouvir";
 import { Anuncio } from "./Anuncio";
-import { ConvitePremium, PremiumTela, RestaurarCompras } from "./Premium";
+import { ConvitePremium, PremiumTela, PremiumWebTela, RestaurarCompras } from "./Premium";
 import { comprar, playBillingLigado, restaurarCompras, type PlanoCompra } from "@/lib/chama-acesa/compra";
 import { ehPremium, podeConvidarPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import { ContaTela } from "./Conta";
-import { OfertasBloco } from "./Ofertas";
 import { AmigosTela, type AbaAmigos } from "./Amigos";
 import { ExtrasCard, FaixaVigilia } from "./Extras";
-import { Anel, IconeAba, IconeCheck, IconeCoracao, IconeEnvio, IconeLivro, IconeVoltar, MiniChama, type IdAba } from "./Icones";
+import { IconeAba, IconeCheck, IconeVoltar, MiniChama, type IdAba } from "./Icones";
 import "./chama.css";
 
 // Fontes dos dois temas: claro = Plus Jakarta Sans; escuro = Bricolage Grotesque (títulos e números) + Inter; texto bíblico = Newsreader nos dois.
@@ -67,7 +70,7 @@ function Raiz({ tema, letra = "normal", className = "", children }: { tema: Tema
 
 const SEGUNDOS_ORACAO = 20;
 
-type Aba = "hoje" | "jornada" | "liga" | "biblia" | "conquistas";
+type Aba = "hoje" | "biblia" | "irmaos" | "liga";
 type Vista =
   | { v: "abas" }
   | { v: "passo"; dia: number; passo: Check }
@@ -80,6 +83,9 @@ type Vista =
   | { v: "meta"; dia: number }
   | { v: "estudo"; dia: number }
   | { v: "conta" }
+  | { v: "perfil" }
+  | { v: "metas" }
+  | { v: "jornada" }
   | { v: "amigos"; aba: AbaAmigos }
   | { v: "tesouro" }
   | { v: "mana" }
@@ -101,7 +107,7 @@ const gravarLocal = (chave: string, valor: string) => {
 export interface ChamaAppProps {
   armazem: Armazem;
   /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
-  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" };
+  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" };
   marca?: string;
   /** Android: força a cobrança do Google ligada/desligada (bancada). Padrão: NEXT_PUBLIC_CHAMA_PLAY_BILLING=on. */
   playBilling?: boolean;
@@ -123,12 +129,12 @@ const diasTxt = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 /** Índice dos livros da Bíblia (carregado uma vez, para abrir versículos do Desafio). */
 let indiceBiblia: { sigla: string; nome: string; capitulos: number }[] | undefined;
 
-export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada, playBilling }: ChamaAppProps) {
+export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada, playBilling }: ChamaAppProps) {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<Aba>("hoje");
+  const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" ? { v: "amigos", aba: cenaForcada.aba } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
@@ -164,7 +170,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   // Jornada: capítulos da Bíblia lidos (só se o armazém da Bíblia existir; senão a tela mostra o XP).
   const [capitulos, setCapitulos] = useState<number | null>(null);
   useEffect(() => {
-    if (aba !== "jornada" || !armazem.biblia) return;
+    if (vista.v !== "jornada" || !armazem.biblia) return;
     let vivo = true;
     armazem.biblia
       .carregar()
@@ -173,7 +179,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     return () => {
       vivo = false;
     };
-  }, [aba, armazem]);
+  }, [vista.v, armazem]);
   // O título da aba é sempre o do app (a área pode ainda estar com o nome do Gênio Play).
   useEffect(() => {
     document.title = marca === "Gênio Play" ? "Chama Acesa" : marca;
@@ -258,6 +264,15 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     return () => { vivo = false; };
   }, [armazem, aba]);
   const amigosArmazem = armazem.amigos;
+  // Perfil: quantos amigos (amizade mútua) a pessoa tem.
+  const [amigosN, setAmigosN] = useState<number | null>(null);
+  const noPerfil = vista.v === "perfil";
+  useEffect(() => {
+    if (!noPerfil || !amigosArmazem) return;
+    let vivo = true;
+    amigosArmazem.lista().then((l) => vivo && setAmigosN(l.seguindo.filter((p) => p.relacao === "amigos").length)).catch(() => undefined);
+    return () => { vivo = false; };
+  }, [noPerfil, amigosArmazem]);
   const totalVersos = painel && lidosBiblia ? versosLidosDe(painel, lidosBiblia) : null;
   // Marco de versículos (100, 250, 500...): tela de comemoração uma vez (lembrado no aparelho).
   useEffect(() => {
@@ -336,10 +351,14 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     }
   };
 
+  // Telas abertas a partir do Perfil voltam para o Perfil; as demais voltam para as abas.
+  const voltarRef = useRef<Vista>({ v: "abas" });
   const irPara = (v: Vista) => {
     setVista(v);
     window.scrollTo({ top: 0 });
   };
+  const doPerfil = (v: Vista) => { voltarRef.current = { v: "perfil" }; irPara(v); };
+  const voltar = () => { const alvo = voltarRef.current; voltarRef.current = { v: "abas" }; irPara(alvo); };
   const voltarAoDia = () => {
     rolarAteODia.current = true;
     setAba("hoje");
@@ -358,9 +377,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
 
   const { estado, hoje, pago } = painel;
   const android = plataforma === "android";
-  const premium = ehPremium(painel.perfil.plano) || pago; // Premium = plano pago (no Android o núcleo do app é grátis para todos)
-  // Na web o devocional narrado segue liberado como sempre; só no Android ele é Premium.
-  const audioOk = android ? premium : true;
+  const premium = ehPremium(painel.perfil.plano) || pago; // Premium = plano pago (o núcleo do app é grátis para todos, na web e no Android)
+  // O devocional narrado é Premium nas duas plataformas.
+  const audioOk = premium;
   const billing = playBilling ?? playBillingLigado(process.env.NEXT_PUBLIC_CHAMA_PLAY_BILLING);
   const conteudo = (n: number): DiaContinuo | Dia | undefined =>
     n <= TOTAL_DIAS ? painel.dias.find((d) => d.dia === n) : montarDiaContinuo({ dia: n, missoes: painel.missoes ?? [], versiculos: painel.versiculos, leitura });
@@ -387,8 +406,10 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     if (destino === "ouvir" && temAudio(diaAtual(estado)) && st !== "pago" && st !== "amanha") irPara({ v: "passo", dia: diaAtual(estado), passo: "leu" });
     else if (destino === "premium") irPara({ v: "pagamento" });
     else if (destino === "tesouro") irPara({ v: "tesouro" });
-    else if (destino === "metas") irAba("conquistas");
-    else irAba(destino === "ouvir" ? "jornada" : destino);
+    else if (destino === "metas") irPara({ v: "metas" });
+    else if (destino === "perfil") irPara({ v: "perfil" });
+    else if (destino === "jornada" || destino === "ouvir") irPara({ v: "jornada" });
+    else irAba(destino);
   };
   const metaDe = (dia: number): Meta | null => metaDoDia(dia, painel.marcos ?? [], diasMetas);
 
@@ -455,19 +476,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
       return url;
     }
   };
-  // Duas opções (vitalício e mensal); sem nenhum link novo, cai no checkout antigo.
-  const temOfertas = Boolean(painel.ofertas?.vitalicioUrl || painel.ofertas?.mensalUrl);
-  // WEB: checkout Eduzz como sempre. ANDROID: nenhum link de pagamento (o servidor nem os envia; aqui também não se monta nenhum).
-  const hrefsCompra = android ? { vitalicio: null, mensal: null } : { vitalicio: comUtm(painel.ofertas?.vitalicioUrl ?? null, "dia-4-vitalicio"), mensal: comUtm(painel.ofertas?.mensalUrl ?? null, "dia-4-mensal") };
-  const linkCompra = () => (android ? null : comUtm(painel.checkoutUrl, "dia-4"));
-  const blocoCompra = (): React.ReactNode =>
-    temOfertas ? (
-      <OfertasBloco ofertas={painel.ofertas} hrefs={hrefsCompra} />
-    ) : linkCompra() ? (
-      <a className="ch-btn ch-btn-grande" href={linkCompra()!} target="_blank" rel="noreferrer">Continuar a minha jornada</a>
-    ) : (
-      <p className="ch-nota">O link de compra ainda não foi configurado (CHAMA_CHECKOUT_VITALICIO_URL e CHAMA_CHECKOUT_MENSAL_URL).</p>
-    );
+  // WEB: o Premium é cobrado pela Eduzz (links do servidor, com origem/UTM). ANDROID: nenhum link externo; só Google Play.
+  const hrefsPremium = android ? { vitalicio: null, mensal: null } : { vitalicio: comUtm(painel.ofertas?.vitalicioUrl ?? null, "premium-vitalicio"), mensal: comUtm(painel.ofertas?.mensalUrl ?? null, "premium-mensal") };
   // Android: compra pelo Google Play; depois de validada no servidor, recarrega o painel (Premium ativo).
   const validarNoServidor = async (sku: string, purchaseToken: string) => (armazem.googlePlay ? armazem.googlePlay.validar(sku, purchaseToken) : { ok: false, erro: "Cobrança indisponível." });
   const comprarPremium = async (plano: PlanoCompra) => {
@@ -483,10 +493,28 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   };
 
   const linkConvite = `${painel.conviteBase}?ref=${painel.codigo}`;
-  const textoConvite = `Tô fazendo um desafio de 21 dias com Deus, 5 minutos por dia, e tô com ${estado.chama} ${estado.chama === 1 ? "dia" : "dias"} de chama acesa 🔥 Começa comigo, os primeiros dias são grátis: ${linkConvite}`;
+  const textoConvite = `Tô fazendo um desafio de 21 dias com Deus, 5 minutos por dia, e tô com ${estado.chama} ${estado.chama === 1 ? "dia" : "dias"} de chama acesa 🔥 O app é grátis. Entra pelo meu link e a gente vira amigo na hora: ${linkConvite}`;
   const sit = situacaoNaLiga(estado, hoje, painel.hora, painel.semente, painel.ligas, painel.nome, painel.ranking, painel.outrosReais);
   const res = estado.liga.resultado;
 
+  const concl = diasConcluidos(estado);
+  const proxima = proximaMeta(estado.chama, diasMetas);
+  const alcancadas = metasAlcancadas(estado, painel.marcos ?? []);
+  const nomeMeta = (dia: number) => {
+    const m = metaDe(dia);
+    return m?.nome && !m.generica ? m.nome : `${diasTxt(dia)} de chama`;
+  };
+  const diasFeitos = new Set(Object.values(estado.concluidos));
+  const ultimaLiga = estado.liga.indice >= painel.ligas.ligas.length - 1;
+  const proximaLiga = ultimaLiga ? null : painel.ligas.ligas[estado.liga.indice + 1];
+  const eu = sit.linhas.find((l) => l.voce);
+  const primeiroNome = (painel.nome || "").trim().split(/\s+/)[0];
+  const saudacao = painel.hora < 12 ? "Bom dia" : painel.hora < 18 ? "Boa tarde" : "Boa noite";
+  const tempoLiga = `${sit.restante.dias}d ${sit.restante.horas}h`;
+  const regraLiga = [proximaLiga ? `os ${sit.limites.sobem} primeiros sobem` : "", estado.liga.indice > 0 && sit.limites.descem > 0 ? `os ${sit.limites.descem} últimos descem` : ""].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase());
+  const contagemSino = (avisosAtivos ? 0 : 1) + (manaPendente ? 1 : 0) + novidadesNovas;
+  const semana = metaDaSemana(Object.values(estado.concluidos), hoje, feitoHoje);
+  const convitesNovos = convitesParaAvisar(painel.amigosLista, vistasTodas, hoje);
   // ------------------------------------------------------------ vistas de tela cheia
   let corpo: React.ReactNode = null;
   if (vista.v === "abas" && res) {
@@ -508,7 +536,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
         vistos={estado.praticas}
         versos={estado.extras?.versos}
         onFim={(acertos, ids, certos) => agir({ tipo: "pratica", acertos, ids, certos })}
-        onSair={() => irPara({ v: "abas" })}
+        onSair={voltar}
         onAbrirVersiculo={(ref) => void abrirVersiculo(ref)}
       />
     );
@@ -536,24 +564,16 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
     corpo = android ? (
       <PremiumTela playLigado={billing} onComprar={comprarPremium} onVoltar={() => irPara({ v: "abas" })} />
     ) : (
-      <div className="ch-cheia ch-pag">
-        <header className="ch-pag-cab">
-          <span className="ch-pag-selo"><span><MiniChama tam={18} /></span>{diasTxt(estado.chama)} de chama</span>
-          <h1>Sua chama está em {diasTxt(estado.chama)}.<br />Não deixe ela apagar.</h1>
-          <p>Os 3 dias grátis foram o começo. Continue de onde parou: dia {atual} da jornada, com a mesma rotina de 5 minutos. Seu progresso fica guardado.</p>
-        </header>
-        {blocoCompra()}
-        <button type="button" className="ch-link" onClick={() => irPara({ v: "abas" })}>Voltar</button>
-      </div>
+      <PremiumWebTela hrefs={hrefsPremium} onVoltar={() => irPara({ v: "abas" })} />
     );
   } else if (vista.v === "acendeu") {
     corpo = (
       <Acendeu
         chama={estado.chama}
         r={vista.r}
-        cobrar={!android && !pago && (vista.r.completouDia === 3 || ultimoDiaGratis(estado, hoje)) ? blocoCompra() : null}
-        convitePremium={android && podeConvidarPremium(premium, lerLocal("chama-premium-convite"), hoje) && billing}
-        premium={premium || !android}
+        convitePremium={podeConvidarPremium(premium, lerLocal("chama-premium-convite"), hoje) && (android ? billing : Boolean(hrefsPremium.vitalicio || hrefsPremium.mensal))}
+        premium={premium}
+        onConvidar={() => setConvidar(true)}
         onVerPremium={() => { gravarLocal("chama-premium-convite", hoje); irPara({ v: "pagamento" }); }}
         extra={manaPendente ? <button type="button" className="ch-btn ch-btn-claro" onClick={() => irPara({ v: "mana" })}>Recolher o maná do dia</button> : null}
         nomeMeta={(id) => metaDe(Number(id.replace("meta", "")))?.nome ?? id}
@@ -691,10 +711,10 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
         max={maxBrasas}
         vitalicio={maxBrasas > 2}
         hoje={hoje}
-        onVoltar={() => irPara({ v: "abas" })}
+        onVoltar={voltar}
         extras={<ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosLista} onPraticar={() => irPara({ v: "pratica" })} />}
         onComprarBrasa={async () => { if (await agir({ tipo: "comprarBrasa" })) toast("Brasa guardada. Sua chama está mais protegida."); }}
-        onRestaurar={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) { toast("A chama voltou!"); irPara({ v: "abas" }); } }}
+        onRestaurar={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) { toast("A chama voltou!"); voltar(); } }}
       />
     );
   } else if (vista.v === "volta") {
@@ -708,12 +728,13 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   }
 
   if (vista.v === "amigos" && armazem.amigos) {
-    corpo = <AmigosTela amigos={armazem.amigos} codigo={painel.codigo} linkConvite={linkConvite} textoConvite={textoConvite} abrirEm={vista.aba} rodapeFeed={<Anuncio tela="feed" premium={premium || !android} />} onVoltar={() => irPara({ v: "abas" })} />;
+    corpo = <AmigosTela amigos={armazem.amigos} codigo={painel.codigo} linkConvite={linkConvite} textoConvite={textoConvite} abrirEm={vista.aba} rodapeFeed={<Anuncio tela="feed" premium={premium} />} onVoltar={voltar} />;
   } else if (vista.v === "conta" && armazem.conta) {
     corpo = (
       <ContaTela
         armazem={armazem.conta}
-        onVoltar={() => irPara({ v: "abas" })}
+        onVoltar={voltar}
+        onNotificacoes={() => { voltar(); setPopupAvisos(true); }}
         onMudou={carregar}
         onAssinar={() => irPara({ v: "pagamento" })}
         plataforma={plataforma}
@@ -745,6 +766,42 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
         }
       />
     );
+  } else if (vista.v === "perfil") {
+    corpo = (
+      <PerfilTela
+        nome={painel.nome} foto={painel.perfil.foto} desde={estado.inicio} chama={estado.chama} talentos={estado.talentos ?? 0} metas={alcancadas.length}
+        brasas={estado.brasas} maxBrasas={maxBrasas} amigosN={amigosN} guardados={versiculosGuardados(estado.extras?.versos)}
+        codigo={painel.codigo} linkConvite={linkConvite} textoConvite={textoConvite} semana={semana}
+        onVoltar={() => { voltarRef.current = { v: "abas" }; irPara({ v: "abas" }); }}
+        onAmigos={() => doPerfil({ v: "amigos", aba: "amigos" })}
+        onGuardados={() => doPerfil({ v: "pratica" })}
+        onTesouro={() => doPerfil({ v: "tesouro" })}
+        onMetas={() => doPerfil({ v: "metas" })}
+        onJornada={() => doPerfil({ v: "jornada" })}
+        onConta={() => doPerfil({ v: "conta" })}
+        onPapel={() => void papelDeParede()}
+        onTour={() => { irPara({ v: "abas" }); setAba("hoje"); setReverTour(true); }}
+        instalar={visaoInstalar !== "nada" ? <InstalarApp forcar={instalarForcar} /> : undefined}
+      />
+    );
+  } else if (vista.v === "metas") {
+    corpo = (
+      <MetasTela
+        estado={estado} proxima={proxima} nomeMeta={nomeMeta} diasMetas={diasMetas} alcancadas={alcancadas} maxBrasas={maxBrasas} semana={semana} hoje={hoje}
+        onVoltar={() => { voltarRef.current = { v: "abas" }; irPara({ v: "perfil" }); }}
+        onEstudo={(dia) => { voltarRef.current = { v: "perfil" }; irPara({ v: "estudo", dia }); }}
+        onTesouro={() => { voltarRef.current = { v: "metas" }; irPara({ v: "tesouro" }); }}
+      />
+    );
+  } else if (vista.v === "jornada") {
+    corpo = (
+      <JornadaTela
+        estado={estado} hoje={hoje} feitoHoje={feitoHoje} atual={atual} proxima={proxima} concl={concl} alcancadas={alcancadas.length}
+        capitulos={capitulos} totalVersos={totalVersos} statusDe={(n) => statusDoDia(estado, n, hoje, pago, plataforma)}
+        onDia={(n, st) => { if (st === "hoje") irPara({ v: "abas" }); else abrirDia(n); }}
+        onVoltar={() => { voltarRef.current = { v: "abas" }; irPara({ v: "perfil" }); }}
+      />
+    );
   } else if (vista.v === "meta") {
     const m = metaDe(vista.dia);
     corpo = (
@@ -763,10 +820,10 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
       <Estudo
         meta={m}
         feito={estado.medalhas.includes(idEstudo(vista.dia))}
-        onVoltar={() => irPara({ v: "abas" })}
+        onVoltar={() => { voltarRef.current = { v: "perfil" }; irPara({ v: "metas" }); }}
         onConcluir={async () => {
           const r = await agir({ tipo: "estudo", dia: vista.dia });
-          if (r) irPara({ v: "abas" });
+          if (r) { voltarRef.current = { v: "perfil" }; irPara({ v: "metas" }); }
         }}
       />
     ) : (
@@ -785,30 +842,20 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
   }
 
   // ------------------------------------------------------------ abas
-  const concl = diasConcluidos(estado);
-  const proxima = proximaMeta(estado.chama, diasMetas);
-  const alcancadas = metasAlcancadas(estado, painel.marcos ?? []);
-  const nomeMeta = (dia: number) => {
-    const m = metaDe(dia);
-    return m?.nome && !m.generica ? m.nome : `${diasTxt(dia)} de chama`;
-  };
-  const diasFeitos = new Set(Object.values(estado.concluidos));
-  const ultimaLiga = estado.liga.indice >= painel.ligas.ligas.length - 1;
-  const proximaLiga = ultimaLiga ? null : painel.ligas.ligas[estado.liga.indice + 1];
-  const eu = sit.linhas.find((l) => l.voce);
-  const primeiroNome = (painel.nome || "").trim().split(/\s+/)[0];
-  const saudacao = painel.hora < 12 ? "Bom dia" : painel.hora < 18 ? "Boa tarde" : "Boa noite";
-  const tempoLiga = `${sit.restante.dias}d ${sit.restante.horas}h`;
-  const regraLiga = [proximaLiga ? `os ${sit.limites.sobem} primeiros sobem` : "", estado.liga.indice > 0 && sit.limites.descem > 0 ? `os ${sit.limites.descem} últimos descem` : ""].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase());
-  const contagemSino = (avisosAtivos ? 0 : 1) + (manaPendente ? 1 : 0) + novidadesNovas;
   const irAba = (id: Aba) => { setAba(id); window.scrollTo({ top: 0 }); };
   const ABAS: { id: Aba; icone: IdAba; nome: string }[] = [
     { id: "hoje", icone: "hoje", nome: "Hoje" },
-    { id: "jornada", icone: "jornada", nome: "Jornada" },
-    { id: "liga", icone: "liga", nome: "Liga" },
     { id: "biblia", icone: "biblia", nome: "Bíblia" },
-    { id: "conquistas", icone: "conquistas", nome: "Metas" },
+    { id: "irmaos", icone: "irmaos", nome: "Irmãos" },
+    { id: "liga", icone: "liga", nome: "Liga" },
   ];
+  const topo = (
+    <Topo
+      nome={painel.nome} foto={painel.perfil.foto} chama={estado.chama} talentos={estado.talentos ?? 0} liga={sit.liga.nome} sinoN={contagemSino}
+      onPerfil={() => irPara({ v: "perfil" })}
+      onSino={() => (manaPendente && novidadesNovas === 0 ? irPara({ v: "mana" }) : setPopupAvisos(true))}
+    />
+  );
   return (
     <Raiz tema={tema} letra={letra}>
       {estado.avisos.includes("chama_restaurada") && (
@@ -821,53 +868,16 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
           <b>A chama apagou.</b> Sem problema: a jornada continua do dia {atual}. Acenda de novo hoje.
         </Faixa>
       )}
+      {convitesNovos.map((c) => (
+        <Faixa key={c.codigo} tom="brasa" onFechar={() => marcarVistos([`convite:${c.codigo}`])}>
+          {textoAvisoConvite(c.nome)}
+        </Faixa>
+      ))}
 
       {aba === "hoje" && (
         <section className="ch-tela">
-          <header className="ch-cab">
-            <div>
-              <span className="ch-data">{dataPorExtenso(hoje)}</span>
-              <h1>{primeiroNome && primeiroNome !== "Você" ? `${saudacao}, ${primeiroNome}` : saudacao}</h1>
-            </div>
-            <div className="ch-cab-acoes">
-              <button type="button" className="ch-sino" aria-label={contagemSino === 0 ? "Avisos e novidades" : `Avisos e novidades: ${contagemSino} ${contagemSino === 1 ? "novo" : "novos"}`} onClick={() => (manaPendente && novidadesNovas === 0 ? irPara({ v: "mana" }) : setPopupAvisos(true))}>
-                <IconeSino />
-                {contagemSino > 0 && <span className="ch-sino-n" aria-hidden="true">{contagemSino}</span>}
-              </button>
-              {armazem.conta && (
-                <button type="button" className="ch-perfil-btn" aria-label="Minha conta" onClick={() => irPara({ v: "conta" })}>
-                  <Avatar nome={painel.nome} foto={painel.perfil.foto} tamanho={40} />
-                </button>
-              )}
-            </div>
-          </header>
-
-          <section className="ch-hero" aria-label="Sua chama">
-            <div className="ch-hero-topo">
-              <div className="ch-hero-num">
-                <span className="ch-hero-sel so-claro-bloco">Chama acesa</span>
-                <span className={`ch-hero-n${String(estado.chama).length > 3 ? " longo" : ""}`}>{estado.chama}</span>
-                <span className="ch-hero-sub">{estado.chama === 1 ? "dia seguido com Deus" : "dias seguidos com Deus"}</span>
-                <span className="ch-hero-liga">Liga {sit.liga.nome} · {sit.posicao}º lugar</span>
-              </div>
-              <div className="ch-hero-chama"><Chama dias={estado.chama} tamanho={58} /></div>
-            </div>
-            <div className="ch-semana" aria-label="Sua semana">
-              {["S", "T", "Q", "Q", "S", "S", "D"].map((letra, i) => {
-                const data = somarDias(inicioSemana(hoje), i);
-                const feito = diasFeitos.has(data) || (data === hoje && feitoHoje);
-                const eHoje = data === hoje;
-                return (
-                  <div key={data}>
-                    <span aria-hidden="true">{letra}</span>
-                    <div className={`ch-q${feito ? " feito" : ""}${eHoje && !feito ? " hoje" : ""}`} role="img" aria-label={`${feito ? "Dia feito" : eHoje ? "Hoje" : "Sem registro"}: ${data.split("-").reverse().slice(0, 2).join("/")}`}><MiniChama /></div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="ch-xpl"><span><b>{estado.xp}</b> XP no total</span><span><b>{estado.xpSemana[inicioSemana(hoje)] ?? 0}</b> XP nesta semana</span></div>
-            <BarraTesouro brasas={estado.brasas} max={maxBrasas} talentos={estado.talentos ?? 0} onAbrir={() => irPara({ v: "tesouro" })} />
-          </section>
+          {topo}
+          <ChamaHero chama={estado.chama} feitoHoje={feitoHoje} restauravel={Boolean(estado.restauravel && hoje <= estado.restauravel.ate)} />
 
           {estado.restauravel && hoje <= estado.restauravel.ate && (
             <RestaurarCard
@@ -876,121 +886,50 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
               talentos={estado.talentos ?? 0}
               onLeitura={() => irPara({ v: "volta" })}
               onPratica={() => setVista({ v: "pratica" })}
-              onFazerDia={() => document.querySelector(".ch-dia")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              onFazerDia={() => document.querySelector(".ch-missao")?.scrollIntoView({ behavior: "smooth", block: "start" })}
               onTalentos={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) toast("A chama voltou!"); }}
             />
           )}
           {!feitoHoje && !estado.restauravel && <AvisoNoite brasas={estado.brasas} hora={painel.hora} chama={estado.chama} />}
 
-          <Hoje
+          <MissaoCard
             atual={atual}
             dia={conteudo(atual)}
             status={statusDoDia(estado, atual, hoje, pago, plataforma)}
             checks={estado.checks[atual]}
             jejum={Boolean(estado.jejum[atual])}
-            chama={estado.chama}
             onPasso={(passo) => {
               if (passo === "orou") prepararAudio(); // o toque que abre a oração destrava o áudio no iPhone
               irPara({ v: "passo", dia: atual, passo });
             }}
             onJejum={(valor) => void agir({ tipo: "jejum", dia: atual, valor })}
-            onPagamento={() => irPara({ v: "pagamento" })}
           />
+
+          <MetaSemanaCard meta={semana} proxima={nomeMeta(proxima)} onAbrir={() => irPara({ v: "metas" })} />
+          <BarraTesouro brasas={estado.brasas} max={maxBrasas} talentos={estado.talentos ?? 0} onAbrir={() => irPara({ v: "tesouro" })} />
 
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
           <FaixaVigilia estado={estado} />
-
-          <button type="button" className="ch-faixa-liga" onClick={() => irAba("liga")}>
-            <span className="pos">{sit.posicao}º</span>
-            <span className="nome">Liga {sit.liga.nome}{proximaLiga && sit.limites.sobem > 0 ? ` · até o ${sit.limites.sobem}º sobe` : ""}</span>
-            <span className="tempo">{tempoLiga}</span>
-          </button>
-
-          <button type="button" className="ch-proxima" onClick={() => irAba("conquistas")} aria-label={`Próxima meta: ${nomeMeta(proxima)}. Abrir as metas`}>
-            <Anel pct={(estado.chama / proxima) * 100} tam={48} espessura={4} texto={String(proxima)} tamTexto={proxima >= 1000 ? 11 : 13} rotulo={`${estado.chama} de ${proxima} dias`} />
-            <span className="tx">
-              <b>Próxima meta: {nomeMeta(proxima)}</b>
-              <span className="ch-trilho" aria-hidden="true"><i style={{ width: `${Math.min(100, (estado.chama / proxima) * 100)}%` }} /></span>
-              <small>{proxima - estado.chama === 1 ? "falta 1 dia" : `faltam ${proxima - estado.chama} dias`}</small>
-            </span>
-          </button>
 
           {visaoInstalar !== "nada" && !cartaoInstalarFechado && concl === 0 && <InstalarApp forcar={instalarForcar} onFechar={() => setCartaoInstalarFechado(true)} />}
           <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => setVista({ v: "pratica" })}>
             <span>Desafio da Palavra</span>
             <small>5 perguntas para ganhar XP e talentos</small>
           </button>
-          {feitoHoje && <button type="button" className="ch-btn ch-btn-claro" onClick={() => setConvidar(true)}>Convidar um amigo</button>}
-          <button type="button" className="ch-btn ch-btn-claro" onClick={() => void compartilhar()} disabled={estado.chama === 0 && concl === 0}>
-            Compartilhar minha chama
-          </button>
         </section>
       )}
 
-      {aba === "jornada" && (
-        <section className="ch-tela">
-          <header className="ch-tela-cab">
-            <span className="ch-data">Sua caminhada</span>
-            <h1>Jornada</h1>
-          </header>
-          <div className="ch-tres">
-            <div><b>{estado.chama}</b><span>{estado.chama === 1 ? "dia seguido" : "dias seguidos"}</span></div>
-            <div><b>{alcancadas.length}</b><span>{alcancadas.length === 1 ? "meta alcançada" : "metas alcançadas"}</span></div>
-            {capitulos !== null ? <div><b>{capitulos}</b><span>{capitulos === 1 ? "capítulo lido" : "capítulos lidos"}</span></div> : <div><b>{estado.xp}</b><span>XP no total</span></div>}
-          </div>
-          <PalavraNoCoracao total={totalVersos ?? 0} desde={estado.inicio} carregando={totalVersos === null} />
-
-          <section className="ch-mapa" aria-label="Mapa da chama">
-            <div className="ch-mapa-cab"><h2>Últimas 5 semanas</h2><span>cada quadrado = 1 dia</span></div>
-            <div className="ch-mapa-grade">
-              {["S", "T", "Q", "Q", "S", "S", "D"].map((l, i) => <span key={i} className="l" aria-hidden="true">{l}</span>)}
-              {Array.from({ length: 35 }, (_, i) => {
-                const data = somarDias(inicioSemana(somarDias(inicioSemana(hoje), -28)), i);
-                const feito = diasFeitos.has(data) || (data === hoje && feitoHoje);
-                const cls = feito ? "f" : data === hoje ? "h" : data > hoje ? "x" : "";
-                return <i key={data} className={cls} role="img" aria-label={`${data.split("-").reverse().slice(0, 2).join("/")}: ${feito ? "dia completo" : data > hoje ? "ainda não chegou" : "sem registro"}`} />;
-              })}
-            </div>
-            <div className="ch-legenda"><span>sem registro</span><i /><i className="f" /><span>dia completo</span></div>
-          </section>
-
-          <section className="ch-etapas" aria-label="Etapas">
-            <h2>Etapas</h2>
-            <div className="ch-etapa">
-              <div className="eixo"><div className={`bola ${concl >= TOTAL_DIAS ? "feita" : "agora"}`}>{concl >= TOTAL_DIAS ? <IconeCheck tam={16} largura={2.6} /> : <i />}</div><div className={`fio${concl >= TOTAL_DIAS ? " feito" : ""}`} /></div>
-              <div className="tx"><b>Jornada de {TOTAL_DIAS} dias</b><small>{concl >= TOTAL_DIAS ? (estado.concluidos[TOTAL_DIAS] ? `Concluída em ${dataCurta(estado.concluidos[TOTAL_DIAS])}` : "Concluída") : `${Math.min(concl, TOTAL_DIAS)} de ${TOTAL_DIAS} dias concluídos`}</small></div>
-            </div>
-            <div className="ch-etapa">
-              <div className="eixo"><div className={`bola ${concl >= TOTAL_DIAS ? "agora" : "depois"}`}>{concl >= TOTAL_DIAS && <i />}</div><div className="fio" /></div>
-              <div className="tx"><b>Dias contínuos</b><small>{concl >= TOTAL_DIAS ? `Palavra do plano + oração + missão · dia ${atual}` : `Começam depois do dia ${TOTAL_DIAS}`}</small></div>
-            </div>
-            <div className="ch-etapa">
-              <div className="eixo"><div className="bola depois" /></div>
-              <div className="tx"><b>Próxima meta · {diasTxt(proxima)}</b><small>{proxima - estado.chama === 1 ? "Falta 1 dia de chama" : `Faltam ${proxima - estado.chama} dias de chama`}</small></div>
-            </div>
-          </section>
-
-          <section aria-label={`Os ${TOTAL_DIAS} dias da jornada`}>
-            <h2>Os {TOTAL_DIAS} dias</h2>
-            <ol className="ch-dias21">
-              {Array.from({ length: TOTAL_DIAS }, (_, i) => i + 1).map((n) => {
-                const st = statusDoDia(estado, n, hoje, pago, plataforma);
-                return (
-                  <li key={n}>
-                    <button type="button" className={`ch-dia21 ${st}${n === atual ? " atual" : ""}`} onClick={() => (st === "hoje" ? setAba("hoje") : abrirDia(n))} aria-label={`Dia ${n}: ${ROTULO[st]}`}>
-                      {st === "feito" ? <IconeCheck tam={18} largura={2.6} /> : n}
-                    </button>
-                    <small>{ROTULO_CURTO[st]}</small>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        </section>
+      {aba === "irmaos" && (
+        armazem.amigos ? (
+          <IrmaosTela amigos={armazem.amigos} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} />
+        ) : (
+          <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Irmãos</h1><p className="ch-suave">Os irmãos ainda não estão disponíveis neste teste.</p></section>
+        )
       )}
 
       {aba === "liga" && (
         <section className="ch-tela">
+          {topo}
           <header className="ch-liga-cab">
             <div>
               <span className="ch-data">Liga da semana</span>
@@ -998,9 +937,6 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
             </div>
             <span className="ch-tempo">termina em {tempoLiga}</span>
           </header>
-          {armazem.amigos && (
-            <button type="button" className="ch-btn ch-btn-claro" onClick={() => irPara({ v: "amigos", aba: "feed" })}>👥 Amigos e feed de conquistas</button>
-          )}
           <div className="ch-ligas-barra" aria-hidden="true">{painel.ligas.ligas.map((lg, i) => <i key={lg.id} className={i <= estado.liga.indice ? "on" : ""} />)}</div>
           <p className="ch-ligas-nomes">
             {painel.ligas.ligas.map((lg, i) => <span key={lg.id}>{i > 0 ? " · " : ""}{i === estado.liga.indice ? <b>{lg.nome}</b> : lg.nome}</span>)}
@@ -1008,7 +944,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
           <p className="ch-suave" style={{ margin: 0 }}>
             Você está em {sit.posicao}º lugar{eu ? ` com ${eu.xp} XP` : ""}. {sit.liga.descricao ? `${sit.liga.descricao} ` : ""}{regraLiga ? `${regraLiga}.` : ""}
           </p>
-          <Anuncio tela="liga" premium={premium || !android} />
+          <Anuncio tela="liga" premium={premium} />
           {sit.modo === "real" && <p className="ch-liga-real">Ranking com membros de verdade da sua liga: aparecem só o primeiro nome e a foto.</p>}
 
           {sit.linhas.length >= 3 && (
@@ -1048,71 +984,6 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
       )}
 
       {aba === "biblia" && <Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} />}
-
-      {aba === "conquistas" && (
-        <section className="ch-tela">
-          <header className="ch-tela-cab">
-            <span className="ch-data">{alcancadas.length} {alcancadas.length === 1 ? "alcançada" : "alcançadas"}</span>
-            <h1>Metas da chama</h1>
-          </header>
-
-          <section className="ch-prox-meta" aria-label="Próxima meta">
-            <Anel pct={(estado.chama / proxima) * 100} tam={84} espessura={8} texto={String(proxima)} tamTexto={proxima >= 1000 ? 17 : 22} rotulo={`${estado.chama} de ${proxima} dias`} />
-            <div className="tx">
-              <span className="et">Próxima meta · {proxima - estado.chama === 1 ? "falta 1 dia" : `faltam ${proxima - estado.chama} dias`}</span>
-              <b>{nomeMeta(proxima)}</b>
-              <small>O estudo desta meta abre no dia {proxima}</small>
-            </div>
-          </section>
-
-          <ul className="ch-medalhas-grade" aria-label="Todas as metas">
-            {[...new Set([...diasMetas, ...alcancadas.map((m) => m.dia), proxima])].sort((x, y) => x - y).map((n) => {
-              const ok = alcancadas.some((m) => m.dia === n);
-              const eProx = !ok && n === proxima;
-              const tam = n >= 1000 ? " maior2" : n >= 100 ? " maior" : "";
-              const m = alcancadas.find((x) => x.dia === n);
-              return (
-                <li key={n}>
-                  <button type="button" disabled={!ok} aria-label={`Meta de ${diasTxt(n)}: ${ok ? "alcançada, abrir o estudo" : eProx ? "próxima" : "bloqueada"}`} onClick={() => ok && irPara({ v: "estudo", dia: n })}>
-                    <span className={`ch-losango${tam}${ok ? " acesa" : eProx ? " proxima" : ""}`}><span>{n}</span></span>
-                    <small>{ok ? (m?.estudo ? "estudo" : "alcançada") : eProx ? "próxima" : "bloqueada"}</small>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          {estado.medalhas.includes("jornada") && (
-            <div className="ch-ganho medalha">🏆 <b>{NOME_JORNADA.nome}</b><small>{NOME_JORNADA.texto}</small></div>
-          )}
-          <div className="ch-card">
-            <h2>Seu perfil</h2>
-            <p className="ch-suave">{estado.xp} XP no total · {estado.xpSemana[inicioSemana(hoje)] ?? 0} XP nesta semana · liga {sit.liga.nome}. Maior sequência: {diasTxt(estado.maior)}.</p>
-            {armazem.conta && <button type="button" className="ch-btn ch-btn-claro" onClick={() => irPara({ v: "conta" })}>Minha conta (nome, foto e ranking)</button>}
-          </div>
-          {visaoInstalar !== "nada" && <InstalarApp forcar={instalarForcar} />}
-          <div className="ch-card" data-tour="amigos">
-            <h2>Amigos</h2>
-            <p className="ch-suave">{estado.amigos === 0 ? "Nenhum amigo aceitou ainda." : estado.amigos === 1 ? "1 amigo aceitou o convite e começou a jornada." : `${estado.amigos} amigos aceitaram o convite e começaram a jornada.`} Quando um amigo completa o dia 1, você ganha {XP.convite} XP e 1 brasa guardada.</p>
-            {armazem.amigos && <button type="button" className="ch-btn" onClick={() => irPara({ v: "amigos", aba: "feed" })}>Ver amigos e feed</button>}
-            <button type="button" className={armazem.amigos ? "ch-btn ch-btn-claro" : "ch-btn"} onClick={() => setConvidar(true)}>Convidar um amigo</button>
-          </div>
-          <div className="ch-card" data-tour="guardados">
-            <h2>Guardados no coração</h2>
-            <p className="ch-suave">{(() => { const n = versiculosGuardados(estado.extras?.versos); return n === 0 ? "Acerte o mesmo versículo 3 vezes no Desafio da Palavra para guardá-lo aqui." : `${n === 1 ? "1 versículo guardado" : `${n} versículos guardados`}. “Escondi a tua palavra no meu coração.” Salmos 119:11`; })()}</p>
-            <button type="button" className="ch-btn ch-btn-claro" onClick={() => setVista({ v: "pratica" })}>Fazer o Desafio da Palavra</button>
-          </div>
-          <div className="ch-card">
-            <h2>Brasas e talentos</h2>
-            <p className="ch-suave">Você ganha 1 brasa a cada 7 dias de chama (no máximo {maxBrasas}). Se pular um dia, a brasa é usada sozinha e a chama não apaga. Você tem {estado.talentos ?? 0} talentos para gastar no Tesouro.</p>
-            <div className="ch-brasas grande">{Array.from({ length: maxBrasas }, (_, i) => <i key={i} className={i < estado.brasas ? "" : "vazia"} />)}</div>
-            <button type="button" className="ch-btn" onClick={() => irPara({ v: "tesouro" })}>Abrir o Tesouro</button>
-          </div>
-          <button type="button" className="ch-btn ch-btn-claro" onClick={() => void papelDeParede()}>Papel de parede da chama</button>
-          <button type="button" className="ch-btn ch-btn-claro" onClick={() => setReverTour(true)}>Ver o tour de novo</button>
-          {onAreaMembros && <button type="button" className="ch-link" onClick={onAreaMembros}>Voltar para a área de membros</button>}
-        </section>
-      )}
 
       <nav className="ch-nav" aria-label="Seções do app">
         <div className="ch-nav-barra">
@@ -1187,63 +1058,6 @@ function Faixa({ tom, children, onFechar }: { tom: "brasa" | "apagou"; children:
       <p>{children}</p>
       <button type="button" onClick={onFechar} aria-label="Fechar aviso">✕</button>
     </div>
-  );
-}
-
-function Hoje(p: {
-  atual: number; dia?: Dia; status: StatusDia; checks?: Partial<Record<Check, boolean>>; jejum: boolean; chama: number;
-  onPasso: (c: Check) => void; onJejum: (v: boolean) => void; onPagamento: () => void;
-}) {
-  if (p.status === "pago") {
-    return (
-      <div className="ch-card ch-trava">
-        <span className="ch-etiqueta">Dia {p.atual}</span>
-        <h2>Sua chama tem {diasTxt(p.chama)}</h2>
-        <p className="ch-suave">Seus 3 dias grátis acabaram. Para continuar a jornada, escolha como seguir: vitalício ou mensal. Seu progresso fica guardado.</p>
-        <button type="button" className="ch-btn ch-btn-grande" onClick={p.onPagamento}>Continuar a jornada</button>
-      </div>
-    );
-  }
-  if (p.status === "amanha") {
-    return (
-      <div className="ch-card ch-trava">
-        <span className="ch-etiqueta">Dia {p.atual - 1} concluído</span>
-        <h2>Volte amanhã</h2>
-        <p className="ch-suave">O dia {p.atual} abre amanhã. O fogo se alimenta um pouco por dia, e você já fez a sua parte hoje.</p>
-      </div>
-    );
-  }
-  const c = p.checks ?? {};
-  const itens: { id: Check; nome: string; dica: string; icone: React.ReactNode }[] = [
-    { id: "leu", nome: "Palavra", dica: [p.dia?.referencia, p.dia?.titulo].filter(Boolean).join(" · ") || "versículo e reflexão", icone: <IconeLivro /> },
-    { id: "orou", nome: "Oração", dica: "ore pelo que leu", icone: <IconeCoracao /> },
-    { id: "missao", nome: "Missão do dia", dica: p.dia?.missao || "uma tarefa pequena", icone: <IconeEnvio /> },
-  ];
-  const feitos = itens.filter((it) => c[it.id]).length;
-  const proximaId = itens.find((it) => !c[it.id])?.id;
-  return (
-    <section className="ch-dia" aria-label="Seu dia com Deus">
-      <div className="ch-dia-cab"><h2>Seu dia com Deus</h2><span>{feitos} de 3</span></div>
-      <div className="ch-dia-barra" role="progressbar" aria-label="Tarefas do dia" aria-valuemin={0} aria-valuemax={3} aria-valuenow={feitos}><i style={{ width: `${(feitos / 3) * 100}%` }} /></div>
-      <p className="ch-dia-cap">{p.atual > TOTAL_DIAS ? `Dia ${p.atual}` : `Dia ${p.atual} de ${TOTAL_DIAS}`}</p>
-      {itens.map((it) => {
-        const feito = Boolean(c[it.id]);
-        const eProxima = it.id === proximaId;
-        return (
-          <button key={it.id} type="button" className={`ch-tarefa${feito ? " feito" : ""}${eProxima ? " proxima" : ""}`} onClick={() => p.onPasso(it.id)}>
-            <span className="ico" aria-hidden="true">{feito ? <IconeCheck /> : it.icone}</span>
-            <span className="tx"><b>{it.nome}{feito ? <span className="sr-so"> (feita)</span> : null}</b><small>{it.dica}</small></span>
-            {eProxima && <span className="comecar">Começar</span>}
-          </button>
-        );
-      })}
-      {p.dia?.jejum && (
-        <label className="ch-jejum" aria-label="Jejum opcional">
-          <input type="checkbox" checked={p.jejum} onChange={(e) => p.onJejum(e.target.checked)} />
-          <span><b>Jejum (opcional)</b><small>{p.dia.jejum}</small></span>
-        </label>
-      )}
-    </section>
   );
 }
 
@@ -1393,7 +1207,7 @@ function Vazio({ onVoltar }: { onVoltar: () => void }) {
   );
 }
 
-function Acendeu({ chama, r, cobrar, convitePremium, premium, onVerPremium, nomeMeta, onContinuar, onCompartilhar, extra }: { cobrar?: React.ReactNode | null; convitePremium: boolean; premium: boolean; onVerPremium: () => void; extra?: React.ReactNode; chama: number; r: Pick<RespostaAcao, "completouDia" | "novasMedalhas" | "ganhouBrasa" | "xpGanho">; nomeMeta: (id: string) => string; onContinuar: () => void; onCompartilhar: () => void }) {
+function Acendeu({ chama, r, convitePremium, premium, onVerPremium, nomeMeta, onContinuar, onCompartilhar, onConvidar, extra }: { onConvidar: () => void; convitePremium: boolean; premium: boolean; onVerPremium: () => void; extra?: React.ReactNode; chama: number; r: Pick<RespostaAcao, "completouDia" | "novasMedalhas" | "ganhouBrasa" | "xpGanho">; nomeMeta: (id: string) => string; onContinuar: () => void; onCompartilhar: () => void }) {
   return (
     <div className="ch-cheia ch-acendeu">
       <Chama dias={chama} acendendo tamanho={130} />
@@ -1401,14 +1215,6 @@ function Acendeu({ chama, r, cobrar, convitePremium, premium, onVerPremium, nome
       <p className="ch-grande">{diasTxt(chama)} de chama</p>
       <p className="ch-suave">Dia {r.completouDia} concluído. Volte amanhã para alimentar o fogo.</p>
       {r.xpGanho > 0 && <div className="ch-pill">⚡ +{r.xpGanho} XP neste dia</div>}
-      {cobrar != null && (
-        <div className="ch-card ch-oferta">
-          <span className="ch-etiqueta">Último dia grátis</span>
-          <h2>Garanta a sua jornada</h2>
-          <p>Seus 3 dias grátis terminam hoje. A partir de amanhã o app pede uma das duas opções abaixo. Seu progresso fica guardado e a Bíblia continua grátis.</p>
-          {cobrar}
-        </div>
-      )}
       {r.ganhouBrasa && <div className="ch-ganho"><i className="ch-brasa-i" /> Você ganhou uma <b>brasa guardada</b>. Ela salva a chama se você pular um dia.</div>}
       {r.novasMedalhas.map((m) => (m === "jornada"
         ? <div key={m} className="ch-ganho medalha">🏆 Nova medalha: <b>{NOME_JORNADA.nome}</b><small>{NOME_JORNADA.texto}</small></div>
@@ -1416,6 +1222,7 @@ function Acendeu({ chama, r, cobrar, convitePremium, premium, onVerPremium, nome
       ))}
       <button type="button" className="ch-btn ch-btn-grande" onClick={onContinuar}>Continuar</button>
       {extra}
+      <button type="button" className="ch-btn ch-btn-claro" onClick={onConvidar}>Convidar um irmão</button>
       <button type="button" className="ch-btn ch-btn-claro" onClick={onCompartilhar}>Compartilhar minha chama</button>
       {convitePremium && <ConvitePremium onVer={onVerPremium} />}
       <Anuncio tela="dia-concluido" premium={premium} />

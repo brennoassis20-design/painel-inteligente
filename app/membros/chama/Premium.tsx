@@ -77,6 +77,56 @@ export function PremiumTela({ playLigado, onComprar, onVoltar }: { playLigado: b
   );
 }
 
+/**
+ * Tela "Seja Premium" da WEB/iPhone: o Premium é cobrado pela Eduzz (link com origem/UTM montado pelo chamador).
+ * Nunca é usada no app Android (lá só Google Play).
+ */
+export function PremiumWebTela({ hrefs, onVoltar }: { hrefs: { vitalicio: string | null; mensal: string | null }; onVoltar: () => void }) {
+  const [plano, setPlano] = useState<"vitalicio" | "mensal">("vitalicio");
+  const p = precosDe("web");
+  const href = hrefs[plano];
+  const temLink = Boolean(hrefs.vitalicio || hrefs.mensal);
+  return (
+    <div className="ch-cheia ch-pag ch-premium">
+      <header className="ch-pag-cab">
+        <span className="ch-pag-selo">★ {NOME_PREMIUM}</span>
+        <h1>O Chama Acesa é grátis.<br />O Premium ajuda a mantê-lo.</h1>
+        <p>Sua chama, os 21 dias, a Bíblia, a liga e os irmãos continuam grátis para sempre. O Premium acrescenta conforto e apoia o projeto.</p>
+      </header>
+      <ul className="ch-beneficios">
+        {BENEFICIOS_PREMIUM.map((b) => <li key={b}>{b}</li>)}
+      </ul>
+      {temLink ? (
+        <div className="ch-ofertas">
+          <div role="radiogroup" aria-label="Escolha seu plano" style={{ display: "grid", gap: 10 }}>
+            <label className="ch-plano vit" data-plano="vitalicio">
+              <input type="radio" name="plano-chama-web" value="vitalicio" checked={plano === "vitalicio"} onChange={() => setPlano("vitalicio")} />
+              <span className="selo">Melhor valor</span>
+              <span className="nm">Vitalício</span>
+              <span className="grande">{p.vitalicio}</span>
+              <span className="ap">Pagamento único, use para sempre.</span>
+            </label>
+            <label className="ch-plano" data-plano="mensal">
+              <input type="radio" name="plano-chama-web" value="mensal" checked={plano === "mensal"} onChange={() => setPlano("mensal")} />
+              <span className="nm">Mensal</span>
+              <span className="ap">{p.mensal} por mês · cancele quando quiser</span>
+            </label>
+          </div>
+          {href ? (
+            <a className="ch-btn ch-btn-grande" href={href} target="_blank" rel="noreferrer">{plano === "vitalicio" ? "Quero o Premium vitalício" : "Quero o Premium mensal"}</a>
+          ) : (
+            <p className="ch-nota">Este plano ainda não está disponível. Escolha o outro.</p>
+          )}
+          <p className="ch-pag-rodape">Pagamento seguro pela Eduzz. Todo o resto do app continua grátis, para sempre.</p>
+        </div>
+      ) : (
+        <p className="ch-nota" role="status">Premium disponível em breve. Enquanto isso, todo o app continua grátis para você.</p>
+      )}
+      <button type="button" className="ch-link" onClick={onVoltar}>Agora não</button>
+    </div>
+  );
+}
+
 /** Botão "Restaurar compras" (Minha conta, só no Android com a cobrança ligada). */
 export function RestaurarCompras({ onRestaurar }: { onRestaurar: () => Promise<string> }) {
   const [msg, setMsg] = useState("");
