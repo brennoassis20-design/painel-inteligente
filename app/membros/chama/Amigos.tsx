@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { interpretarBusca, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
+import { interpretarBusca, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
@@ -81,7 +81,7 @@ const REACOES: { tipo: TipoReacao; emoji: string; nome: string }[] = [
 ];
 
 /** Feed de conquistas. modo "todos" = todos os irmãos (feed global); "amigos" = só quem eu sigo. */
-export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void }) {
+export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou, onIrHoje, listaAmigos }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void; onIrHoje?: () => void; listaAmigos?: PessoaAmigo[] }) {
   const [itens, setItens] = useState<ItemFeed[] | null>(null);
   const buscarPagina = useCallback((cursor?: string | null) => (modo === "todos" ? amigos.feedGlobal(cursor) : amigos.feed(cursor)), [amigos, modo]);
   const [proximo, setProximo] = useState<string | null>(null);
@@ -139,11 +139,25 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
 
   if (!itens) return erro ? <p role="alert" className="ch-nota">{erro}</p> : <p className="ch-suave">Abrindo o feed…</p>;
   if (!itens.length) {
+    const v = vazioDoFeed(modo, listaAmigos?.length ?? 0);
     return (
       <div className="ch-card ch-am-vazio">
-        <h2>Nada por aqui ainda</h2>
-        <p className="ch-suave">{modo === "todos" ? "Quando alguém bater uma meta ou concluir um plano, aparece aqui. Convide um irmão e comece a jornada junto." : "Quando um amigo bater uma meta ou concluir um plano, aparece aqui. Comece achando um amigo pelo código."}</p>
-        <button type="button" className="ch-btn" onClick={onAdicionar}>{modo === "todos" ? "Convidar um irmão" : "Adicionar um amigo"}</button>
+        <h2>{v.titulo}</h2>
+        <p className="ch-suave">{v.texto}</p>
+        {v.mostrarLista && (
+          <ul className="ch-am-lista" aria-label="Seus amigos">
+            {(listaAmigos ?? []).map((p) => (
+              <li key={p.codigo} className="ch-am-pessoa">
+                <button type="button" className="ch-am-abrir" onClick={() => onVerPerfil(p.codigo)} aria-label={`Ver o perfil de ${p.nome}`}>
+                  <Avatar nome={p.nome} foto={p.foto} tamanho={44} />
+                  <span className="ch-am-nome"><b>{p.nome}</b><small>🔥 {p.chama} {p.chama === 1 ? "dia" : "dias"}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {onIrHoje && <button type="button" className="ch-btn" onClick={onIrHoje}>Ir para o Hoje</button>}
+        <button type="button" className="ch-btn ch-btn-claro" onClick={onAdicionar}>{modo === "todos" ? "Convidar um irmão" : "Adicionar um amigo"}</button>
       </div>
     );
   }

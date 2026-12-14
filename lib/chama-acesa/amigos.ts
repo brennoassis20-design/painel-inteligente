@@ -150,8 +150,8 @@ export function podeVerPerfilCompleto(eu: string, outro: string, outroMostra: bo
 
 // ---------------------------------------------------------------- feed
 
-export type TipoFeed = "meta" | "restaurada" | "plano" | "liga" | "versos";
-export const TIPOS_FEED: readonly TipoFeed[] = ["meta", "restaurada", "plano", "liga", "versos"];
+export type TipoFeed = "meta" | "restaurada" | "plano" | "liga" | "versos" | "dia";
+export const TIPOS_FEED: readonly TipoFeed[] = ["meta", "restaurada", "plano", "liga", "versos", "dia"];
 export const TIPOS_REACAO = ["aquecer", "amem"] as const;
 export type TipoReacao = (typeof TIPOS_REACAO)[number];
 
@@ -169,6 +169,7 @@ export function textoDoFeed(nome: string, tipo: string, dados: Record<string, un
     case "plano": return `${nome} concluiu o plano “${String(d.nome ?? "de leitura").slice(0, 80)}” 📖`;
     case "liga": return `${nome} subiu para a Liga ${String(d.liga ?? "").slice(0, 40)} 🏆`.replace("Liga  ", "Liga ").trim();
     case "versos": return `${nome} já guardou ${num(d.n).toLocaleString("pt-BR")} versículos no coração 💛`;
+    case "dia": return num(d.chama) > 1 ? `${nome} acendeu a chama hoje · ${dias(num(d.chama))} seguidos 🔥` : `${nome} acendeu a chama hoje 🔥`;
     default: return `${nome} teve uma conquista 🔥`;
   }
 }
@@ -193,6 +194,23 @@ export function eventosDaTransicao(
     out.push({ tipo: "liga", dados: { liga: nomeDaLiga(rd.para), indice: rd.para }, chave: `liga:${rd.semana}` });
   }
   return out;
+}
+
+/** Estado vazio do feed: texto e se mostra a lista de amigos (aba Amigos com amigos mas sem eventos) no lugar do "nada por aqui". */
+export function vazioDoFeed(modo: "todos" | "amigos", nAmigos: number): { titulo: string; texto: string; mostrarLista: boolean; botao: "hoje" | "convidar" | "adicionar" } {
+  if (modo === "amigos" && nAmigos > 0) return { titulo: "Seus amigos", texto: "Ainda não tem conquista por aqui. Quando um amigo acender a chama, aparece neste feed.", mostrarLista: true, botao: "hoje" };
+  return {
+    titulo: "Ainda não tem conquista por aqui",
+    texto: modo === "todos" ? "Cumpra o dia de hoje e apareça para os irmãos. Convide alguém para a jornada ficar mais forte." : "Cumpra o dia de hoje e apareça para os irmãos. Para ver os amigos aqui, comece achando um pelo código.",
+    mostrarLista: false,
+    botao: "hoje",
+  };
+}
+
+/** Cumpriu o dia: um evento por pessoa por dia (chave `dia:AAAA-MM-DD`, data de São Paulo). null se o dia não foi concluído agora. */
+export function eventoDia(hoje: string, chama: number, completouDia: number | null | undefined): EventoFeed | null {
+  if (completouDia == null || !/^\d{4}-\d{2}-\d{2}$/.test(hoje)) return null;
+  return { tipo: "dia", dados: { chama: Math.max(0, Math.floor(chama)), dia: completouDia }, chave: `dia:${hoje}` };
 }
 
 /** Evento do plano bíblico concluído (null se ainda não terminou). */

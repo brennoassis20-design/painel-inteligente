@@ -188,3 +188,41 @@ test("armazém local: limite de 30 buscas por hora", async () => {
   for (let i = 0; i < 30; i += 1) await a.buscar("00000000");
   await assert.rejects(a.buscar("00000000"), /Muitas buscas/);
 });
+
+// ---- feed com vida (evento "dia") e estado vazio
+import { eventoDia, vazioDoFeed } from "../lib/chama-acesa/amigos.ts";
+import { aplicarAcao, estadoVazio } from "../lib/chama-acesa/regras.ts";
+
+test("evento dia: chave por data, texto com a chama, só quando cumpriu o dia", () => {
+  const e = eventoDia("2026-12-13", 5, 5);
+  assert.equal(e.tipo, "dia");
+  assert.equal(e.chave, "dia:2026-12-13");
+  assert.equal(textoDoFeed("Ana", e.tipo, e.dados), "Ana acendeu a chama hoje · 5 dias seguidos 🔥");
+  assert.equal(textoDoFeed("Ana", "dia", { chama: 1 }), "Ana acendeu a chama hoje 🔥");
+  assert.equal(eventoDia("2026-12-13", 5, null), null);
+  assert.equal(eventoDia("lixo", 5, 5), null);
+  assert.notEqual(eventoDia("2026-12-14", 6, 6).chave, e.chave); // 1 por dia
+});
+
+test("evento dia sai uma vez só: completar o dia gera; checar de novo no mesmo dia não", () => {
+  const hoje = "2026-12-13";
+  let est = { ...estadoVazio(), inicio: hoje };
+  const eventos = [];
+  for (const check of ["leu", "orou", "missao", "leu", "orou", "missao"]) {
+    const r = aplicarAcao(est, { tipo: "check", dia: 1, check }, hoje, true, DIAS_METAS_PADRAO, { agora: Date.now(), maxBrasas: 2, plataforma: "web" });
+    est = r.estado;
+    const ev = eventoDia(hoje, r.estado.chama, r.completouDia);
+    if (ev) eventos.push(ev);
+  }
+  assert.equal(eventos.length, 1);
+  assert.equal(eventos[0].chave, `dia:${hoje}`);
+  assert.equal(eventos[0].dados.chama, 1);
+});
+
+test("estado vazio: aba Amigos com amigos mostra a lista; sem amigos e Todos mostram o convite", () => {
+  assert.equal(vazioDoFeed("amigos", 64).mostrarLista, true);
+  assert.equal(vazioDoFeed("amigos", 0).mostrarLista, false);
+  assert.equal(vazioDoFeed("todos", 64).mostrarLista, false);
+  assert.match(vazioDoFeed("todos", 0).titulo, /Ainda não tem conquista por aqui/);
+  assert.match(vazioDoFeed("todos", 0).texto, /Cumpra o dia de hoje/);
+});

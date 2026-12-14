@@ -989,7 +989,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
 
       {aba === "irmaos" && (
         armazem.amigos ? (
-          <IrmaosTela amigos={armazem.amigos} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} />
+          <IrmaosTela amigos={armazem.amigos} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} />
         ) : (
           <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Irmãos</h1><p className="ch-suave">Os irmãos ainda não estão disponíveis neste teste.</p></section>
         )

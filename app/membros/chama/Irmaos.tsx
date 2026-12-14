@@ -12,7 +12,7 @@ import "./telas-b.css";
 type Segmento = "todos" | "amigos" | "pedidos";
 const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu certo. Tente de novo.");
 
-export function IrmaosTela({ amigos, topo, onConvidar, onMudou }: { amigos: ArmazemAmigos; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void }) {
+export function IrmaosTela({ amigos, topo, onConvidar, onMudou, onIrHoje }: { amigos: ArmazemAmigos; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void }) {
   const [seg, setSeg] = useState<Segmento>("todos");
   const [lista, setLista] = useState<ListaAmigos | null>(null);
   const [vez, setVez] = useState(0);
@@ -97,8 +97,8 @@ export function IrmaosTela({ amigos, topo, onConvidar, onMudou }: { amigos: Arma
         </ul>
       ) : <p className="ch-nota">Não encontramos ninguém com esse código ou e-mail.</p>)}
 
-      {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
-      {seg === "amigos" && <Feed key={`a${vez}`} amigos={amigos} modo="amigos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onMudou={() => void carregarLista()} />}
+      {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
+      {seg === "amigos" && <Feed key={`a${vez}`} amigos={amigos} modo="amigos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} listaAmigos={(lista?.seguindo ?? []).filter((q) => q.relacao === "amigos" || q.relacao === "seguindo")} onMudou={() => void carregarLista()} />}
       {seg === "pedidos" && (
         <ul className="ch-am-lista" aria-label="Pedidos de amizade">
           {pedidos.map((q) => (

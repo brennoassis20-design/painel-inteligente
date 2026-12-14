@@ -12,7 +12,7 @@ import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { plataformaDoRequest, type Plataforma } from "@/lib/chama-acesa/plataforma";
 import { SORTEIOS_MANA } from "@/lib/chama-acesa/mana";
-import { eventosDaTransicao } from "@/lib/chama-acesa/amigos";
+import { eventoDia, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
 import { registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
 import { aplicarAcao, atualizarParaHoje, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
     // Depois de gravar, o que não depende um do outro roda junto: feed, prêmio do convite, ranking e lista de amigos.
     const [, , ranking, amigosLista] = await Promise.all([
-      registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta")),
+      registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta").concat(eventoDia(hoje, r.estado.chama, r.completouDia) ?? [])),
       // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
       r.completouDia === 1 ? premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e)) : Promise.resolve(false),
       rankingAtual(r.estado, hoje, user, area, conta),
