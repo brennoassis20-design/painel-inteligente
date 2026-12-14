@@ -12,7 +12,7 @@ import { CodigoConta } from "./Amigos";
 import { IconeCamera, IconeVoltar } from "./Icones";
 
 /** Tela "Conta": nome de exibição, foto, e-mail (só leitura), plano, preferência do ranking e sair. */
-export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, onNotificacoes, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
+export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, onNotificacoes, dicaAvisos, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
   /** Resumo no topo (talentos, brasas, versículos, maná). */
   topo?: React.ReactNode;
   armazem: ArmazemConta;
@@ -42,6 +42,8 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
   onMudou: () => void;
   onAssinar: () => void;
   onSair?: () => void;
+  /** Dica discreta quando o aparelho bloqueou as notificações (como liberar nos ajustes). */
+  dicaAvisos?: string;
   /** Abre o painel de avisos (lembrete diário e notificações). */
   onNotificacoes?: () => void;
 }) {
@@ -143,6 +145,7 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
       {codigo && <CodigoConta codigo={codigo} link={linkConvite ?? ""} texto={textoConvite ?? ""} />}
 
       <section className="ch-cartao lista" aria-label="Configurações">
+        {dicaAvisos && <p className="ch-nota ch-dica-avisos" role="note">{dicaAvisos}</p>}
         <div className="ch-item"><span>Notificações</span>{onNotificacoes ? <button type="button" className="ch-link" onClick={onNotificacoes}>{lembrete ? `Lembrete às ${lembrete}` : "Ligar avisos"}</button> : <span className="v">{lembrete ?? "Desligado"}</span>}</div>
         <div className="ch-item">
           <span id="ch-rotulo-aparencia">Aparência</span>

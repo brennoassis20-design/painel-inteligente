@@ -16,10 +16,13 @@ const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu cert
 
 type VistaMsg = { v: "lista" } | { v: "conversa"; codigo: string };
 
-export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial, onNaoLidas, onPremium, topo, onConvidar, onMudou, onIrHoje }: { amigos: ArmazemAmigos; chat?: ArmazemChat; naoLidas?: number; abrirChat?: string | null; abrirInicial?: { v: "lista" } | { v: "conversa"; codigo: string } | null; onNaoLidas?: () => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void }) {
+export function IrmaosTela({ amigos, chat, naoLidas = 0, abrirChat, abrirInicial, onNaoLidas, onPremium, topo, onConvidar, onMudou, onIrHoje, onConversaAberta }: { amigos: ArmazemAmigos; chat?: ArmazemChat; naoLidas?: number; abrirChat?: string | null; abrirInicial?: { v: "lista" } | { v: "conversa"; codigo: string } | null; onNaoLidas?: () => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void; onConversaAberta?: () => void }) {
   const [msg, setMsg] = useState<VistaMsg | null>(abrirChat ? { v: "conversa", codigo: abrirChat } : abrirInicial ?? null);
   // Toque no aviso (push) com o app já aberto: abre a conversa.
   useEffect(() => { if (abrirChat) setMsg({ v: "conversa", codigo: abrirChat }); }, [abrirChat]);
+  // Abrir uma conversa: ChamaApp pode perguntar das notificações (uma vez, se ainda não ligou).
+  useEffect(() => { if (msg?.v === "conversa") onConversaAberta?.(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msg?.v === "conversa"]);
   const [seg, setSeg] = useState<Segmento>("todos");
   const [lista, setLista] = useState<ListaAmigos | null>(null);
   const [vez, setVez] = useState(0);

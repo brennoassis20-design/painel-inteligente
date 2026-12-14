@@ -29,7 +29,9 @@ import { temAudio } from "@/lib/chama-acesa/audios";
 import { ManaPronto, ManaTela, PalavraNoCoracao, ResumoConta } from "./Mana";
 import { contarVersosLidos, marcoAlcancado } from "@/lib/chama-acesa/versos-lidos";
 import { InstalarApp, useVisaoInstalar, type ForcarInstalacao } from "./Instalar";
-import { pushPermission } from "../app";
+import { platform as sistemaDoAparelho, pushPermission } from "../app";
+import { CHAVE_AVISOS, decidirCartaoAvisos, dicaPermissaoNegada, lerEstado, numeroDoBadge, registrarAbertura, registrarPedido, type Momento, type VarianteAvisos } from "@/lib/chama-acesa/avisos-regra";
+import { CartaoAvisos } from "./CartaoAvisos";
 import { compartilharCartao, gerarCartao, gerarPapelDeParede } from "@/lib/chama-acesa/cartao";
 import { atualizarSelo, completouHoje } from "@/lib/chama-acesa/selo";
 import { tagLink } from "@/lib/membros-utm";
@@ -112,7 +114,7 @@ const gravarLocal = (chave: string, valor: string) => {
 export interface ChamaAppProps {
   armazem: Armazem;
   /** Bancada: abre direto numa tela (ex.: meta batida de N dias). */
-  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "chat"; ver: "lista" | "conversa"; codigo?: string } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
+  cenaForcada?: { tipo: "meta"; dia: number } | { tipo: "chat"; ver: "lista" | "conversa"; codigo?: string } | { tipo: "amigos"; aba: AbaAmigos } | { tipo: "avisos"; variante: "ios" | "ios-instalado" | "android" } | { tipo: "premium" | "conta" | "devocional" | "perfil" | "irmaos" | "liga" | "celebracao-dia" | "metas" | "bau" };
   marca?: string;
   /** Android: força a cobrança do Google ligada/desligada (bancada). Padrão: NEXT_PUBLIC_CHAMA_PLAY_BILLING=on. */
   playBilling?: boolean;
@@ -139,7 +141,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" || cenaForcada?.tipo === "chat" ? "irmaos" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
-  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
+  const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" || cenaForcada.tipo === "avisos" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
@@ -222,6 +224,34 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const vistasTodas = juntarVistas(vistasNov, painel?.estado.extras?.novidadesVistas);
   const novidadesNovas = painel ? contarNaoVistas(NOVIDADES_DA_PLATAFORMA, vistasTodas, painel.estado.inicio) : 0;
   const tourFalta = tourPendente(tourLocal, painel?.estado.extras?.tourVersao);
+
+  // Pedir as notificações nos momentos certos (regra: avisos-regra.ts): depois do tour, 2ª abertura em outro dia, ao completar o dia e no 1º chat.
+  // No máximo 1 vez por dia e poucas vezes no total (guardado no aparelho); permissão negada nunca pergunta de novo (só a dica em Conta).
+  const [cartaoAvisos, setCartaoAvisos] = useState<{ momento: Momento; variante: VarianteAvisos; visao?: "ios" } | null>(() => (cenaForcada?.tipo === "avisos" ? { momento: "pos-tour", variante: cenaForcada.variante === "ios" ? "instalar-primeiro" : "ativar", visao: "ios" } : null));
+  const pedirAvisos = (momento: Momento) => {
+    if (!painel || !onAtivarPush || cenaForcada) return;
+    const estadoAv = lerEstado(lerLocal(CHAVE_AVISOS));
+    const d = decidirCartaoAvisos({ momento, permissao: pushPermission(), hoje: painel.hoje, estado: estadoAv, visaoInstalar, sistema: sistemaDoAparelho() });
+    if (!d.mostrar) return;
+    gravarLocal(CHAVE_AVISOS, JSON.stringify(registrarPedido(estadoAv, painel.hoje, momento)));
+    setCartaoAvisos({ momento, variante: d.variante });
+  };
+  // 2ª abertura: conta os dias distintos de abertura e, na segunda vez em outro dia, pede.
+  const abriuHoje = useRef(false);
+  useEffect(() => {
+    if (!painel || tourFalta || abriuHoje.current || cenaForcada) return;
+    abriuHoje.current = true;
+    gravarLocal(CHAVE_AVISOS, JSON.stringify(registrarAbertura(lerEstado(lerLocal(CHAVE_AVISOS)), painel.hoje)));
+    pedirAvisos("segunda-abertura");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por abertura do app
+  }, [painel, tourFalta]);
+  // Ao fechar a celebração do dia: pede.
+  const vistaAnterior = useRef(vista.v);
+  useEffect(() => {
+    if (vistaAnterior.current === "acendeu" && vista.v !== "acendeu") pedirAvisos("dia-completo");
+    vistaAnterior.current = vista.v;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na troca de tela
+  }, [vista.v]);
   // Ao abrir o painel do sininho, as novidades não vistas ficam destacadas e passam a contar como vistas.
   useEffect(() => {
     if (!popupAvisos || !painel) return;
@@ -237,6 +267,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     if (!painel || !onAtivarPush || diasConcluidos(painel.estado) < 1) return;
     if (pushPermission() === "granted") return;
     if (tourFalta) return; // o tour fala dos avisos; o popup espera
+    if (lerEstado(lerLocal(CHAVE_AVISOS)).ultimo === painel.hoje) return; // o cartão já perguntou hoje
     const chave = "chama-popup-avisos";
     try {
       if (localStorage.getItem(chave) === painel.hoje) return;
@@ -278,6 +309,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const chatArmazem = armazem.chat;
   const [chatNaoLidas, setChatNaoLidas] = useState(0);
   const atualizarNaoLidas = useCallback(() => { chatArmazem?.naoLidas().then(setChatNaoLidas).catch(() => undefined); }, [chatArmazem]);
+  // Número no ícone do app: mensagens não lidas do chat (onde o aparelho deixa).
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    const n = numeroDoBadge(chatNaoLidas);
+    try { void (n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined); } catch { /* sem suporte */ }
+  }, [chatNaoLidas]);
   useEffect(() => {
     if (!chatArmazem) return;
     atualizarNaoLidas();
@@ -443,6 +480,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const fimDoTour = (acender: boolean) => {
     marcarVistos(todosIds(NOVIDADES_DA_PLATAFORMA), TOUR_VERSAO);
     gravarLocal("chama-popup-avisos", hoje); // o tour já falou dos avisos: sem popup logo depois
+    pedirAvisos("pos-tour"); // e o cartão "Ative as notificações" entra logo depois do tour (ou de pular)
     setReverTour(false);
     setAba("hoje");
     window.scrollTo({ top: 0 });
@@ -817,6 +855,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         armazem={armazem.conta}
         onVoltar={voltar}
         onNotificacoes={() => { voltar(); setPopupAvisos(true); }}
+        dicaAvisos={pushPermission() === "denied" ? dicaPermissaoNegada(sistemaDoAparelho()) : undefined}
         onMudou={carregar}
         onAssinar={() => irPara({ v: "pagamento" })}
         plataforma={plataforma}
@@ -1015,7 +1054,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
 
       {aba === "irmaos" && (
         armazem.amigos ? (
-          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} naoLidas={chatNaoLidas} abrirChat={abrirChat} abrirInicial={cenaForcada?.tipo === "chat" ? (cenaForcada.ver === "conversa" ? { v: "conversa", codigo: cenaForcada.codigo ?? "a1b2c3d4" } : { v: "lista" }) : null} onNaoLidas={atualizarNaoLidas} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} />
+          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} naoLidas={chatNaoLidas} abrirChat={abrirChat} abrirInicial={cenaForcada?.tipo === "chat" ? (cenaForcada.ver === "conversa" ? { v: "conversa", codigo: cenaForcada.codigo ?? "a1b2c3d4" } : { v: "lista" }) : null} onNaoLidas={atualizarNaoLidas} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} onConversaAberta={() => pedirAvisos("primeiro-chat")} />
         ) : (
           <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Irmãos</h1><p className="ch-suave">Os irmãos ainda não estão disponíveis neste teste.</p></section>
         )
@@ -1090,6 +1129,21 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           ))}
         </div>
       </nav>
+      {cartaoAvisos && (
+        <CartaoAvisos
+          momento={cartaoAvisos.momento}
+          variante={cartaoAvisos.variante}
+          visao={cartaoAvisos.visao ?? (visaoInstalar === "nada" ? "ios" : visaoInstalar)}
+          onDepois={() => setCartaoAvisos(null)}
+          onAtivar={async () => {
+            if (!onAtivarPush) throw new Error("Na bancada de testes os avisos não ligam; na versão instalada sim.");
+            await onAtivarPush();
+            setCartaoAvisos(null);
+            setAvisosAtivos(true);
+            toast("Avisos ligados. A chama vai te chamar.");
+          }}
+        />
+      )}
       {mostrarTour && <Tour aba={aba} onAba={setAba} feitoHoje={feitoHoje} onFim={fimDoTour} visaoInstalar={visaoInstalar} />}
       {convidar && <ConviteSheet texto={textoConvite} link={linkConvite} onFechar={() => setConvidar(false)} chama={estado.chama} />}
       {popupAvisos && !convidar && (

@@ -188,7 +188,9 @@ let tocandoAgora: HTMLAudioElement | null = null;
 /** Balão de áudio: play/pause, barra e duração. O arquivo só é baixado ao tocar. Se a URL venceu (1 h), pede outra uma vez. */
 export function PlayerAudio({ midia, onRenovar, minha }: { midia: MidiaChat; onRenovar: () => Promise<string | null>; minha: boolean }) {
   const el = useRef<HTMLAudioElement | null>(null);
-  const [url, setUrl] = useState(midia.url);
+  const [nova, setNova] = useState<{ de: string; url: string } | null>(null);
+  const url = nova && nova.de === midia.url ? nova.url : midia.url;
+  const setUrl = (u: string) => setNova({ de: midia.url, url: u });
   const [tocando, setTocando] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(midia.duracao ?? 0);
@@ -196,7 +198,6 @@ export function PlayerAudio({ midia, onRenovar, minha }: { midia: MidiaChat; onR
   const renovou = useRef(false);
   const querTocar = useRef(false);
 
-  useEffect(() => { setUrl(midia.url); }, [midia.url]);
   useEffect(() => () => { if (tocandoAgora === el.current) tocandoAgora = null; }, []);
 
   // Pior caso: o aparelho não sabe tocar este formato (ex.: WebM em iPhone antigo).
@@ -222,6 +223,7 @@ export function PlayerAudio({ midia, onRenovar, minha }: { midia: MidiaChat; onR
   const total = dur > 0 && Number.isFinite(dur) ? dur : midia.duracao ?? 0;
   return (
     <div className={`ch-player${minha ? " minha" : ""}`}>
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- recado de voz do chat: não há legenda */}
       <audio ref={el} src={naoToca ? undefined : url} preload="none"
         onPlay={() => setTocando(true)} onPause={() => setTocando(false)} onEnded={() => { setTocando(false); setPos(0); }}
         onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
@@ -239,10 +241,11 @@ export function PlayerAudio({ midia, onRenovar, minha }: { midia: MidiaChat; onR
 
 /** Miniatura no balão. Toque abre em tela cheia. A caixa já tem a proporção da foto (sem pulo ao carregar). */
 export function FotoMiniatura({ midia, onAbrir, onRenovar }: { midia: MidiaChat; onAbrir: (url: string) => void; onRenovar: () => Promise<string | null> }) {
-  const [url, setUrl] = useState(midia.url);
+  const [nova, setNova] = useState<{ de: string; url: string } | null>(null);
+  const url = nova && nova.de === midia.url ? nova.url : midia.url;
+  const setUrl = (u: string) => setNova({ de: midia.url, url: u });
   const [falha, setFalha] = useState(false);
   const renovou = useRef(false);
-  useEffect(() => { setUrl(midia.url); }, [midia.url]);
   const l = midia.largura && midia.altura ? midia.largura : 4;
   const a = midia.largura && midia.altura ? midia.altura : 3;
   return (
@@ -266,9 +269,10 @@ export function FotoCheia({ url, onFechar }: { url: string; onFechar: () => void
     return () => document.removeEventListener("keydown", k);
   }, [onFechar]);
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Esc fecha pelo teclado (document) e há botão Fechar
     <div className="ch-foto-cheia" role="dialog" aria-label="Foto em tela cheia" onClick={onFechar}>
       <button type="button" className="ch-foto-fechar" aria-label="Fechar" onClick={onFechar}><IconeFechar tam={26} /></button>
-      {/* eslint-disable-next-line @next/next/no-img-element -- foto privada por URL assinada */}
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- foto privada por URL assinada; o clique só impede que o toque na foto feche */}
       <img src={url} alt="Foto enviada na conversa" onClick={(e) => e.stopPropagation()} />
     </div>
   );

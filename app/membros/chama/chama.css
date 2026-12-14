@@ -890,3 +890,12 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-sheet input, .ch-sheet select, .ch-sheet button { max-width: 100%; }
 .ch-novidades, .ch-novidade { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .ch-novidade button { max-width: 100%; white-space: normal; }
+
+/* Cartão "Ative as notificações" em tela cheia. */
+.ch-avisos-cheio { position: fixed; inset: 0; z-index: 97; background: var(--ch-bg); overflow-y: auto; overscroll-behavior: contain; display: flex; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+.ch-avisos-col { width: 100%; max-width: 440px; display: grid; gap: 14px; align-content: center; justify-items: center; text-align: center; min-width: 0; margin: auto; }
+.ch-avisos-col h2 { margin: 0; font-size: calc(26px * var(--ch-k, 1)); line-height: 1.2; }
+.ch-avisos-col .ch-btn { width: 100%; min-height: 52px; }
+.ch-avisos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; width: 100%; }
+.ch-avisos-lista li { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 16px; padding: 12px 14px; font-size: calc(16px * var(--ch-k, 1)); overflow-wrap: anywhere; }
+.ch-avisos-col .ch-nota { text-align: left; }
