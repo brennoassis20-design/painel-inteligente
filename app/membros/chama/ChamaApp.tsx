@@ -1047,7 +1047,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAreaMembros, onAtiv
         </section>
       )}
 
-      {aba === "biblia" && <Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} />}
+      {aba === "biblia" && <Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} linkConvite={linkConvite} />}
 
       {aba === "conquistas" && (
         <section className="ch-tela">
