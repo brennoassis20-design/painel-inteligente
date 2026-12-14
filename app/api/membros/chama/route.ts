@@ -127,19 +127,29 @@ export async function POST(request: Request) {
     else if (body.acao === "visto") acao = { tipo: "visto", tour: Number.isInteger(body.tour) ? Number(body.tour) : undefined, novidades: Array.isArray(body.novidades) ? body.novidades.map((x) => String(x).slice(0, 60)).slice(0, 50) : undefined };
     else throw new OpError("Ação desconhecida.");
     const hoje = dataSP();
-    const conta = await carregarConta(user.id);
+    // Leituras em paralelo (antes eram uma atrás da outra): conta, estado e, se for o caso, a lista de amigos da brasa de irmão.
+    const [conta, salvo, amigos] = await Promise.all([
+      carregarConta(user.id),
+      carregarEstado(user.id),
+      acao.tipo === "darBrasa" ? listarAmigos(user.id) : Promise.resolve(null),
+    ]);
     // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
-    const amigo = acao.tipo === "darBrasa" ? ((await listarAmigos(user.id)).find((a) => a.codigo === acao.para) ?? null) : undefined;
-    const antes = await emDia(await carregarEstado(user.id), hoje, user, area, conta);
+    const amigo = acao.tipo === "darBrasa" ? ((amigos ?? []).find((a) => a.codigo === acao.para) ?? null) : undefined;
+    const antes = await emDia(salvo, hoje, user, area, conta);
     const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_MANA + 3 }, () => Math.random()) });
     if (r.erro) throw new OpError(r.erro);
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
     await salvarEstado(user.id, area.id, marcarAndroid(r.estado, plataforma), user.name);
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
-    await registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta"));
-    // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
-    if (r.completouDia === 1) await premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e));
-    return { ...painel(r.estado, hoje, user, area, acesso, conta, await rankingAtual(r.estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
+    // Depois de gravar, o que não depende um do outro roda junto: feed, prêmio do convite, ranking e lista de amigos.
+    const [, , ranking, amigosLista] = await Promise.all([
+      registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta")),
+      // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
+      r.completouDia === 1 ? premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e)) : Promise.resolve(false),
+      rankingAtual(r.estado, hoje, user, area, conta),
+      listarAmigos(user.id).catch(() => []),
+    ]);
+    return { ...painel(r.estado, hoje, user, area, acesso, conta, ranking, plataforma), amigosLista, completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
   });
 }

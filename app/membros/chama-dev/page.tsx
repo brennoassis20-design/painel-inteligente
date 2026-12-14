@@ -41,6 +41,14 @@ export default function ChamaDev() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a cena vem da URL e não muda durante a visita
     [],
   );
+  // Medição: ?latencia=1500 simula um servidor lento (só na prévia local) para conferir que a tela responde na hora.
+  const latencia = Math.max(0, Math.floor(Number(parametros?.get("latencia"))) || 0);
+  useMemo(() => {
+    if (!latencia) return;
+    const original = armazem.agir.bind(armazem);
+    armazem.agir = async (a) => { await new Promise((ok) => setTimeout(ok, latencia)); return original(a); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez
+  }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- monta o estado da cena uma vez por abertura da página
   const cenaPronta = useMemo(() => { if (cena && montado) armazem.dev.cenario(cena, nMeta); return true; }, [montado]);
 

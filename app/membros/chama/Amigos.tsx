@@ -106,15 +106,24 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
     } catch (e) { setErro(erroTxt(e)); } finally { setCarregandoMais(false); }
   };
 
-  const reagir = async (item: ItemFeed, tipo: TipoReacao) => {
-    if (ocupado.current || item.quem.voce) return;
-    ocupado.current = true;
+  // Reação instantânea: o contador e o botão mudam no toque; o servidor grava em segundo plano. Se falhar, volta ao que estava.
+  const emVoo = useRef(new Set<string>());
+  const reagir = (item: ItemFeed, tipo: TipoReacao) => {
+    const chave = `${item.id}:${tipo}`;
+    if (item.quem.voce || emVoo.current.has(chave)) return;
+    emVoo.current.add(chave);
     setErro("");
-    try {
-      const r = await amigos.agir({ tipo: "reagir", feed: item.id, reacao: tipo });
-      setItens((l) => (l ?? []).map((x) => (x.id === item.id ? { ...x, reacoes: r.reacoes ?? x.reacoes, minhas: r.minhas ?? x.minhas } : x)));
-      if (r.minhas?.includes(tipo)) { setAnimando(`${item.id}:${tipo}`); window.setTimeout(() => setAnimando(null), 700); }
-    } catch (e) { setErro(erroTxt(e)); } finally { ocupado.current = false; }
+    const jaTinha = item.minhas.includes(tipo);
+    const mexer = (x: ItemFeed): ItemFeed => ({ ...x, minhas: jaTinha ? x.minhas.filter((t) => t !== tipo) : [...x.minhas, tipo], reacoes: { ...x.reacoes, [tipo]: Math.max(0, x.reacoes[tipo] + (jaTinha ? -1 : 1)) } });
+    setItens((l) => (l ?? []).map((x) => (x.id === item.id ? mexer(x) : x)));
+    if (!jaTinha) { setAnimando(chave); window.setTimeout(() => setAnimando(null), 700); if (typeof navigator !== "undefined") navigator.vibrate?.(10); }
+    amigos.agir({ tipo: "reagir", feed: item.id, reacao: tipo })
+      .then((r) => setItens((l) => (l ?? []).map((x) => (x.id === item.id ? { ...x, reacoes: r.reacoes ?? x.reacoes, minhas: r.minhas ?? x.minhas } : x))))
+      .catch((e) => {
+        setItens((l) => (l ?? []).map((x) => (x.id === item.id ? { ...x, minhas: item.minhas, reacoes: item.reacoes } : x)));
+        setErro(`Não deu para salvar a reação. ${erroTxt(e)}`);
+      })
+      .finally(() => emVoo.current.delete(chave));
   };
 
   const adicionar = async (item: ItemFeed) => {
@@ -165,7 +174,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
                 const on = it.minhas.includes(r.tipo);
                 const n = it.reacoes[r.tipo];
                 return (
-                  <button key={r.tipo} type="button" className={`ch-am-reacao${on ? " on" : ""}${animando === `${it.id}:${r.tipo}` ? " anima" : ""}`} aria-pressed={on} disabled={it.quem.voce} onClick={() => void reagir(it, r.tipo)}
+                  <button key={r.tipo} type="button" className={`ch-am-reacao${on ? " on" : ""}${animando === `${it.id}:${r.tipo}` ? " anima" : ""}`} aria-pressed={on} disabled={it.quem.voce} onClick={() => reagir(it, r.tipo)}
                     aria-label={`${r.nome}${n ? `: ${n}` : ""}`}>
                     <span className="e" aria-hidden="true">{r.emoji}</span> {r.nome}{n > 0 && <b>{n}</b>}
                   </button>
