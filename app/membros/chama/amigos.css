@@ -56,3 +56,4 @@
   .ch-am-reacao.anima .e, .ch-am-reacao.anima::after { animation: none; }
   .ch-am-reacao.anima::after { display: none; }
 }
+.ch-am-vazio .ch-am-lista { width: 100%; justify-items: stretch; text-align: left; }

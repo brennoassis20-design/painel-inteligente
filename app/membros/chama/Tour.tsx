@@ -126,7 +126,7 @@ export function Tour({ aba, onAba, onFim, feitoHoje, passos: passosBase = PASSOS
   return (
     <div className={`ch-tour${menosMovimento() ? " calmo" : ""}`} role="dialog" aria-modal="true" aria-labelledby="ch-tour-titulo">
       {foco ? <div className="ch-tour-foco" style={foco} aria-hidden="true" /> : <div className="ch-tour-fundo" aria-hidden="true" />}
-      <div ref={balaoRef} className={`ch-tour-balao ${foco ? (emCima ? "no-alto" : "embaixo") : "central"}`} key={passo.id}>
+      <div ref={balaoRef} className={`ch-tour-balao ${foco ? (emCima ? "no-alto" : "embaixo") : "central"}${passo.instalar ? " instalar" : ""}`} key={passo.id}>
         <button type="button" className="ch-tour-pular" onClick={() => onFim(false)}>Pular tour</button>
         <h2 id="ch-tour-titulo">{passo.titulo}</h2>
         <p aria-live="polite">{passo.texto}</p>
