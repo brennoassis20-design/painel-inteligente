@@ -149,7 +149,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   // Resposta instantânea: ações aplicadas na hora na tela e gravadas no servidor em segundo plano (fila, uma por vez).
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const naFila = useRef(0);
-  const [cartaoInstalarFechado, setCartaoInstalarFechado] = useState(false);
+  const [cartaoInstalarFechado, setCartaoInstalarFechado] = useState(() => lerLocal("chama-cartao-instalar") === "fechado");
   const visaoInstalar = useVisaoInstalar(instalarForcar);
   // Popup dos avisos: aparece uma vez por dia (no aparelho) até a pessoa ativar as notificações.
   const [popupAvisos, setPopupAvisos] = useState(false);
@@ -979,7 +979,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
           <FaixaVigilia estado={estado} />
 
-          {visaoInstalar !== "nada" && !cartaoInstalarFechado && concl === 0 && <InstalarApp forcar={instalarForcar} onFechar={() => setCartaoInstalarFechado(true)} />}
+          {visaoInstalar !== "nada" && !cartaoInstalarFechado && !mostrarTour && <InstalarApp forcar={instalarForcar} onFechar={() => { setCartaoInstalarFechado(true); gravarLocal("chama-cartao-instalar", "fechado"); }} />}
           <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => setVista({ v: "pratica" })}>
             <span>Desafio da Palavra</span>
             <small>5 perguntas para ganhar XP e talentos</small>
@@ -1063,7 +1063,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           ))}
         </div>
       </nav>
-      {mostrarTour && <Tour aba={aba} onAba={setAba} feitoHoje={feitoHoje} onFim={fimDoTour} />}
+      {mostrarTour && <Tour aba={aba} onAba={setAba} feitoHoje={feitoHoje} onFim={fimDoTour} visaoInstalar={visaoInstalar} />}
       {convidar && <ConviteSheet texto={textoConvite} link={linkConvite} onFechar={() => setConvidar(false)} chama={estado.chama} />}
       {popupAvisos && !convidar && (
         <PopupAvisos

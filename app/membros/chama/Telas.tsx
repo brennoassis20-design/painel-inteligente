@@ -105,6 +105,12 @@ export function MissaoCard(p: {
   return (
     <section className={`ch-missao${todos ? " feita" : ""}`} aria-label="Missão de hoje">
       <div className="ch-missao-et">{todos ? "MISSÃO CUMPRIDA" : "MISSÃO DE HOJE"} · {p.atual > TOTAL_DIAS ? `DIA ${p.atual}` : `DIA ${p.atual}`}</div>
+      {/* O botão fica logo abaixo do cabeçalho: visível sem rolar, mesmo com muitos passos. */}
+      {!todos && (
+        <div className="ch-missao-acao topo">
+          <button type="button" className="ch-btn-duo" onClick={() => p.onPasso(pendente!.check)}>{itens.some(feito) ? "Continuar" : "Começar"}</button>
+        </div>
+      )}
       <ul className="ch-missao-lista">
         {itens.map((it) => {
           const ok = feito(it);
@@ -125,11 +131,11 @@ export function MissaoCard(p: {
           <span><b>Jejum (opcional)</b><small>{p.dia.jejum}</small></span>
         </label>
       )}
-      <div className="ch-missao-acao">
-        {todos
-          ? <button type="button" className="ch-btn-duo feito" disabled>Dia cumprido ✓</button>
-          : <button type="button" className="ch-btn-duo" onClick={() => p.onPasso(pendente!.check)}>{itens.some(feito) ? "Continuar" : "Começar"}</button>}
-      </div>
+      {todos && (
+        <div className="ch-missao-acao">
+          <button type="button" className="ch-btn-duo feito" disabled>Dia cumprido ✓</button>
+        </div>
+      )}
     </section>
   );
 }

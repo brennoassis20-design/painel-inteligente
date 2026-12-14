@@ -3,7 +3,9 @@
 // Tour do app (coach marks): escurece a tela, destaca o elemento real e mostra um balão curto.
 // Sem elemento na tela (ex.: sem conta), vira cartão central. Troca de aba sozinho. Teclado: Enter/→ próximo, ← voltar, Esc pula.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PASSOS_TOUR, type AbaTour, type PassoTour } from "@/lib/chama-acesa/tour";
+import { PASSOS_TOUR, passosDoTour, type AbaTour, type PassoTour } from "@/lib/chama-acesa/tour";
+import type { VisaoInstalar } from "@/lib/chama-acesa/instalar-regra";
+import { InstalarCorpo } from "./Instalar";
 import "./tour.css";
 
 interface Retangulo { top: number; left: number; width: number; height: number }
@@ -27,9 +29,12 @@ export interface TourProps {
   onFim: (acender: boolean) => void;
   feitoHoje: boolean;
   passos?: readonly PassoTour[];
+  /** Como instalar neste celular; "nada" (já instalado, computador, app da Play Store) pula o passo de instalar. */
+  visaoInstalar?: VisaoInstalar;
 }
 
-export function Tour({ aba, onAba, onFim, feitoHoje, passos = PASSOS_TOUR }: TourProps) {
+export function Tour({ aba, onAba, onFim, feitoHoje, passos: passosBase = PASSOS_TOUR, visaoInstalar = "nada" }: TourProps) {
+  const passos = passosDoTour(visaoInstalar, passosBase);
   const [i, setI] = useState(0);
   const [ret, setRet] = useState<Retangulo | null>(null);
   const balaoRef = useRef<HTMLDivElement>(null);
@@ -125,13 +130,14 @@ export function Tour({ aba, onAba, onFim, feitoHoje, passos = PASSOS_TOUR }: Tou
         <button type="button" className="ch-tour-pular" onClick={() => onFim(false)}>Pular tour</button>
         <h2 id="ch-tour-titulo">{passo.titulo}</h2>
         <p aria-live="polite">{passo.texto}</p>
+        {passo.instalar && visaoInstalar !== "nada" && <div className="ch-tour-instalar"><InstalarCorpo visao={visaoInstalar} /></div>}
         <div className="ch-tour-rodape">
           <div className="ch-tour-bolinhas" role="img" aria-label={`Passo ${i + 1} de ${passos.length}`}>
             {passos.map((p, n) => <i key={p.id} className={n === i ? "on" : n < i ? "feito" : ""} />)}
           </div>
           <div className="ch-tour-botoes">
             {i > 0 && <button type="button" className="ch-tour-voltar" onClick={voltar}>Voltar</button>}
-            <button type="button" className="ch-tour-proximo" data-principal onClick={proximo}>{ultimo ? ultimoRotulo : i === 0 ? "Começar" : "Próximo"}</button>
+            <button type="button" className="ch-tour-proximo" data-principal onClick={proximo}>{ultimo ? ultimoRotulo : passo.id === "boas-vindas" ? "Começar" : passo.instalar ? "Continuar" : "Próximo"}</button>
           </div>
         </div>
       </div>

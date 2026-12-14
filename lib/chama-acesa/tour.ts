@@ -1,6 +1,8 @@
 // Tour do app (coach marks): quando mostrar e quais são os passos. Funções puras; a tela fica em app/membros/chama/Tour.tsx.
 // Aparece UMA vez por versão (TOUR_VERSAO) para todo mundo. Subir a versão faz o tour aparecer de novo para todos.
 
+import type { VisaoInstalar } from "./instalar-regra.ts";
+
 export const TOUR_VERSAO = 1;
 export const CHAVE_TOUR = "chama-tour-versao";
 
@@ -33,6 +35,8 @@ export interface PassoTour {
   alvo: string[];
   titulo: string;
   texto: string;
+  /** Passo que ensina a instalar o app (mostra as instruções do celular dentro do balão). */
+  instalar?: boolean;
 }
 
 // Menu de baixo: 1 Hoje · 2 Bíblia · 3 Irmãos · 4 Liga.
@@ -50,5 +54,16 @@ export const PASSOS_TOUR: readonly PassoTour[] = [
   { id: "perfil", aba: "hoje", alvo: [".ch-topo-avatar"], titulo: "Seu perfil", texto: "Toque na sua foto para abrir o perfil: amigos, versículos guardados, tesouro, metas, o código de convite e a conta." },
   { id: "sino", aba: "hoje", alvo: [".ch-sino"], titulo: "Sininho", texto: "Ative os avisos para receber o lembrete diário e o aviso de meta chegando. As novidades do app também aparecem aqui. Pronto! Agora é só acender a chama de hoje." },
 ];
+
+export const PASSO_INSTALAR: PassoTour = {
+  id: "instalar", aba: "hoje", alvo: [], instalar: true,
+  titulo: "Instale o app no celular 📲",
+  texto: "Assim a chama abre com um toque, direto da tela de início, e os lembretes funcionam.",
+};
+
+/** Passos do tour para esta pessoa: o de instalar vem PRIMEIRO, só para quem ainda não instalou (já instalado, computador e app da Play Store pulam). */
+export function passosDoTour(visao: VisaoInstalar, base: readonly PassoTour[] = PASSOS_TOUR): readonly PassoTour[] {
+  return visao === "nada" ? base : [PASSO_INSTALAR, ...base];
+}
 
 export const ULTIMO_PASSO = PASSOS_TOUR.length - 1;

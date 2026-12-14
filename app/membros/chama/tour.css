@@ -37,3 +37,9 @@
 .ch-novidade small { color: var(--ch-suave, #6B6258); font-size: calc(14px * var(--ch-k, 1)); }
 .ch-novidade .ch-etiqueta-nova { justify-self: start; font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-fogo, #8A3208); }
 .ch-novidade button { justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: var(--ch-btn-bg, #F06A1D); color: var(--ch-btn-fg, #1B1712); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Passo "instale o app": instruções do celular dentro do balão, sem estourar a largura */
+.ch-tour-instalar { display: grid; gap: 8px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.ch-tour-instalar .ch-passos { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ch-tour-instalar .ch-passos li { display: flex; gap: 10px; align-items: center; }
+.ch-tour-instalar .ch-btn { width: 100%; }

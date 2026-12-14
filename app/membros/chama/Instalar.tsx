@@ -3,22 +3,20 @@
 // Instruções para instalar o app na tela de início (reaproveita a detecção do Gênio Play em ../app.ts).
 // No iPhone só o Safari instala e só o app instalado recebe notificação.
 import { useEffect, useState } from "react";
+import { detectarNoNavegador } from "@/lib/chama-acesa/plataforma";
+import { visaoDeInstalacao, type VisaoInstalar } from "@/lib/chama-acesa/instalar-regra";
 import { canPromptInstall, inAppBrowser, iosNotSafari, isInstalled, onInstallChange, platform, promptInstall } from "../app";
 
 export type ForcarInstalacao = "auto" | "ios" | "ios-chrome" | "android" | "instalado";
 
-type Visao = "nada" | "ios" | "ios-outro" | "android" | "android-outro";
+type Visao = VisaoInstalar;
 
 function detectar(forcar: ForcarInstalacao): Visao {
   if (forcar === "instalado") return "nada";
   if (forcar === "ios") return "ios";
   if (forcar === "ios-chrome") return "ios-outro";
   if (forcar === "android") return "android";
-  if (isInstalled()) return "nada";
-  const p = platform();
-  if (p === "desktop") return "nada";
-  if (p === "ios") return inAppBrowser() || iosNotSafari() ? "ios-outro" : "ios";
-  return inAppBrowser() ? "android-outro" : "android";
+  return visaoDeInstalacao({ plataformaApp: detectarNoNavegador(), instalado: isInstalled(), sistema: platform(), navegadorInterno: inAppBrowser(), iosNaoSafari: iosNotSafari() });
 }
 
 /** Já está instalado (ou é computador)? Quem chama usa para esconder avisos. */
@@ -63,19 +61,12 @@ async function copiar(texto: string) {
   }
 }
 
-export function InstalarApp({ forcar = "auto", motivo, onFechar }: { forcar?: ForcarInstalacao; motivo?: string; onFechar?: () => void }) {
-  const visao = useVisaoInstalar(forcar);
+/** Instruções por celular (iPhone no Safari, outro navegador do iPhone, Android com botão ou menu). Usada no cartão e no tour. */
+export function InstalarCorpo({ visao }: { visao: Visao }) {
   const [msg, setMsg] = useState("");
-  if (visao === "nada") return null;
-
   const copiarLink = async () => setMsg((await copiar(window.location.origin + window.location.pathname)) ? "Link copiado. Cole no Safari." : "Não deu para copiar. Segure no endereço e copie.");
-
   return (
-    <section className="ch-card ch-instalar" aria-label="Instalar o app">
-      <span className="ch-etiqueta">Instale o app</span>
-      <h2>Coloque a chama na tela do celular</h2>
-      <p className="ch-suave">{motivo ?? "Assim ela abre com um toque e o lembrete diário funciona."}</p>
-
+    <>
       {visao === "ios-outro" && (
         <div className="ch-aviso-safari">
           <b>Abra este link no Safari</b>
@@ -87,7 +78,7 @@ export function InstalarApp({ forcar = "auto", motivo, onFechar }: { forcar?: Fo
 
       {visao === "ios" && (
         <ol className="ch-passos">
-          <li><span className="ico"><Compartilhar /></span><span><b>1. Toque em Compartilhar</b><small>o botão com a seta para cima, na barra de baixo do Safari</small></span></li>
+          <li><span className="ico"><Compartilhar /></span><span><b>1. Toque em Compartilhar</b><small>o ícone quadrado com a seta para cima, na barra de baixo do Safari</small></span></li>
           <li><span className="ico"><Mais /></span><span><b>2. “Adicionar à Tela de Início”</b><small>role a lista para baixo até achar</small></span></li>
           <li><span className="ico"><Ok /></span><span><b>3. Toque em “Adicionar”</b><small>pronto: a chama aparece na sua tela, abra por lá</small></span></li>
         </ol>
@@ -115,6 +106,21 @@ export function InstalarApp({ forcar = "auto", motivo, onFechar }: { forcar?: Fo
           {msg && <small role="status">{msg}</small>}
         </div>
       )}
+    </>
+  );
+}
+
+export function InstalarApp({ forcar = "auto", motivo, onFechar }: { forcar?: ForcarInstalacao; motivo?: string; onFechar?: () => void }) {
+  const visao = useVisaoInstalar(forcar);
+  if (visao === "nada") return null;
+
+  return (
+    <section className="ch-card ch-instalar" aria-label="Instalar o app">
+      <span className="ch-etiqueta">Instale o app</span>
+      <h2>Coloque a chama na tela do celular</h2>
+      <p className="ch-suave">{motivo ?? "Assim ela abre com um toque e o lembrete diário funciona."}</p>
+
+      <InstalarCorpo visao={visao} />
       {onFechar && <button type="button" className="ch-link" onClick={onFechar}>Agora não</button>}
     </section>
   );

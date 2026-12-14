@@ -81,3 +81,32 @@ test("ação visto: grava tour e novidades em extras, sem repetir nem baixar a v
   assert.equal(e.extras.tourVersao, 1);
   assert.equal(todosIds(lista).length, 2);
 });
+
+// ---- passo de instalar o app por plataforma
+import { visaoDeInstalacao } from "../lib/chama-acesa/instalar-regra.ts";
+import { PASSO_INSTALAR, passosDoTour } from "../lib/chama-acesa/tour.ts";
+
+const SIT = { plataformaApp: "web", instalado: false, sistema: "ios", navegadorInterno: false, iosNaoSafari: false };
+
+test("instalar: iPhone no Safari ensina Compartilhar; Chrome/Instagram no iPhone manda abrir no Safari", () => {
+  assert.equal(visaoDeInstalacao(SIT), "ios");
+  assert.equal(visaoDeInstalacao({ ...SIT, iosNaoSafari: true }), "ios-outro");
+  assert.equal(visaoDeInstalacao({ ...SIT, navegadorInterno: true }), "ios-outro");
+});
+
+test("instalar: Android no navegador ensina; app da Play Store, instalado e computador pulam", () => {
+  assert.equal(visaoDeInstalacao({ ...SIT, sistema: "android" }), "android");
+  assert.equal(visaoDeInstalacao({ ...SIT, sistema: "android", navegadorInterno: true }), "android-outro");
+  assert.equal(visaoDeInstalacao({ ...SIT, sistema: "android", plataformaApp: "android" }), "nada");
+  assert.equal(visaoDeInstalacao({ ...SIT, instalado: true }), "nada");
+  assert.equal(visaoDeInstalacao({ ...SIT, sistema: "desktop" }), "nada");
+});
+
+test("tour: o passo de instalar é o PRIMEIRO só para quem ainda não instalou", () => {
+  assert.equal(passosDoTour("ios")[0].id, PASSO_INSTALAR.id);
+  assert.equal(passosDoTour("android")[0].instalar, true);
+  assert.equal(passosDoTour("ios").length, PASSOS_TOUR.length + 1);
+  assert.equal(passosDoTour("nada")[0].id, "boas-vindas");
+  assert.equal(passosDoTour("nada").length, PASSOS_TOUR.length);
+  assert.equal(TOUR_VERSAO, 1); // quem já viu o tour não vê de novo; o cartão do Hoje cobre esse caso
+});
