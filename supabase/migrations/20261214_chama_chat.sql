@@ -16,6 +16,7 @@ create table if not exists public.chama_conversas (
   criado timestamptz not null default now(),
   ultima_msg text,
   ultima_em timestamptz,
+  ultima_autor uuid,
   push_a timestamptz,
   push_b timestamptz,
   check (user_a < user_b),

@@ -3,6 +3,8 @@
 //  - local: no navegador (bancada /membros/chama-dev e uso sem a migração aplicada); roda as MESMAS regras.
 import type { Dia } from "./dias.ts";
 import { criarAmigosLocal, criarAmigosRemoto } from "./armazem-amigos.ts";
+import { criarChatLocal, criarChatRemoto } from "./armazem-chat.ts";
+import type { ArmazemChat } from "./chat.ts";
 import type { ArmazemAmigos } from "./amigos.ts";
 import { criarBibliaLocal, criarBibliaRemoto, type ArmazemBiblia, type ArmazemBibliaLocal } from "./armazem-biblia.ts";
 import { primeiroNome, validarNome, type Conta, type PlanoChama } from "./conta.ts";
@@ -54,6 +56,8 @@ export interface Armazem {
   biblia?: ArmazemBiblia;
   /** Amigos e feed (seguir, buscar por código/e-mail, reações). */
   amigos?: ArmazemAmigos;
+  /** Mensagens 1 a 1 entre irmãos (só texto). */
+  chat?: ArmazemChat;
   /** Android (Google Play): o servidor valida a compra no Google e libera o Premium. */
   googlePlay?: { validar(sku: string, purchaseToken: string): Promise<{ ok: boolean; erro?: string }> };
 }
@@ -65,6 +69,7 @@ export function criarArmazemRemoto(chamar: Chamada): Armazem {
     tipo: "remoto",
     biblia: criarBibliaRemoto(chamar),
     amigos: criarAmigosRemoto(chamar),
+    chat: criarChatRemoto(chamar),
     googlePlay: {
       validar: async (sku, purchaseToken) => {
         try {
@@ -170,6 +175,7 @@ export function criarArmazemLocal(
   };
   const biblia = criarBibliaLocal(chave, { storage: st, hoje: () => hojeDe(ler()) });
   const amigos = criarAmigosLocal(chave, { storage: st });
+  const chat = criarChatLocal(chave, { storage: st, amigos, premium: () => ler().pago });
   const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.pago ? "vitalicio" : "gratis") as PlanoChama });
   const FOTOS = ["#f97316", "#22c55e", "#3b82f6", "#a855f7", "#ef4444", "#eab308"].map((cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${cor}'/><stop offset='1' stop-color='#0a0f1f'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='#fff' fill-opacity='.85'/><path d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='#fff' fill-opacity='.85'/></svg>`)}`);
   // Ranking real simulado (só bancada): reaproveita os nomes do ligas.json como "membros" com foto, e alguns que desligaram o ranking.
@@ -192,6 +198,7 @@ export function criarArmazemLocal(
     tipo: "local",
     biblia,
     amigos,
+    chat,
     conta: {
       async carregar() {
         return contaDe(ler());
@@ -242,6 +249,7 @@ export function criarArmazemLocal(
         st?.removeItem(k);
         biblia.dev.zerar();
         amigos.dev.zerar();
+        chat.dev.zerar();
       },
       definirChama(dias) {
         // Bancada: põe a sequência num número qualquer (ex.: 1000) para ver a chama e as metas.
@@ -283,17 +291,19 @@ export function criarArmazemLocal(
           try { (typeof window !== "undefined" ? window.localStorage : undefined)?.removeItem(chave); } catch { /* segue */ }
         }
         // Cenas de usuário grátis (e a tela Premium/gratidão); as demais usam um Premium.
-        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "web-dia5", "premium", "android-premium", "android-em-breve", "audio-bloqueado", "gratidao"].includes(nome) };
+        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "chat-gratis", "web-dia5", "premium", "android-premium", "android-em-breve", "audio-bloqueado", "gratidao"].includes(nome) };
         gravar(g0);
         // Só a cena "tour" mostra o tour; as outras já o têm como visto (senão ele cobriria a cena).
         if (nome !== "tour") { try { window.localStorage.setItem("chama-tour-versao", "1"); } catch { /* segue */ } }
         amigos.dev.zerar();
+        chat.dev.zerar();
         if (nome === "audio") return;
         if (nome === "gratis-dia5" || nome === "web-dia5" || nome === "android-premium" || nome === "android-em-breve") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
-        if (nome === "amigos" || nome === "adicionar" || nome === "irmaos") {
+        if (nome === "amigos" || nome === "adicionar" || nome === "irmaos" || nome.startsWith("chat-")) {
           this.simularHistorico(7);
           amigos.dev.semear();
+          chat.dev.semear();
           return;
         }
         this.simularHistorico(nome === "meta" ? Math.max(1, n) : nome === "sem-audio" ? 10 : 6);
