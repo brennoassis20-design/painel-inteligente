@@ -3,7 +3,7 @@
 .ch-bau-cena h1 { margin: 0; text-wrap: balance; }
 .ch-bau-cena p { margin: 0; text-wrap: pretty; max-width: 28ch; }
 .ch-bau-palco { position: relative; width: 260px; height: 260px; display: grid; place-items: center; margin: 8px 0; }
-.ch-bau-luz { position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(closest-side, var(--ch-brilho-chama), transparent 72%); opacity: 0.55; transform: scale(0.8); }
+.ch-bau-luz { position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(closest-side, var(--ch-brilho-chama), transparent 72%); opacity: 0.55; transform: scale(0.8); pointer-events: none; /* o clarão cresce por cima do "Coletar": não pode pegar o toque */ }
 .ch-bau-cena.aberto .ch-bau-luz { animation: ch-bau-clarao 0.9s ease-out both; }
 .ch-bau-btn { position: relative; z-index: 2; background: none; border: 0; padding: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .ch-bau-btn:disabled { cursor: default; }
