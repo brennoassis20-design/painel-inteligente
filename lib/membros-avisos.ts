@@ -346,7 +346,15 @@ async function emailAll(area: Area, notice: Notice, target: string) {
   if (!area.email_enabled) throw new OpError("E-mail de avisos ainda não está liberado nesta área.");
   const key = process.env.BREVO_API_KEY;
   if (!key) throw new OpError("E-mail ainda não configurado (falta BREVO_API_KEY na Vercel).");
-  const emails = await studentEmails(area);
+  return emailLista(area, notice, target, await studentEmails(area));
+}
+
+/** Mesmo e-mail do aviso, para uma lista de endereços (e-mail suspeito ou com erro de digitação fica de fora). */
+export async function emailLista(area: Area, notice: Notice, target: string, todos: string[]) {
+  if (!area.email_enabled) throw new OpError("E-mail de avisos ainda não está liberado nesta área.");
+  const key = process.env.BREVO_API_KEY;
+  if (!key) throw new OpError("E-mail ainda não configurado (falta BREVO_API_KEY na Vercel).");
+  const emails = todos.filter((e) => !suspiciousEmail(e));
   const main = isMainArea(area);
   // Remetente: o domínio verificado no Brevo; o nome é o da área (produtor) e a resposta vai para o dono.
   // Área com remetente próprio (email_from, domínio verificado no Brevo) não mostra o domínio nem o e-mail do dono (ex.: Reforma, vendida sem o Brenno aparecer).
@@ -382,6 +390,19 @@ async function emailAll(area: Area, notice: Notice, target: string) {
     }
   }
   return result;
+}
+
+/** Aviso dirigido a uma lista (campanha): push só para estes usuários e e-mail só para estes endereços. Não cria sino. */
+export async function avisoDirigido(areaId: number, input: { title: string; body: string; buttonLabel: string; url?: string | null; tag: string; userIds: string[]; emails: string[]; campaign: string }) {
+  const area = await getAreaById(areaId);
+  const target = (medium: "aviso-email" | "aviso-push") => tagPlainLink(input.url || areaUrl(area), { medium, campaign: input.campaign, content: input.tag });
+  const push = await pushAll(area.id, { title: input.title, body: input.body.slice(0, 240), url: target("aviso-push"), tag: input.tag }, input.userIds, "high").catch((error) => {
+    console.error("push dirigido", error);
+    return 0;
+  });
+  const notice = { id: input.tag, area_id: area.id, title: input.title, body: input.body, kind: "aviso", starts_at: null, button_label: input.buttonLabel, url: input.url || null } as unknown as Notice;
+  const mail = await emailLista(area, notice, target("aviso-email"), input.emails).catch((error) => ({ enviados: 0, falhas: 0, total: input.emails.length, erro: String(error?.message || error) }));
+  return { push_enviados: push, emails: mail };
 }
 
 // Produto novo publicado: um aviso por produto (o índice único impede repetir).
