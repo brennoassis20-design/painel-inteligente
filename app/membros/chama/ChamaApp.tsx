@@ -1051,7 +1051,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         </section>
       )}
 
-      {aba === "biblia" && <Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} linkConvite={linkConvite} />}
+      {aba === "biblia" && (<>{topo}<Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} linkConvite={linkConvite} /></>)}
 
       <nav className="ch-nav" aria-label="Seções do app">
         <div className="ch-nav-barra">

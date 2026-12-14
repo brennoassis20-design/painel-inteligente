@@ -149,6 +149,19 @@ export async function registrarConvite(areaId: number, novoUserId: string, ref: 
   return true;
 }
 
+/** Todo cadastro novo do Chama já entra amigo do dono do app (follow nos dois sentidos), para ninguém abrir "Irmãos" vazio.
+ *  Dono = env CHAMA_AMIGO_INICIAL_ID (uuid). Sem a env, não faz nada. Falha nunca trava o cadastro. */
+export async function seguirAmigoInicial(novoUserId: string) {
+  const dono = (process.env.CHAMA_AMIGO_INICIAL_ID || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(dono) || dono === novoUserId) return false;
+  await supabaseRest(`/chama_seguindo?on_conflict=seguidor,seguido`, {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify([{ seguidor: dono, seguido: novoUserId }, { seguidor: novoUserId, seguido: dono }]),
+  });
+  return true;
+}
+
 /** O amigo completou o dia 1: quem convidou ganha +50 XP e 1 brasa guardada (uma vez só). */
 export async function premiarConvidador(areaId: number, userId: string, hoje: string) {
   const eu = await supabaseRest<{ convidado_por: string | null; convite_premiado: boolean | null }[]>(`/chama_perfil?user_id=eq.${userId}&select=convidado_por,convite_premiado`);

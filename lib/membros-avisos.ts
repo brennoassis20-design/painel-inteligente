@@ -92,6 +92,10 @@ export async function signupFree(input: Signup, area: Area) {
   if (input.ref) {
     await import("@/lib/chama-acesa/persistencia").then((m) => m.registrarConvite(area.id, user.id, String(input.ref))).catch(() => undefined);
   }
+  // Chama Acesa: todo cadastro novo já começa amigo do dono do app (ver seguirAmigoInicial).
+  if (String(area.slug || "").toLowerCase() === (process.env.CHAMA_AREA_SLUG || "chama-acesa").trim().toLowerCase()) {
+    await import("@/lib/chama-acesa/persistencia").then((m) => m.seguirAmigoInicial(user.id)).catch(() => undefined);
+  }
 
   const login = await supabaseAuthRequest("/token?grant_type=password", {
     method: "POST",
