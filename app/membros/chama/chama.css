@@ -878,3 +878,15 @@ button.ch-resumo-item { cursor: pointer; -webkit-tap-highlight-color: transparen
 .ch-grade-titulo span { white-space: nowrap; }
 .ch-grade-titulo small { text-align: right; }
 .ch-grade-quad { max-height: 244px; }
+
+/* ---- Sem rolagem lateral (iPhone): janelas e telas nunca passam da largura da tela ---- */
+html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
+.ch { overflow-x: clip; max-width: min(520px, 100%); touch-action: pan-y pinch-zoom; }
+.ch-sheet { overflow: hidden; max-width: 100vw; touch-action: pan-y; box-sizing: border-box; }
+.ch-sheet > div { box-sizing: border-box; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: min(520px, 100%); overflow-x: hidden; overflow-wrap: anywhere; }
+.ch-sheet-rolagem { box-sizing: border-box; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y; overflow-wrap: anywhere; word-break: break-word; }
+.ch-sheet-rolagem > *, .ch-sheet > div > * { min-width: 0; max-width: 100%; }
+.ch-sheet img, .ch-sheet video, .ch-sheet svg, .ch-sheet canvas, .ch-novidade img { max-width: 100%; height: auto; }
+.ch-sheet input, .ch-sheet select, .ch-sheet button { max-width: 100%; }
+.ch-novidades, .ch-novidade { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.ch-novidade button { max-width: 100%; white-space: normal; }
