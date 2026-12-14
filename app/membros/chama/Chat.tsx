@@ -124,7 +124,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
   const [podeEnviar, setPodeEnviar] = useState(true);
   const [limite, setLimite] = useState<InfoLimite | null>(null);
   const [proximoEm, setProximoEm] = useState(0);
-  const [agora, setAgora] = useState(() => Date.now());
+  const [agora, setAgora] = useState(0);
   const [maisAntigas, setMaisAntigas] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -138,7 +138,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
   const lista = useRef<HTMLDivElement>(null);
   const colarNoFim = useRef(true);
 
-  const aplicarLimite = (l?: InfoLimite) => { setLimite(l ?? null); setProximoEm(l && l.esperarMs > 0 ? Date.now() + l.esperarMs : 0); };
+  const aplicarLimite = (l?: InfoLimite) => { setAgora(Date.now()); setLimite(l ?? null); setProximoEm(l && l.esperarMs > 0 ? Date.now() + l.esperarMs : 0); };
 
   const carregar = useCallback(async (depois: boolean) => {
     const p = await chat.mensagens({ codigo, depois: depois ? cursor.current : null });
@@ -257,7 +257,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
           )}
         </header>
 
-        <div className="ch-conv-msgs" ref={lista} onClick={() => { setMenu(false); }}>
+        <div className="ch-conv-msgs" ref={lista}>
           {carregando && <p className="ch-suave ch-conv-aviso">Abrindo a conversa…</p>}
           {erro && <p role="alert" className="ch-nota">{erro}</p>}
           {maisAntigas && <button type="button" className="ch-link" onClick={() => void chat.mensagens({ codigo, antes: itens[0]?.criado }).then((p) => { colarNoFim.current = false; setMaisAntigas(p.maisAntigas); setItens((a) => juntarMensagens(a, p.itens) as Item[]); }).catch((e) => setErro(erroTxt(e)))}>Ver mensagens anteriores</button>}
@@ -311,7 +311,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
             {limite?.gratis && (
               <p className="ch-conv-limite" aria-live="polite">
                 <span>{limite.usadasHoje} de {limite.maxDia} mensagens hoje</span>
-                {esperarMs > 0 && <span> · Você pode enviar de novo em {contagem(esperarMs)}</span>}
+                {esperarMs > 0 && <span className="espera">Você pode enviar de novo em {contagem(esperarMs)}</span>}
               </p>
             )}
             <div className="ch-conv-linha">

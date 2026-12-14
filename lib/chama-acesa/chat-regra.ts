@@ -70,7 +70,7 @@ export const ROTULO_DENUNCIA: Record<MotivoDenuncia, string> = { spam: "Spam ou 
 export function validarTexto(cru: unknown): { ok: true; texto: string } | { ok: false; erro: string } {
   if (typeof cru !== "string") return { ok: false, erro: "Escreva uma mensagem." };
   // eslint-disable-next-line no-control-regex -- tira caracteres de controle (menos quebra de linha e tab)
-  const t = cru.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  const t = cru.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   if (!t) return { ok: false, erro: "Escreva uma mensagem." };
   if (Array.from(t).length > MAX_TEXTO) return { ok: false, erro: `A mensagem passou de ${MAX_TEXTO} caracteres.` };
   return { ok: true, texto: t };

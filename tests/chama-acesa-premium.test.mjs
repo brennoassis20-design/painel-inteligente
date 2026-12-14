@@ -96,7 +96,8 @@ test("Premium libera áudio; novidade 'agora é grátis' aparece na web e no and
   assert.equal(audioLiberado("gratis"), false);
   assert.equal(novidadesDaPlataforma(NOVIDADES, "android").some((n) => n.id === "2026-12-12-gratis"), true);
   assert.equal(novidadesDaPlataforma(NOVIDADES, "web").some((n) => n.id === "2026-12-12-gratis"), true);
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[0].id, "2026-12-13-novo-jeito"); // item novo no topo, para todos
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[0].id, "2026-12-14-mensagens"); // item novo no topo, para todos
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[1].id, "2026-12-13-novo-jeito");
   assert.equal(pulaCobrancaDia4({ plataforma: "android" }), true);
   assert.equal(pulaCobrancaDia4({}), true);
   assert.equal(pulaCobrancaDia4(null), true);
