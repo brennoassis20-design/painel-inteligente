@@ -80,7 +80,6 @@ export function Gravador({ onEnviar, onCancelar, onErro }: { onEnviar: (r: { blo
   const resultado = useRef<{ blob: Blob; mime: string; duracao: number } | null>(null);
   const audioCtx = useRef<AudioContext | null>(null);
   const raf = useRef(0);
-  const vivo = useRef(true);
 
   const soltar = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -97,7 +96,9 @@ export function Gravador({ onEnviar, onCancelar, onErro }: { onEnviar: (r: { blo
   }, [onCancelar, soltar]);
 
   useEffect(() => {
-    vivo.current = true;
+    // Uma "execução" por montagem: se a tela sair (ou o React remontar em desenvolvimento) antes do microfone abrir, esta execução se encerra sozinha.
+    const exec = { vivo: true };
+    acao.current = "parar";
     (async () => {
       const mime = typeof MediaRecorder !== "undefined" ? escolherMimeAudio((m) => MediaRecorder.isTypeSupported(m)) : null;
       if (!mime || !navigator.mediaDevices?.getUserMedia) { onErro("Este aparelho não grava áudio aqui. Atualize o navegador."); onCancelar(); return; }
@@ -109,7 +110,7 @@ export function Gravador({ onEnviar, onCancelar, onErro }: { onEnviar: (r: { blo
         onCancelar();
         return;
       }
-      if (!vivo.current) { stream.getTracks().forEach((t) => t.stop()); return; }
+      if (!exec.vivo) { stream.getTracks().forEach((t) => t.stop()); return; }
       fluxo.current = stream;
       const r = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: AUDIO_BPS });
       rec.current = r;
@@ -153,7 +154,7 @@ export function Gravador({ onEnviar, onCancelar, onErro }: { onEnviar: (r: { blo
         }
       } catch { /* sem onda: o tempo continua */ }
     })();
-    return () => { vivo.current = false; acao.current = "cancelar"; if (rec.current && rec.current.state !== "inactive") { rec.current.onstop = null; rec.current.stop(); } soltar(); };
+    return () => { exec.vivo = false; if (rec.current && rec.current.state !== "inactive") { rec.current.onstop = null; rec.current.stop(); } soltar(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- uma gravação por montagem
   }, []);
 
