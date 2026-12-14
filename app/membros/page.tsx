@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { enablePush, isInstalled, platform, refreshPush, registerWorker } from "./app";
+import { comPrazo, enablePush, isInstalled, platform, refreshPush, registerWorker, TENTE_DE_NOVO } from "./app";
 import { Bell, InstallGuide, LiveBar, PushInvite, type NoticeItem } from "./Extras";
 import { captureRef, captureUtm, loadPixel, readUtm, track } from "./pixel";
 import { compactOrigin, tagPlainLink, type UtmMedium } from "@/lib/membros-utm";
@@ -886,7 +886,7 @@ export default function MembrosPage() {
             onAreaMembros={() => go(null)}
             onSair={signOut}
             onAtivarPush={async () => {
-              const { vapid } = await api<{ vapid: string }>("/api/membros/avisos");
+              const { vapid } = await comPrazo(api<{ vapid: string }>("/api/membros/avisos"), 15000, TENTE_DE_NOVO);
               await enablePush(vapid);
             }}
           />

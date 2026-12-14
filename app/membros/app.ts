@@ -50,15 +50,38 @@ function keyBytes(base64: string) {
   return Uint8Array.from(raw, (char) => char.charCodeAt(0));
 }
 
+// Cada etapa tem prazo: no app Android (TWA), em alguns aparelhos a permissão ou a inscrição nunca respondem
+// e o botão ficava preso em "Ligando…" (14/12, testador da Play). Estourou o prazo → mensagem e o botão volta.
+export function comPrazo<T>(promessa: Promise<T>, ms: number, mensagem: string): Promise<T> {
+  return new Promise<T>((ok, falha) => {
+    const relogio = setTimeout(() => falha(new Error(mensagem)), ms);
+    promessa.then(
+      (valor) => { clearTimeout(relogio); ok(valor); },
+      (erro) => { clearTimeout(relogio); falha(erro); },
+    );
+  });
+}
+
+export const TENTE_DE_NOVO = "Não deu para ligar os avisos agora. Toque em Ativar de novo em instantes.";
+
 // Liga os avisos no celular. Precisa ser chamado num toque do usuário (exigência do iPhone).
 export async function enablePush(vapid: string) {
   if (!pushSupported()) throw new Error(platform() === "ios" ? "No iPhone, os avisos funcionam depois de instalar o app na tela de início." : "Este navegador não recebe avisos.");
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("Os avisos foram bloqueados. Libere nas configurações do navegador.");
-  const registration = (await registerWorker()) || (await navigator.serviceWorker.ready);
-  let sub = await registration.pushManager.getSubscription();
-  if (!sub) sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapid) });
-  await api("/api/membros/avisos", { body: { acao: "inscrever", subscription: sub.toJSON() } });
+  let permission = Notification.permission;
+  if (permission !== "granted") {
+    try {
+      permission = await comPrazo(Notification.requestPermission(), 45000, TENTE_DE_NOVO);
+    } catch (erro) {
+      // A janela do Android pode ter respondido sem avisar a página: confere de novo antes de desistir.
+      if (Notification.permission !== "granted") throw erro;
+      permission = "granted";
+    }
+  }
+  if (permission !== "granted") throw new Error("Os avisos foram bloqueados. Libere em Configurações > Apps > Chama Acesa > Notificações.");
+  const registration = (await comPrazo(registerWorker(), 15000, TENTE_DE_NOVO).catch(() => null)) || (await comPrazo(navigator.serviceWorker.ready, 15000, TENTE_DE_NOVO));
+  let sub = await comPrazo(registration.pushManager.getSubscription(), 15000, TENTE_DE_NOVO);
+  if (!sub) sub = await comPrazo(registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapid) }), 20000, TENTE_DE_NOVO);
+  await comPrazo(api("/api/membros/avisos", { body: { acao: "inscrever", subscription: sub.toJSON() } }), 15000, TENTE_DE_NOVO);
   return true;
 }
 
