@@ -61,7 +61,7 @@ function BotaoRelacao({ p, ocupado, onAcao }: { p: PessoaAmigo; ocupado: boolean
   );
 }
 
-function LinhaPessoa({ p, ocupado, onAbrir, onAcao }: { p: PessoaAmigo; ocupado: boolean; onAbrir: () => void; onAcao: (a: "seguir" | "deixarDeSeguir") => void }) {
+export function LinhaPessoa({ p, ocupado, onAbrir, onAcao }: { p: PessoaAmigo; ocupado: boolean; onAbrir: () => void; onAcao: (a: "seguir" | "deixarDeSeguir") => void }) {
   return (
     <li className="ch-am-pessoa">
       <button type="button" className="ch-am-abrir" onClick={onAbrir} aria-label={`Ver o perfil de ${p.nome}`}>
@@ -80,8 +80,10 @@ const REACOES: { tipo: TipoReacao; emoji: string; nome: string }[] = [
   { tipo: "amem", emoji: "🙏", nome: "Amém" },
 ];
 
-function Feed({ amigos, onVerPerfil, onAdicionar }: { amigos: ArmazemAmigos; onVerPerfil: (codigo: string) => void; onAdicionar: () => void }) {
+/** Feed de conquistas. modo "todos" = todos os irmãos (feed global); "amigos" = só quem eu sigo. */
+export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void }) {
   const [itens, setItens] = useState<ItemFeed[] | null>(null);
+  const buscarPagina = useCallback((cursor?: string | null) => (modo === "todos" ? amigos.feedGlobal(cursor) : amigos.feed(cursor)), [amigos, modo]);
   const [proximo, setProximo] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [animando, setAnimando] = useState<string | null>(null);
@@ -90,16 +92,16 @@ function Feed({ amigos, onVerPerfil, onAdicionar }: { amigos: ArmazemAmigos; onV
 
   useEffect(() => {
     let vivo = true;
-    amigos.feed().then((p) => { if (vivo) { setItens(p.itens); setProximo(p.proximo); } }).catch((e) => vivo && setErro(erroTxt(e)));
+    buscarPagina().then((p) => { if (vivo) { setItens(p.itens); setProximo(p.proximo); } }).catch((e) => vivo && setErro(erroTxt(e)));
     return () => { vivo = false; };
-  }, [amigos]);
+  }, [buscarPagina]);
 
   const mais = async () => {
     if (!proximo || carregandoMais) return;
     setCarregandoMais(true);
     try {
-      const p = await amigos.feed(proximo);
-      setItens((a) => [...(a ?? []), ...p.itens]);
+      const p = await buscarPagina(proximo);
+      setItens((a) => [...(a ?? []), ...p.itens.filter((n) => !(a ?? []).some((x) => x.id === n.id))]);
       setProximo(p.proximo);
     } catch (e) { setErro(erroTxt(e)); } finally { setCarregandoMais(false); }
   };
@@ -115,13 +117,24 @@ function Feed({ amigos, onVerPerfil, onAdicionar }: { amigos: ArmazemAmigos; onV
     } catch (e) { setErro(erroTxt(e)); } finally { ocupado.current = false; }
   };
 
+  const adicionar = async (item: ItemFeed) => {
+    if (ocupado.current || !item.quem.codigo) return;
+    ocupado.current = true;
+    setErro("");
+    try {
+      const r = await amigos.agir({ tipo: "seguir", codigo: item.quem.codigo });
+      setItens((l) => (l ?? []).map((x) => (x.quem.codigo === item.quem.codigo ? { ...x, relacao: r.relacao ?? "seguindo" } : x)));
+      onMudou?.();
+    } catch (e) { setErro(erroTxt(e)); } finally { ocupado.current = false; }
+  };
+
   if (!itens) return erro ? <p role="alert" className="ch-nota">{erro}</p> : <p className="ch-suave">Abrindo o feed…</p>;
   if (!itens.length) {
     return (
       <div className="ch-card ch-am-vazio">
         <h2>Nada por aqui ainda</h2>
-        <p className="ch-suave">Quando quem você segue bater uma meta ou concluir um plano, aparece aqui. Comece achando um amigo pelo código.</p>
-        <button type="button" className="ch-btn" onClick={onAdicionar}>Adicionar um amigo</button>
+        <p className="ch-suave">{modo === "todos" ? "Quando alguém bater uma meta ou concluir um plano, aparece aqui. Convide um irmão e comece a jornada junto." : "Quando um amigo bater uma meta ou concluir um plano, aparece aqui. Comece achando um amigo pelo código."}</p>
+        <button type="button" className="ch-btn" onClick={onAdicionar}>{modo === "todos" ? "Convidar um irmão" : "Adicionar um amigo"}</button>
       </div>
     );
   }
@@ -139,6 +152,13 @@ function Feed({ amigos, onVerPerfil, onAdicionar }: { amigos: ArmazemAmigos; onV
                 <p>{it.texto}</p>
                 <small className="ch-suave">{tempoRelativo(it.criado)}</small>
               </div>
+              {!it.quem.voce && it.quem.codigo && (it.relacao === "amigos" ? (
+                <span className="ch-am-amigo-ok" aria-label="Já é seu amigo">Amigo ✓</span>
+              ) : it.relacao === "seguindo" ? (
+                <span className="ch-am-amigo-ok pendente" aria-label="Pedido de amizade enviado">Enviado</span>
+              ) : it.relacao === "bloqueado" ? null : (
+                <button type="button" className="ch-am-add" onClick={() => void adicionar(it)} aria-label={`Adicionar ${it.quem.nome} como amigo`}>+ Adicionar</button>
+              ))}
             </div>
             <div className="ch-am-reacoes" role="group" aria-label="Reações">
               {REACOES.map((r) => {
@@ -162,7 +182,7 @@ function Feed({ amigos, onVerPerfil, onAdicionar }: { amigos: ArmazemAmigos; onV
 
 // ---------------------------------------------------------------- perfil
 
-function Perfil({ amigos, codigo, onVoltar, onMudou }: { amigos: ArmazemAmigos; codigo: string; onVoltar: () => void; onMudou: () => void }) {
+export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou }: { amigos: ArmazemAmigos; codigo: string; onVoltar: () => void; onMudou: () => void }) {
   const [p, setP] = useState<PerfilAmigo | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -232,7 +252,7 @@ function Perfil({ amigos, codigo, onVoltar, onMudou }: { amigos: ArmazemAmigos; 
 
 // ---------------------------------------------------------------- amigos (listas) e adicionar
 
-function Listas({ amigos, onAbrir, atualizar, vez }: { amigos: ArmazemAmigos; onAbrir: (c: string) => void; atualizar: () => void; vez: number }) {
+export function Listas({ amigos, onAbrir, atualizar, vez }: { amigos: ArmazemAmigos; onAbrir: (c: string) => void; atualizar: () => void; vez: number }) {
   const [lista, setLista] = useState<ListaAmigos | null>(null);
   const [qual, setQual] = useState<"seguindo" | "seguidores">("seguindo");
   const [erro, setErro] = useState("");
@@ -264,7 +284,7 @@ function Listas({ amigos, onAbrir, atualizar, vez }: { amigos: ArmazemAmigos; on
   );
 }
 
-function Adicionar({ amigos, codigo, link, texto, onAbrir, atualizar }: { amigos: ArmazemAmigos; codigo: string; link: string; texto: string; onAbrir: (c: string) => void; atualizar: () => void }) {
+export function Adicionar({ amigos, codigo, link, texto, onAbrir, atualizar }: { amigos: ArmazemAmigos; codigo: string; link: string; texto: string; onAbrir: (c: string) => void; atualizar: () => void }) {
   const [campo, setCampo] = useState("");
   const [res, setRes] = useState<{ pessoa: PessoaAmigo | null; restantes: number } | null>(null);
   const [erro, setErro] = useState("");
@@ -319,7 +339,7 @@ export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm 
   if (perfil) {
     return (
       <div className="ch-cheia ch-passo ch-amigos">
-        <Perfil amigos={amigos} codigo={perfil} onVoltar={() => setPerfil(null)} onMudou={mudou} />
+        <PerfilAmigoTela amigos={amigos} codigo={perfil} onVoltar={() => setPerfil(null)} onMudou={mudou} />
       </div>
     );
   }
@@ -334,7 +354,7 @@ export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm 
         <button type="button" role="radio" aria-checked={aba === "amigos"} onClick={() => setAba("amigos")}>Amigos</button>
         <button type="button" role="radio" aria-checked={aba === "adicionar"} onClick={() => setAba("adicionar")}>Adicionar</button>
       </div>
-      {aba === "feed" && <Feed key={vez} amigos={amigos} onVerPerfil={setPerfil} onAdicionar={() => setAba("adicionar")} />}
+      {aba === "feed" && <Feed key={vez} amigos={amigos} modo="amigos" onVerPerfil={setPerfil} onAdicionar={() => setAba("adicionar")} />}
       {aba === "feed" && rodapeFeed}
       {aba === "amigos" && <Listas amigos={amigos} onAbrir={setPerfil} atualizar={mudou} vez={vez} />}
       {aba === "adicionar" && <Adicionar amigos={amigos} codigo={codigo} link={linkConvite} texto={textoConvite} onAbrir={setPerfil} atualizar={mudou} />}

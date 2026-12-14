@@ -7,7 +7,7 @@ import type { Meta } from "./marcos";
 import type { Versiculo } from "./pratica";
 import type { OfertasChama } from "./precos";
 import type { GratidaoChama } from "./premium";
-import { DIAS_GRATIS, type Estado } from "./regras.ts";
+import type { Estado } from "./regras.ts";
 import type { Plataforma } from "./plataforma.ts";
 
 export interface Painel {
@@ -49,7 +49,7 @@ export interface Painel {
   amigosLista?: AmigoChama[];
 }
 
-/** Conteúdo pago nunca sai do servidor para quem não comprou (web). No Android todos os 21 dias são grátis (o Premium não trava conteúdo). */
-export function diasLiberados(todos: Dia[], pago = true, plataforma: Plataforma = "web"): Dia[] {
-  return plataforma === "android" ? todos : todos.filter((d) => pago || d.dia <= DIAS_GRATIS);
+/** Todos os 21 dias são grátis em todas as plataformas (o Premium não trava conteúdo). Parâmetros mantidos por compatibilidade. */
+export function diasLiberados(todos: Dia[], _pago = true, _plataforma: Plataforma = "web"): Dia[] {
+  return todos;
 }

@@ -2,6 +2,7 @@
 import { supabaseRest } from "@/lib/panel-server";
 import { premiarConvite, checksVazios, diasConcluidos, estadoVazio, TOTAL_DIAS, type Aviso, type Checks, type Estado, type LigaEstado, type Medalha, type Restauravel } from "./regras";
 import { MAX_BRASAS_AMIGO, type AmigoChama, type Extras } from "./extras";
+import { paresDoConvite } from "./amigos";
 
 const enc = encodeURIComponent;
 
@@ -138,6 +139,13 @@ export async function registrarConvite(areaId: number, novoUserId: string, ref: 
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ user_id: novoUserId, area_id: areaId, codigo: codigoDe(novoUserId), convidado_por: convidador }),
   });
+  // Convite aceito = amizade automática nos dois sentidos (quem convidou segue o convidado e vice-versa).
+  // Se a tabela ainda não existe (migração não aplicada) o cadastro segue normal.
+  await supabaseRest(`/chama_seguindo?on_conflict=seguidor,seguido`, {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify(paresDoConvite(convidador, novoUserId)),
+  }).catch((e) => console.error("chama-convite-amizade", e instanceof Error ? e.message.slice(0, 200) : e));
   return true;
 }
 
@@ -157,10 +165,10 @@ export async function premiarConvidador(areaId: number, userId: string, hoje: st
 
 /** Amigos = quem esta pessoa convidou (chama_perfil.convidado_por = userId). */
 export async function listarAmigos(userId: string): Promise<AmigoChama[]> {
-  const l = await supabaseRest<{ codigo: string | null; nome: string | null; chama_atual: number | null; brasas: number | null }[]>(
-    `/chama_perfil?convidado_por=eq.${userId}&select=codigo,nome,chama_atual,brasas&order=chama_atual.desc&limit=50`,
+  const l = await supabaseRest<{ codigo: string | null; nome: string | null; chama_atual: number | null; brasas: number | null; inicio: string | null }[]>(
+    `/chama_perfil?convidado_por=eq.${userId}&select=codigo,nome,chama_atual,brasas,inicio&order=chama_atual.desc&limit=50`,
   );
-  return l.filter((x) => x.codigo).map((x) => ({ codigo: x.codigo as string, nome: (x.nome || "Amigo").split(" ")[0], chama: x.chama_atual ?? 0, brasas: x.brasas ?? 0 }));
+  return l.filter((x) => x.codigo).map((x) => ({ codigo: x.codigo as string, nome: (x.nome || "Amigo").split(" ")[0], chama: x.chama_atual ?? 0, brasas: x.brasas ?? 0, inicio: x.inicio }));
 }
 
 /** Dá 1 brasa ao amigo (máximo 2). Só grava se a brasa dele não mudou desde a leitura. Devolve false se não deu. */

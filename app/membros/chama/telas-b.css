@@ -1,0 +1,93 @@
+/* Opção B: topo com avatar, Hoje estilo Duolingo, Irmãos e Perfil. Só variáveis --ch-* (tema claro e escuro); animação só em transform/opacity. */
+.ch-topo { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
+.ch-topo-avatar { width: 44px; height: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--ch-card2); border: 2px solid var(--ch-acento); cursor: pointer; flex: none; overflow: hidden; }
+.ch-topo-avatar .ch-avatar { width: 38px !important; height: 38px !important; border: 0; }
+.ch-topo-cont { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: calc(15px * var(--ch-k, 1)); white-space: nowrap; }
+.ch-topo-cont.chama { color: var(--ch-ouro); }
+.ch-topo-cont.talento { color: var(--ch-desce); }
+.ch-topo-cont.liga { color: var(--ch-suave); font-weight: 700; }
+.ch-topo-folga { flex: 1; min-width: 0; }
+@media (max-width: 360px) { .ch-topo { gap: 8px; } .ch-topo-cont.liga { display: none; } }
+
+.ch-tit-aba { font-size: calc(28px * var(--ch-k, 1)); letter-spacing: -0.02em; margin: 2px 0 0; }
+
+.ch-chama-hero { display: flex; align-items: center; gap: 14px; padding: 4px 0 2px; }
+.ch-chama-hero-ico { width: 80px; height: 80px; border-radius: 50%; background: var(--ch-hero-bg); display: grid; place-items: center; flex: none; overflow: hidden; }
+.ch-chama-hero-ico .ch-chama { transform: scale(0.8); }
+.ch-chama-hero-n { font: 800 calc(32px * var(--ch-k, 1))/1 var(--ch-f-num), sans-serif; letter-spacing: -0.02em; }
+.ch-chama-hero-frase { font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); margin-top: 4px; }
+
+.ch-missao { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 22px; overflow: hidden; }
+.ch-missao-et { padding: 14px 16px 6px; font-size: calc(12px * var(--ch-k, 1)); font-weight: 800; letter-spacing: 0.07em; color: var(--ch-destaque-txt); }
+.ch-missao-lista { list-style: none; margin: 0; padding: 0; }
+.ch-missao-passo { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 60px; background: none; border: 0; border-bottom: 1px solid var(--ch-linha); text-align: left; cursor: pointer; color: var(--ch-fg); font: inherit; }
+.ch-missao-passo .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ch-chip); color: var(--ch-chip-fg); }
+.ch-missao-passo.proximo .ico { background: var(--ch-acento); color: var(--ch-btn-fg); }
+.ch-missao-passo.feito .ico { background: var(--ch-ok-bg); color: var(--ch-ok); }
+.ch-missao-passo .tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ch-missao-passo .tx b { font-size: calc(16px * var(--ch-k, 1)); font-weight: 700; }
+.ch-missao-passo .tx small { font-size: calc(13px * var(--ch-k, 1)); color: var(--ch-suave); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ch-missao-passo.feito .tx b { color: var(--ch-suave); text-decoration: line-through; }
+.ch-missao-jejum { margin: 10px 16px 0; }
+.ch-missao-acao { padding: 14px 16px 16px; }
+.ch-missao-vazio { padding: 6px 16px 18px; display: grid; gap: 4px; }
+.ch-missao-vazio h2 { margin: 0; }
+.ch-btn-duo { width: 100%; min-height: 54px; border: 0; border-radius: 16px; background: var(--ch-btn-bg); color: var(--ch-btn-fg); font-weight: 800; font-size: calc(17px * var(--ch-k, 1)); font-family: var(--ch-f-titulo), sans-serif; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22); transition: transform 0.1s; }
+.ch-btn-duo:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22); }
+.ch-btn-duo.feito, .ch-btn-duo:disabled { background: var(--ch-ok-bg); color: var(--ch-ok); box-shadow: none; cursor: default; }
+
+.ch-meta-semana { width: 100%; display: flex; gap: 12px; align-items: center; padding: 14px; background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 18px; text-align: left; color: var(--ch-fg); cursor: pointer; font: inherit; }
+.ch-meta-semana.estatica { cursor: default; }
+.ch-meta-semana .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--ch-chip); color: var(--ch-chip-fg); display: grid; place-items: center; flex: none; }
+.ch-meta-semana .tx { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.ch-meta-semana .tx b { font-size: calc(15px * var(--ch-k, 1)); }
+.ch-meta-semana .tx small { font-size: calc(13px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-meta-trilho { display: block; height: 8px; border-radius: 4px; background: var(--ch-trilho); overflow: hidden; }
+.ch-meta-trilho i { display: block; height: 100%; border-radius: 4px; background: var(--ch-acento); }
+
+.ch-segm.cheio { display: grid; width: 100%; grid-auto-columns: 1fr; }
+.ch-segm.cheio button { min-width: 0; }
+.ch-convite-faixa { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--ch-ativo-bg); color: var(--ch-ativo-fg); text-align: left; cursor: pointer; font: inherit; font-size: calc(14px * var(--ch-k, 1)); }
+.ch-convite-faixa .tx { flex: 1; }
+.ch-convite-faixa svg:first-child { display: none; }
+.ch-busca-irmao { display: flex; gap: 8px; }
+.ch-busca-irmao input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--ch-linha-forte); background: var(--ch-campo-bg); color: var(--ch-fg); font: inherit; font-size: calc(15px * var(--ch-k, 1)); }
+.ch-busca-irmao button { width: 48px; min-height: 48px; border-radius: 14px; border: 0; background: var(--ch-card2); color: var(--ch-fg); cursor: pointer; display: grid; place-items: center; }
+.ch-busca-irmao button:disabled { opacity: 0.5; }
+.ch-am-add { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--ch-acento); background: transparent; color: var(--ch-destaque-txt); font-weight: 800; font-size: calc(13px * var(--ch-k, 1)); cursor: pointer; font-family: inherit; }
+.ch-am-add.on { border-color: var(--ch-linha-forte); color: var(--ch-suave); }
+.ch-am-add:disabled { opacity: 0.55; }
+.ch-am-amigo-ok { flex: none; font-size: calc(13px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-ok); }
+.ch-am-amigo-ok.pendente { color: var(--ch-suave); }
+.ch-am-item-topo { align-items: center; }
+.ch-am-item-txt { flex: 1; min-width: 0; }
+
+.ch-cab-voltar { display: flex; align-items: center; gap: 8px; }
+.ch-perfil-b { display: grid; gap: 14px; padding-top: 10px; }
+.ch-perfil-b > * { min-width: 0; }
+.ch-perfil-topo { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.ch-perfil-topo h2 { margin: 6px 0 0; font-size: calc(22px * var(--ch-k, 1)); }
+.ch-perfil-topo small { font-size: calc(13px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-perfil-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ch-perfil-numeros > div { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 14px; padding: 10px 6px; text-align: center; display: grid; }
+.ch-perfil-numeros b { font-size: calc(20px * var(--ch-k, 1)); font-weight: 800; }
+.ch-perfil-numeros b.n-chama { color: var(--ch-ouro); }
+.ch-perfil-numeros b.n-talento { color: var(--ch-desce); }
+.ch-perfil-numeros small { font-size: calc(12px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-perfil-convite { background: var(--ch-destaque); border: 1px solid var(--ch-destaque-borda); border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+.ch-perfil-convite .t { font-weight: 700; }
+.ch-perfil-convite .t span { color: var(--ch-destaque-txt); letter-spacing: 0.04em; user-select: all; }
+.ch-perfil-convite small { font-size: calc(12px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-perfil-convite .bt { display: flex; gap: 8px; }
+.ch-perfil-convite .bt button { flex: 1; min-height: 46px; border: 1.5px solid var(--ch-linha-forte); border-radius: 14px; background: var(--ch-card); color: var(--ch-fg); font-weight: 700; font-size: calc(14px * var(--ch-k, 1)); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-family: inherit; }
+.ch-perfil-lista { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 18px; overflow: hidden; }
+.ch-perfil-linha { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px; background: none; border: 0; border-bottom: 1px solid var(--ch-linha); text-align: left; color: var(--ch-fg); cursor: pointer; font: inherit; }
+.ch-perfil-linha:last-child { border-bottom: 0; }
+.ch-perfil-linha .ico { width: 36px; height: 36px; border-radius: 10px; background: var(--ch-chip); color: var(--ch-fg); display: grid; place-items: center; flex: none; }
+.ch-perfil-linha .tx { flex: 1; min-width: 0; display: grid; }
+.ch-perfil-linha .tx b { font-weight: 600; font-size: calc(16px * var(--ch-k, 1)); }
+.ch-perfil-linha .tx small { font-size: calc(12px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-perfil-linha .v { display: flex; align-items: center; gap: 4px; font-size: calc(13px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-perfil-mais { display: grid; gap: 10px; }
+.ch-aviso-convite { display: flex; align-items: center; gap: 10px; }
+.ch-conta-links { display: grid; gap: 10px; justify-items: center; }

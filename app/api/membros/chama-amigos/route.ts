@@ -2,10 +2,10 @@ import { OpError, areaUrl } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
 import { interpretarBusca, normalizarCodigo, TIPOS_REACAO, type TipoReacao } from "@/lib/chama-acesa/amigos";
-import { bloquear, buscar, deixarDeSeguir, feed, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
+import { bloquear, buscar, deixarDeSeguir, feed, feedGlobal, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
 
 // Amigos e feed do Chama Acesa. Tudo pelo servidor (chave de serviço), sempre com o usuário logado; nunca devolve e-mail.
-// GET ?o=lista | ?o=feed&cursor=... | ?o=perfil&codigo=...   POST { acao: buscar | seguir | deixarDeSeguir | removerSeguidor | bloquear | reagir | marcoVersos }
+// GET ?o=lista | ?o=feed&cursor=... (quem eu sigo) | ?o=feedGlobal&cursor=... (todos) | ?o=perfil&codigo=...   POST { acao: buscar | seguir | deixarDeSeguir | removerSeguidor | bloquear | reagir | marcoVersos }
 // SQL: supabase/migrations/20261212_chama_amigos.sql.
 type Area = Parameters<typeof acessoDoUsuario>[1];
 
@@ -36,6 +36,7 @@ export async function GET(request: Request) {
     return seguro(async () => {
       if (o === "lista") return listar(user.id, area.id);
       if (o === "feed") return feed(user.id, area.id, p.get("cursor"));
+      if (o === "feedGlobal") return feedGlobal(user.id, area.id, p.get("cursor"));
       if (o === "perfil") {
         const codigo = normalizarCodigo(p.get("codigo"));
         const perfil = codigo ? await perfilDe(user.id, area.id, codigo) : null;

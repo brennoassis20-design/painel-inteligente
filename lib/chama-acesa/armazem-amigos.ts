@@ -3,7 +3,7 @@
 //  - local: no navegador (bancada /membros/chama-dev), com pessoas fictícias; roda as MESMAS regras (amigos.ts).
 import type { Chamada } from "./armazem.ts";
 import {
-  TAMANHO_FEED, aplicarBloqueio, interpretarBusca, normalizarCodigo, podeReagir, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed,
+  TAMANHO_FEED, aplicarBloqueio, interpretarBusca, normalizarCodigo, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerNoFeedGlobal, podeVerPerfilCompleto, relacaoCom, textoDoFeed,
   type AcaoAmigos, type ArmazemAmigos, type ItemFeed, type PerfilAmigo, type PessoaAmigo, type Relacoes, type TipoReacao,
 } from "./amigos.ts";
 
@@ -13,6 +13,7 @@ export function criarAmigosRemoto(chamar: Chamada): ArmazemAmigos {
     lista: () => chamar("/api/membros/chama-amigos?o=lista"),
     perfil: (codigo) => chamar(`/api/membros/chama-amigos?o=perfil&codigo=${encodeURIComponent(codigo)}`),
     feed: (cursor) => chamar(`/api/membros/chama-amigos?o=feed${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
+    feedGlobal: (cursor) => chamar(`/api/membros/chama-amigos?o=feedGlobal${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
     agir: (a: AcaoAmigos) => chamar("/api/membros/chama-amigos", { body: { acao: a.tipo, ...("codigo" in a ? { codigo: a.codigo } : {}), ...("feed" in a ? { feed: a.feed, reacao: a.reacao } : {}), ...("n" in a ? { n: a.n } : {}) } }),
   };
 }
@@ -51,6 +52,8 @@ export function inicialAmigos(agora = Date.now()): Guardado {
       { id: "e5", autor: "ana", tipo: "plano", dados: { nome: "Bíblia completa em 1 ano" }, criado: h(30) },
       { id: "e6", autor: "bruno", tipo: "liga", dados: { liga: "Prata" }, criado: h(50) },
       { id: "e7", autor: "ana", tipo: "versos", dados: { n: 500 }, criado: h(70) },
+      { id: "e8", autor: "elisa", tipo: "meta", dados: { dia: 7 }, criado: h(3) },
+      { id: "e9", autor: "davi", tipo: "plano", dados: { nome: "Salmos em 30 dias" }, criado: h(12) },
     ],
     reacoes: [
       { feed: "e1", quem: "bruno", tipo: "aquecer" }, { feed: "e1", quem: "davi", tipo: "aquecer" }, { feed: "e1", quem: "carla", tipo: "amem" },
@@ -74,6 +77,23 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
   const rel = (g: Guardado): Relacoes => ({ seguindo: new Set(g.seguindo), seguidores: new Set(g.seguidores), bloqueei: new Set(g.bloqueei), bloqueadoPor: new Set() });
   const pessoa = (id: string, g: Guardado): PessoaAmigo => ({ codigo: FALSOS[id].codigo, nome: FALSOS[id].nome, foto: FALSOS[id].foto, chama: FALSOS[id].chama, relacao: relacaoCom(EU, id, rel(g)) });
   const contagem = (g: Guardado, id: string) => ({ aquecer: g.reacoes.filter((r) => r.feed === id && r.tipo === "aquecer").length, amem: g.reacoes.filter((r) => r.feed === id && r.tipo === "amem").length });
+  const pagina = (g: Guardado, eventos: EventoLocal[], cursor?: string | null) => {
+    const ok = eventos.filter((e) => !cursor || e.criado < cursor).sort((a, b) => (a.criado < b.criado ? 1 : -1));
+    const fatia = ok.slice(0, TAMANHO_FEED);
+    const itens: ItemFeed[] = fatia.map((e) => {
+      const voce = e.autor === EU;
+      const nome = voce ? "Você" : FALSOS[e.autor].nome;
+      return {
+        id: e.id, tipo: e.tipo, dados: e.dados, criado: e.criado,
+        quem: { codigo: voce ? "" : FALSOS[e.autor].codigo, nome, foto: null, voce },
+        texto: textoDoFeed(nome, e.tipo, e.dados),
+        reacoes: contagem(g, e.id),
+        minhas: g.reacoes.filter((x) => x.feed === e.id && x.quem === EU).map((x) => x.tipo),
+        relacao: voce ? ("voce" as const) : relacaoCom(EU, e.autor, rel(g)),
+      };
+    });
+    return { itens, proximo: ok.length > TAMANHO_FEED ? fatia[fatia.length - 1].criado : null };
+  };
   const idDe = (codigo: string) => porCodigo(normalizarCodigo(codigo) ?? "")?.[0];
 
   return {
@@ -106,23 +126,12 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
     async feed(cursor) {
       const g = ler();
       const r = rel(g);
-      const ok = g.eventos
-        .filter((e) => e.autor === EU || (FALSOS[e.autor] && podeVerFeedDe(EU, e.autor, FALSOS[e.autor].mostra, r)))
-        .filter((e) => !cursor || e.criado < cursor)
-        .sort((a, b) => (a.criado < b.criado ? 1 : -1));
-      const pagina = ok.slice(0, TAMANHO_FEED);
-      const itens: ItemFeed[] = pagina.map((e) => {
-        const voce = e.autor === EU;
-        const nome = voce ? "Você" : FALSOS[e.autor].nome;
-        return {
-          id: e.id, tipo: e.tipo, dados: e.dados, criado: e.criado,
-          quem: { codigo: voce ? "" : FALSOS[e.autor].codigo, nome, foto: null, voce },
-          texto: textoDoFeed(nome, e.tipo, e.dados),
-          reacoes: contagem(g, e.id),
-          minhas: g.reacoes.filter((x) => x.feed === e.id && x.quem === EU).map((x) => x.tipo),
-        };
-      });
-      return { itens, proximo: ok.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : null };
+      return pagina(g, g.eventos.filter((e) => e.autor === EU || (FALSOS[e.autor] && podeVerFeedDe(EU, e.autor, FALSOS[e.autor].mostra, r))), cursor);
+    },
+    async feedGlobal(cursor) {
+      const g = ler();
+      const r = rel(g);
+      return pagina(g, g.eventos.filter((e) => e.autor === EU || (FALSOS[e.autor] && podeVerNoFeedGlobal(EU, e.autor, FALSOS[e.autor].mostra, r))), cursor);
     },
     async agir(a) {
       const g = ler();
@@ -130,7 +139,7 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
       if (a.tipo === "reagir") {
         const ev = g.eventos.find((e) => e.id === a.feed);
         if (!ev || (ev.autor !== EU && !FALSOS[ev.autor])) throw new Error("Conquista não encontrada.");
-        if (!podeReagir(EU, ev.autor, FALSOS[ev.autor]?.mostra ?? true, r)) throw new Error("Você não pode reagir a esta conquista.");
+        if (!podeReagirGlobal(EU, ev.autor, FALSOS[ev.autor]?.mostra ?? true, r)) throw new Error("Você não pode reagir a esta conquista.");
         const i = g.reacoes.findIndex((x) => x.feed === a.feed && x.quem === EU && x.tipo === a.reacao);
         if (i >= 0) g.reacoes.splice(i, 1);
         else g.reacoes.push({ feed: a.feed, quem: EU, tipo: a.reacao });

@@ -24,7 +24,7 @@ export function telaDeAbertura(o: { carregado: boolean; cenaPrioritaria: boolean
   return o.tourPendente ? "tour" : null;
 }
 
-export type AbaTour = "hoje" | "jornada" | "liga" | "biblia" | "conquistas";
+export type AbaTour = "hoje" | "biblia" | "irmaos" | "liga";
 export interface PassoTour {
   id: string;
   /** Aba onde o passo acontece (o tour troca sozinho). */
@@ -35,19 +35,20 @@ export interface PassoTour {
   texto: string;
 }
 
+// Menu de baixo: 1 Hoje · 2 Bíblia · 3 Irmãos · 4 Liga.
 const navAba = (n: number) => `.ch-nav-barra button:nth-child(${n})`;
 
 export const PASSOS_TOUR: readonly PassoTour[] = [
   { id: "boas-vindas", aba: "hoje", alvo: [], titulo: "Sua chama com Deus 🔥", texto: "Cada dia que você faz mantém a sua chama acesa. Vamos dar uma volta rápida pelo app?" },
-  { id: "chama", aba: "hoje", alvo: [".ch-hero"], titulo: "A sua chama", texto: "Aqui estão os dias seguidos e a sua semana. Não deixe a chama apagar: um pouquinho por dia basta." },
-  { id: "dia", aba: "hoje", alvo: [".ch-dia"], titulo: "Seu dia com Deus", texto: "Três passos em uns 5 minutos: Palavra, oração e missão. Na Palavra você também pode OUVIR o devocional narrado." },
+  { id: "chama", aba: "hoje", alvo: [".ch-chama-hero"], titulo: "A sua chama", texto: "Aqui estão os dias seguidos. Não deixe a chama apagar: um pouquinho por dia basta." },
+  { id: "dia", aba: "hoje", alvo: [".ch-missao"], titulo: "Missão de hoje", texto: "Em uns 5 minutos: Palavra, oração e a missão do dia. Toque em Começar e o app te leva ao próximo passo. Na Palavra você também pode OUVIR o devocional." },
   { id: "brasas", aba: "hoje", alvo: [".ch-tesouro-barra"], titulo: "Brasas e talentos", texto: "A brasa guarda a chama se você esquecer um dia (você ganha 1 a cada 7 dias). Os talentos compram brasas e salvam a chama no Tesouro." },
-  { id: "metas", aba: "conquistas", alvo: [".ch-prox-meta"], titulo: "Metas automáticas", texto: "Você não precisa fazer nada além de manter a chama. Ao chegar em 3, 7, 21, 30… dias, a meta acende sozinha e abre um estudo bíblico daquele número." },
-  { id: "liga", aba: "liga", alvo: [navAba(3)], titulo: "Liga", texto: "Cada dia com Deus rende XP. Some XP na semana e suba de liga." },
-  { id: "biblia", aba: "biblia", alvo: [navAba(4)], titulo: "Bíblia", texto: "Planos de leitura e a explicação dos versículos, tudo dentro do app." },
-  { id: "palavra", aba: "conquistas", alvo: ["[data-tour='guardados']"], titulo: "Desafio da Palavra e Maná", texto: "No Desafio da Palavra, quem acerta o mesmo versículo 3 vezes o guarda no coração. E depois de fazer o dia, o Maná do dia traz um prêmio." },
-  { id: "sino", aba: "hoje", alvo: [".ch-sino"], titulo: "Sininho", texto: "Ative os avisos para receber o lembrete diário e o aviso de meta chegando. As novidades do app também aparecem aqui." },
-  { id: "amigos", aba: "conquistas", alvo: ["[data-tour='amigos']"], titulo: "Convide um amigo", texto: "Quando um amigo começa a jornada pelo seu convite, você ganha uma brasa. Pronto! Agora é só acender a chama de hoje." },
+  { id: "metas", aba: "hoje", alvo: [".ch-meta-semana"], titulo: "Metas automáticas", texto: "As metas contam sozinhas: é só cumprir o dia. Ao chegar em 3, 7, 21, 30… dias, a meta acende e abre um estudo bíblico daquele número." },
+  { id: "biblia", aba: "biblia", alvo: [navAba(2)], titulo: "Bíblia", texto: "Planos de leitura e a explicação dos versículos, tudo dentro do app." },
+  { id: "irmaos", aba: "irmaos", alvo: [navAba(3)], titulo: "Irmãos", texto: "Veja as conquistas de todos, reaja com Aquecer e Amém e adicione irmãos. Quem entra pelo seu convite vira seu amigo na hora e você ganha uma brasa." },
+  { id: "liga", aba: "liga", alvo: [navAba(4)], titulo: "Liga", texto: "Cada dia com Deus rende XP. Some XP na semana e suba de liga." },
+  { id: "perfil", aba: "hoje", alvo: [".ch-topo-avatar"], titulo: "Seu perfil", texto: "Toque na sua foto para abrir o perfil: amigos, versículos guardados, tesouro, metas, o código de convite e a conta." },
+  { id: "sino", aba: "hoje", alvo: [".ch-sino"], titulo: "Sininho", texto: "Ative os avisos para receber o lembrete diário e o aviso de meta chegando. As novidades do app também aparecem aqui. Pronto! Agora é só acender a chama de hoje." },
 ];
 
 export const ULTIMO_PASSO = PASSOS_TOUR.length - 1;

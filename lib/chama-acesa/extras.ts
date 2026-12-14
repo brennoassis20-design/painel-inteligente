@@ -37,7 +37,7 @@ export const DIAS_DO_VOTO = 7;
 export const MAX_BRASAS_AMIGO = 2;
 
 /** Amigo (quem a pessoa convidou) como a tela vê. */
-export interface AmigoChama { codigo: string; nome: string; chama: number; brasas: number }
+export interface AmigoChama { codigo: string; nome: string; chama: number; brasas: number; /** Dia (AAAA-MM-DD) em que o convidado começou; serve para o aviso "aceitou seu convite". */ inicio?: string | null }
 
 // Datas locais (evita import circular com regras.ts).
 const utc = (d: string) => { const [a, m, x] = d.split("-").map(Number); return Date.UTC(a, m - 1, x); };

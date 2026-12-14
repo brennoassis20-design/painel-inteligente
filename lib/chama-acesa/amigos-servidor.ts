@@ -2,7 +2,7 @@
 import { findAuthAccount, supabaseRest } from "@/lib/panel-server";
 import { pushParaUsuarios } from "@/lib/membros-avisos";
 import {
-  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, nomeCurto, podeReagir, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushReacao,
+  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushReacao,
   type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
 } from "./amigos";
 import { MARCOS_VERSOS } from "./versos-lidos";
@@ -186,8 +186,15 @@ export async function feed(eu: string, areaId: number, cursor?: string | null): 
     `/chama_feed?user_id=in.(${autores.join(",")})${filtroCursor}&select=id,user_id,tipo,dados,criado&order=criado.desc&limit=${TAMANHO_FEED + 1}`,
   );
   const pagina = linhas.slice(0, TAMANHO_FEED);
+  const itens = await montarItens(pagina, perfis, eu, r);
+  return { itens, proximo: linhas.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : null };
+}
+
+type LinhaFeed = { id: string; user_id: string; tipo: string; dados: Record<string, unknown>; criado: string };
+
+async function montarItens(pagina: LinhaFeed[], perfis: Map<string, LinhaPerfil>, eu: string, r: Relacoes): Promise<ItemFeed[]> {
   const { cont, minhas } = await agregarReacoes(pagina.map((x) => x.id), eu);
-  const itens: ItemFeed[] = pagina.map((x) => {
+  return pagina.map((x) => {
     const p = perfis.get(x.user_id);
     const voce = x.user_id === eu;
     const nome = voce ? "Você" : nomeDe(p);
@@ -197,9 +204,39 @@ export async function feed(eu: string, areaId: number, cursor?: string | null): 
       texto: textoDoFeed(nome, x.tipo, x.dados),
       reacoes: cont.get(x.id) ?? { aquecer: 0, amem: 0 },
       minhas: minhas.get(x.id) ?? [],
+      relacao: relacaoCom(eu, x.user_id, r),
     };
   });
-  return { itens, proximo: linhas.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : null };
+}
+
+const LOTE_GLOBAL = 60;
+const VOLTAS_GLOBAL = 5;
+
+/**
+ * Feed global ("Todos"): as conquistas mais recentes de TODAS as pessoas da área, 20 por vez.
+ * Fica de fora quem escondeu o nome do ranking (a não ser amigo mútuo) e qualquer bloqueio, nas duas direções.
+ * Lê o banco em lotes e filtra aqui (a regra é a mesma de lib/chama-acesa/amigos.ts, testada).
+ */
+export async function feedGlobal(eu: string, areaId: number, cursor?: string | null): Promise<PaginaFeed> {
+  const r = await carregarRelacoes(eu);
+  const perfis = new Map<string, LinhaPerfil>();
+  const aceitos: LinhaFeed[] = [];
+  let ate = cursor && !Number.isNaN(Date.parse(cursor)) ? new Date(cursor).toISOString() : null;
+  let esgotou = false;
+  for (let volta = 0; volta < VOLTAS_GLOBAL && aceitos.length <= TAMANHO_FEED && !esgotou; volta += 1) {
+    const filtro = ate ? `&criado=lt.${enc(ate)}` : "";
+    const linhas = await supabaseRest<LinhaFeed[]>(`/chama_feed?select=id,user_id,tipo,dados,criado&order=criado.desc&limit=${LOTE_GLOBAL}${filtro}`);
+    if (linhas.length < LOTE_GLOBAL) esgotou = true;
+    if (!linhas.length) break;
+    const faltam = linhas.map((l) => l.user_id).filter((id) => !perfis.has(id));
+    for (const [id, p] of await perfisPorIds(faltam, areaId)) perfis.set(id, p);
+    aceitos.push(...filtrarFeedGlobal(linhas, eu, (id) => (perfis.has(id) ? mostra(perfis.get(id)) : undefined), r));
+    ate = linhas[linhas.length - 1].criado;
+  }
+  const pagina = aceitos.slice(0, TAMANHO_FEED);
+  const itens = await montarItens(pagina, perfis, eu, r);
+  const proximo = aceitos.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : esgotou ? null : ate;
+  return { itens, proximo };
 }
 
 // ---------------------------------------------------------------- reações e push
@@ -211,7 +248,7 @@ export async function reagir(eu: string, area: { id: number; slug?: string }, ur
   if (!ev) throw new Error("Conquista não encontrada.");
   const r = await carregarRelacoes(eu);
   const dono = (await perfisPorIds([ev.user_id], area.id)).get(ev.user_id);
-  if (!dono || !podeReagir(eu, ev.user_id, mostra(dono), r)) throw new Error("Você não pode reagir a esta conquista.");
+  if (!dono || !podeReagirGlobal(eu, ev.user_id, mostra(dono), r)) throw new Error("Você não pode reagir a esta conquista.");
 
   const ja = await supabaseRest<{ tipo: string }[]>(`/chama_reacoes?feed_id=eq.${feedId}&user_id=eq.${eu}&tipo=eq.${tipo}&select=tipo`);
   if (ja.length) {

@@ -5,6 +5,7 @@ export const CAMINHOS_ABAS = {
   liga: "M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6",
   biblia: "M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2V4zM6 18a2 2 0 0 1 2-2h10M12 7v5M10 9h4",
   conquistas: "M9 3l2 6M15 3l-2 6M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 13v4",
+  irmaos: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.5 3-6 6-6s6 2.5 6 6M17 10a2.5 2.5 0 1 0 0-5M16.5 14c2.5 0 4.5 2 4.5 5",
 } as const;
 
 export type IdAba = keyof typeof CAMINHOS_ABAS;

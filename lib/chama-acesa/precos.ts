@@ -1,6 +1,7 @@
 // Preços do Chama Acesa (texto de tela), por plataforma.
-//  - web/iPhone (PWA): modelo antigo, teste grátis de 3 dias e depois R$ 19,90/mês ou R$ 147 (Eduzz).
-//  - android (Google Play): núcleo grátis + Premium R$ 9,90/mês ou R$ 79,90 vitalício (cobrança só pelo Google Play).
+// Desde dez/2026 as duas plataformas têm o mesmo modelo: núcleo grátis para sempre + Premium R$ 9,90/mês ou R$ 79,90 vitalício.
+//  - web/iPhone (PWA): o Premium é cobrado pela Eduzz (nunca pela Google Play).
+//  - android (Google Play): cobrança só pelo Google Play (nunca Eduzz nem link externo dentro do app).
 // Os valores reais cobrados são os das ofertas na Eduzz (web) e dos produtos do Play Console (android); aqui só o que aparece escrito.
 import type { Plataforma } from "./plataforma.ts";
 
@@ -13,12 +14,12 @@ export interface PrecosChama {
   parcelaPadrao: string | null;
 }
 export const PRECOS: Record<Plataforma, PrecosChama> = {
-  web: { mensal: "R$ 19,90", vitalicio: "R$ 147", total12: "R$ 238,80", parcelaPadrao: "12x de R$ 15,20" },
+  web: { mensal: "R$ 9,90", vitalicio: "R$ 79,90", total12: "R$ 118,80", parcelaPadrao: null },
   android: { mensal: "R$ 9,90", vitalicio: "R$ 79,90", total12: "R$ 118,80", parcelaPadrao: null },
 };
 export const precosDe = (p: Plataforma | null | undefined): PrecosChama => PRECOS[p === "android" ? "android" : "web"];
 
-// Atalhos do modelo web (os mesmos nomes de antes de dez/2026).
+// Atalhos do modelo web.
 export const PRECO_MENSAL = PRECOS.web.mensal;
 export const PRECO_VITALICIO = PRECOS.web.vitalicio;
 export const TOTAL_MENSAL_12_MESES = PRECOS.web.total12;

@@ -103,6 +103,43 @@ export function podeReagir(eu: string, autor: string, autorMostra: boolean, r: R
   return eu !== autor && podeVerFeedDe(eu, autor, autorMostra, r);
 }
 
+// ---------------------------------------------------------------- feed global ("Todos") e convite
+
+/**
+ * A conquista de `autor` aparece no feed "Todos" para `eu`? Todo mundo aparece, menos:
+ * - quem bloqueou ou foi bloqueado por `eu` (nas duas direções);
+ * - quem escondeu o nome do ranking (mostrar_no_ranking = false), a não ser que seja amigo mútuo.
+ * As conquistas da própria pessoa sempre aparecem.
+ */
+export function podeVerNoFeedGlobal(eu: string, autor: string, autorMostra: boolean, r: Relacoes): boolean {
+  const rel = relacaoCom(eu, autor, r);
+  if (rel === "voce") return true;
+  if (rel === "bloqueado") return false;
+  return autorMostra || rel === "amigos";
+}
+
+/** Reagir vale para tudo o que se vê no feed "Todos" (nunca a si mesmo). */
+export function podeReagirGlobal(eu: string, autor: string, autorMostra: boolean, r: Relacoes): boolean {
+  return eu !== autor && podeVerNoFeedGlobal(eu, autor, autorMostra, r);
+}
+
+/** Filtra as linhas do feed global. `mostraDe` devolve undefined quando a pessoa não tem perfil nesta área (some do feed). */
+export function filtrarFeedGlobal<T extends { user_id: string }>(linhas: readonly T[], eu: string, mostraDe: (userId: string) => boolean | undefined, r: Relacoes): T[] {
+  return linhas.filter((l) => {
+    const m = mostraDe(l.user_id);
+    return m !== undefined && podeVerNoFeedGlobal(eu, l.user_id, m, r);
+  });
+}
+
+/** Convite aceito = amizade nos dois sentidos: quem convidou segue o convidado e o convidado segue quem convidou. */
+export function paresDoConvite(convidador: string, convidado: string): { seguidor: string; seguido: string }[] {
+  if (!convidador || !convidado || convidador === convidado) return [];
+  return [{ seguidor: convidador, seguido: convidado }, { seguidor: convidado, seguido: convidador }];
+}
+
+/** Aviso mostrado a quem convidou. */
+export const textoAvisoConvite = (nome: string) => `${nomeCurto(nome)} aceitou seu convite. Agora vocês são amigos.`;
+
 /** Perfil completo (maior chama, dias, medalhas): amigos mútuos sempre; os outros só se a pessoa aparece no ranking. */
 export function podeVerPerfilCompleto(eu: string, outro: string, outroMostra: boolean, r: Relacoes): boolean {
   const rel = relacaoCom(eu, outro, r);
@@ -222,6 +259,8 @@ export interface ItemFeed {
   texto: string;
   reacoes: Record<TipoReacao, number>;
   minhas: TipoReacao[];
+  /** Relação de quem leu com o autor (para "+ Adicionar" / "Amigo ✓"). Ausente em servidores antigos. */
+  relacao?: Relacao;
 }
 export interface PaginaFeed { itens: ItemFeed[]; proximo: string | null }
 export interface ListaAmigos { seguindo: PessoaAmigo[]; seguidores: PessoaAmigo[] }
@@ -240,6 +279,9 @@ export interface ArmazemAmigos {
   buscar(texto: string): Promise<ResultadoBusca>;
   lista(): Promise<ListaAmigos>;
   perfil(codigo: string): Promise<PerfilAmigo>;
+  /** Feed só de quem eu sigo (aba "Amigos"). */
   feed(cursor?: string | null): Promise<PaginaFeed>;
+  /** Feed global (aba "Todos"): conquistas de todos, respeitando ranking escondido e bloqueios. */
+  feedGlobal(cursor?: string | null): Promise<PaginaFeed>;
   agir(acao: AcaoAmigos): Promise<{ ok: true; relacao?: Relacao; reacoes?: Record<TipoReacao, number>; minhas?: TipoReacao[] }>;
 }

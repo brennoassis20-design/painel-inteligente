@@ -176,13 +176,14 @@ export function jornadaCompleta(e: Estado): boolean {
 export type Motivo = "pagamento" | "anterior" | "amanha" | "fim";
 export type Abertura = { ok: true } | { ok: false; motivo: Motivo };
 
-/** Pode abrir o dia N hoje? Sem compra: só os dias 1 a 3 e só durante os 3 dias de calendário do teste; um dia por dia de calendário. */
-export function podeAbrir(e: Estado, dia: number, hoje: string, pago: boolean, plataforma: Plataforma = "web"): Abertura {
+/**
+ * Pode abrir o dia N hoje? Um dia por dia de calendário, na ordem.
+ * Desde dez/2026 o núcleo do app é grátis para sempre em TODAS as plataformas (web, iPhone e Android): `pago` (Premium) não libera nem trava dias.
+ * Os parâmetros `pago` e `plataforma` ficam só por compatibilidade com quem já chama esta função.
+ */
+export function podeAbrir(e: Estado, dia: number, hoje: string, _pago: boolean = false, _plataforma: Plataforma = "web"): Abertura {
   if (!Number.isInteger(dia) || dia < 1 || dia > MAX_DIA) return { ok: false, motivo: "fim" };
   if (e.concluidos[dia]) return { ok: true }; // dia já feito: pode rever
-  // Web/iPhone: teste grátis de 3 dias de calendário e depois só com compra (Eduzz).
-  // Android (Google Play): núcleo grátis para sempre; `pago` (Premium) não libera nem trava dias.
-  if (plataforma !== "android" && !pago && (dia > DIAS_GRATIS || testeAcabou(e, hoje))) return { ok: false, motivo: "pagamento" };
   if (dia > 1) {
     const anterior = e.concluidos[dia - 1];
     if (!anterior) return { ok: false, motivo: "anterior" };
