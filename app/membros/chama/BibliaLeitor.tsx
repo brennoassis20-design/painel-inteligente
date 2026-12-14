@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ajustarFonte, FONTES_BIBLIA, vizinho, type LivroIndice, type Posicao } from "@/lib/chama-acesa/biblia";
 import type { ArmazemBiblia, PainelBiblia } from "@/lib/chama-acesa/armazem-biblia";
-import { capituloLido, CORES_DESTAQUE, MAX_TEMA, MAX_TEXTO_NOTA, NOMES_COR, referenciaDaNota, temasDasNotas, type AcaoBiblia, type CorDestaque, type Nota } from "@/lib/chama-acesa/biblia-estudo";
+import { capituloLido, MAX_TEMA, MAX_TEXTO_NOTA, NOMES_COR, referenciaDaNota, temasDasNotas, type AcaoBiblia, type CorDestaque, type Nota } from "@/lib/chama-acesa/biblia-estudo";
 import { compactarVersiculos, formatarCitacao, type PedidoExplicacao } from "@/lib/chama-acesa/biblia-ia";
+import { filtrarVersiculos } from "@/lib/chama-acesa/biblia-busca";
+import { CORES_PALETA, marcasDoCapitulo } from "@/lib/chama-acesa/biblia-marcas";
+import { ehEstudo } from "@/lib/chama-acesa/biblia-notas-ia";
 import type { AbrirOpcoes, ContextoLeitura } from "./Biblia";
 import { ExplicacaoSheet } from "./BibliaExplicacao";
+import { BibliaCompartilhar } from "./BibliaCompartilhar";
 
 interface Props {
   indice: LivroIndice[];
@@ -24,18 +28,23 @@ interface Props {
   onAbrir: (p: Posicao, o?: AbrirOpcoes) => void;
   onVoltar: () => void;
   rodape: ReactNode;
+  /** Link de convite da pessoa, para o rodapé de quem ela compartilha. */
+  linkConvite?: string;
 }
 
 interface NotaEdicao { id?: string; vIni: number; vFim: number; texto: string; tema: string }
 
 /** Leitor do capítulo: toque nos versículos para selecionar (Nota, Destacar, Copiar, Enviar, Explicar), notas abaixo do versículo e "Li este capítulo". */
-export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte, painel, biblia, agir, toast, plano, versiculoInicial, onAbrir, onVoltar, rodape }: Props) {
+export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte, painel, biblia, agir, toast, plano, versiculoInicial, onAbrir, onVoltar, rodape, linkConvite }: Props) {
   const { sigla, cap } = posicao;
   const info = indice.find((l) => l.sigla === sigla);
   const estado = painel?.estado;
   const estudo = Boolean(biblia && estado);
   const [sel, setSel] = useState<number[]>([]);
-  const [cores, setCores] = useState(false);
+  const [compartilhar, setCompartilhar] = useState(false);
+  const [termo, setTermo] = useState("");
+  const [grade, setGrade] = useState(true);
+  const [piscando, setPiscando] = useState<number | null>(null);
   const [nota, setNota] = useState<NotaEdicao | null>(null);
   const [pedido, setPedido] = useState<{ titulo: string; pedido: PedidoExplicacao } | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -46,7 +55,8 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
   if (chaveAnterior !== chaveCap) {
     setChaveAnterior(chaveCap);
     setSel([]);
-    setCores(false);
+    setCompartilhar(false);
+    setTermo("");
     setNota(null);
   }
 
@@ -57,12 +67,26 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
     document.getElementById(`v-${versiculoInicial}`)?.scrollIntoView({ block: "center" });
   }, [versiculoInicial, versiculos, chaveCap]);
 
-  const destaques = useMemo(() => {
-    const m = new Map<number, CorDestaque>();
-    for (const d of estado?.destaques ?? []) if (d.sigla === sigla && d.cap === cap) m.set(d.v, d.cor);
-    return m;
-  }, [estado, sigla, cap]);
-  const notasDoCap = useMemo(() => (estado?.notas ?? []).filter((n) => n.sigla === sigla && n.cap === cap), [estado, sigla, cap]);
+  const destaques = useMemo(() => marcasDoCapitulo(estado?.destaques ?? [], sigla, cap), [estado, sigla, cap]);
+  const notasDoCap = useMemo(() => (estado?.notas ?? []).filter((n) => n.sigla === sigla && n.cap === cap && !ehEstudo(n)), [estado, sigla, cap]);
+
+  // Campo "Buscar versículo neste capítulo": número rola até ele; palavra filtra os versículos.
+  const filtro = useMemo(() => (versiculos ? filtrarVersiculos(versiculos, termo) : ({ tipo: "todos" } as const)), [versiculos, termo]);
+  const irPara = (n: number) => {
+    document.getElementById(`v-${n}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setPiscando(n);
+    setTimeout(() => setPiscando((p) => (p === n ? null : p)), 1600);
+  };
+  const numeroFiltro = filtro.tipo === "numero" ? filtro.v : null;
+  useEffect(() => {
+    if (numeroFiltro) {
+      document.getElementById(`v-${numeroFiltro}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- destaque rápido do versículo encontrado
+      setPiscando(numeroFiltro);
+      const t = setTimeout(() => setPiscando(null), 1600);
+      return () => clearTimeout(t);
+    }
+  }, [numeroFiltro]);
   const notasPorFim = useMemo(() => {
     const m = new Map<number, Nota[]>();
     for (const n of notasDoCap) m.set(n.vFim, [...(m.get(n.vFim) ?? []), n]);
@@ -71,7 +95,6 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
 
   const alternar = (v: number) => {
     if (!estudo) return;
-    setCores(false);
     setSel((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v].sort((a, b) => a - b)));
   };
 
@@ -88,26 +111,15 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
       toast("Não deu para copiar. Segure o dedo sobre o texto para copiar.");
     }
   };
-  const enviar = async () => {
-    const texto = citacao();
-    if (typeof navigator !== "undefined" && "share" in navigator) {
-      try {
-        await navigator.share({ text: texto });
-        setSel([]);
-      } catch {
-        /* cancelou */
-      }
-      return;
-    }
-    await copiar();
-  };
   const destacar = async (cor: CorDestaque | null) => {
     const ok = await agir({ tipo: "destaque", sigla, cap, versiculos: ordenados, cor });
-    if (ok) {
-      setSel([]);
-      setCores(false);
-    }
+    if (ok) setSel([]);
   };
+  // Cor "ativa" na folha: a de todos os versículos escolhidos, se for a mesma.
+  const corAtual = (() => {
+    const cs = new Set(ordenados.map((v) => destaques.get(v) ?? ""));
+    return cs.size === 1 ? ([...cs][0] as CorDestaque | "") : "";
+  })();
   const salvarNota = async () => {
     if (!nota) return;
     setSalvando(true);
@@ -158,7 +170,7 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
   const temas = temasDasNotas(estado?.notas ?? []);
 
   return (
-    <section className="ch-tela ch-biblia" style={sel.length ? { paddingBottom: 150 } : undefined}>
+    <section className="ch-tela ch-biblia" style={sel.length ? { paddingBottom: 220 } : undefined}>
       <div className="ch-biblia-barra">
         <button type="button" className="ch-link voltar" onClick={onVoltar}>‹ {plano ? "Planos" : info?.nome ?? "Livros"}</button>
         <div className="ch-biblia-fonte" role="group" aria-label="Tamanho da letra">
@@ -171,7 +183,11 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
           Leitura de hoje: {plano.nome}{plano.caps.length > 1 ? ` · capítulo ${Math.max(1, iPlano + 1)} de ${plano.caps.length}` : ""}
         </p>
       )}
-      <h1>{info?.nome} {cap}</h1>
+      <div className="ch-cap-cab">
+        <button type="button" className="ch-cap-seta" aria-label="Capítulo anterior" disabled={!ant} onClick={() => ant && onAbrir(ant, plano ? { plano } : {})}>‹</button>
+        <h1>{info?.nome} {cap}</h1>
+        <button type="button" className="ch-cap-seta" aria-label="Próximo capítulo" disabled={!prox} onClick={() => prox && onAbrir(prox, plano ? { plano } : {})}>›</button>
+      </div>
       {erro}
       {estudo && versiculos && (
         <button type="button" className="ch-btn ch-btn-claro ch-btn-baixo" onClick={() => setPedido({ titulo: `Contexto de ${info?.nome} ${cap}`, pedido: { tipo: "capitulo", sigla, cap } })}>
@@ -181,17 +197,41 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
       {!versiculos && !erro && <p className="ch-suave">Abrindo…</p>}
       {versiculos && (
         <>
-          {estudo && sel.length === 0 && <p className="ch-dica">Toque nos versículos para selecionar, anotar, destacar ou explicar.</p>}
+          <label className="ch-cap-busca">
+            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder="Buscar versículo neste capítulo" aria-label="Buscar versículo neste capítulo (número ou palavra)" value={termo} onChange={(e) => setTermo(e.target.value)} />
+            {termo && <button type="button" className="ch-busca-x" aria-label="Limpar" onClick={() => setTermo("")}>×</button>}
+          </label>
+          {filtro.tipo === "numero" && filtro.v === null && <p className="ch-suave" role="status" style={{ margin: 0 }}>Este capítulo tem {versiculos.length} versículos.</p>}
+          {filtro.tipo === "texto" && <p className="ch-suave" role="status" style={{ margin: 0 }}>{filtro.numeros.length === 0 ? "Nenhum versículo com essa palavra." : `${filtro.numeros.length} ${filtro.numeros.length === 1 ? "versículo" : "versículos"} com “${termo.trim()}”`}</p>}
+          <div className="ch-grade-vers">
+            <button type="button" className="ch-grade-titulo" aria-expanded={grade} onClick={() => setGrade((g) => !g)}>
+              <span>Ir para o versículo</span>
+              <small>{destaques.size > 0 ? "colorido = marcado por você" : `${versiculos.length} versículos`} {grade ? "▴" : "▾"}</small>
+            </button>
+            {grade && (
+              <div className="ch-grade-quad" role="group" aria-label="Ir para o versículo">
+                {versiculos.map((_, i) => {
+                  const n = i + 1;
+                  const cor = destaques.get(n);
+                  return (
+                    <button key={n} type="button" className={cor ? `marcado cor-${cor}` : ""} aria-label={`Ir para o versículo ${n}${cor ? `, marcado de ${NOMES_COR[cor].toLowerCase()}` : ""}`} onClick={() => { setTermo(""); irPara(n); }}>{n}</button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          {estudo && sel.length === 0 && filtro.tipo === "todos" && <p className="ch-dica">Toque nos versículos para marcar, anotar, explicar ou compartilhar.</p>}
           <div className="ch-biblia-texto" style={{ fontSize: fonte }}>
             {versiculos.map((v, i) => {
               const n = i + 1;
+              if (filtro.tipo === "texto" && !filtro.numeros.includes(n)) return null;
               const marcado = sel.includes(n);
               const cor = destaques.get(n);
               return (
                 <div key={n}>
                   <p
                     id={`v-${n}`}
-                    className={`ch-vers${marcado ? " sel" : ""}${cor ? ` cor-${cor}` : ""}`}
+                    className={`ch-vers${marcado ? " sel" : ""}${cor ? ` cor-${cor}` : ""}${piscando === n ? " achado" : ""}`}
                     {...(estudo ? { role: "button", tabIndex: 0, "aria-pressed": marcado, onClick: () => alternar(n), onKeyDown: (ev: React.KeyboardEvent) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alternar(n); } } } : {})}
                     aria-label={estudo ? `Versículo ${n}${cor ? `, destacado de ${NOMES_COR[cor].toLowerCase()}` : ""}: ${v}` : undefined}
                   >
@@ -233,29 +273,31 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
       </div>
       {rodape}
 
-      {sel.length > 0 && !nota && (
-        <div className="ch-selbarra" role="toolbar" aria-label="Ações para os versículos selecionados">
+      {sel.length > 0 && !nota && !compartilhar && !pedido && (
+        <div className="ch-selbarra ch-folha-sel" role="toolbar" aria-label="Ações para os versículos selecionados">
+          <span className="ch-folha-alca" aria-hidden="true" />
           <div className="ch-selbarra-topo">
             <b>{refSel}</b>
-            <button type="button" className="ch-link" onClick={() => { setSel([]); setCores(false); }}>Limpar</button>
+            <span className="ch-suave">{sel.length} {sel.length === 1 ? "versículo" : "versículos"}</span>
+            <button type="button" className="ch-link" onClick={() => setSel([])}>Limpar</button>
           </div>
-          {cores ? (
-            <div className="ch-cores" role="group" aria-label="Escolha a cor do destaque">
-              {CORES_DESTAQUE.map((c) => (
-                <button key={c} type="button" className={`ch-cor cor-${c}`} aria-label={`Destacar de ${NOMES_COR[c].toLowerCase()}`} onClick={() => void destacar(c)} />
-              ))}
-              <button type="button" className="ch-link" onClick={() => void destacar(null)}>Tirar cor</button>
-            </div>
-          ) : (
-            <div className="ch-acoes">
-              <button type="button" onClick={() => setCores(true)}>Destacar</button>
-              <button type="button" onClick={() => setNota({ vIni: ordenados[0], vFim: ordenados[ordenados.length - 1], texto: "", tema: "" })}>Nota</button>
-              <button type="button" onClick={() => setPedido({ titulo: `Explicação de ${refSel}`, pedido: { tipo: "versiculos", sigla, cap, versiculos: ordenados } })}>Contexto</button>
-              <button type="button" onClick={() => void enviar()}>Enviar</button>
-              <button type="button" onClick={() => void copiar()}>Copiar</button>
-            </div>
-          )}
+          <div className="ch-cores" role="group" aria-label="Marca-texto">
+            {CORES_PALETA.map((c) => (
+              <button key={c} type="button" className={`ch-cor cor-${c}${corAtual === c ? " on" : ""}`} aria-pressed={corAtual === c} aria-label={`Marcar de ${NOMES_COR[c].toLowerCase()}`} onClick={() => void destacar(c)} />
+            ))}
+            <button type="button" className="ch-cor ch-cor-tirar" aria-label="Tirar marcação" onClick={() => void destacar(null)}>×</button>
+          </div>
+          <div className="ch-acoes">
+            <button type="button" onClick={() => setCompartilhar(true)}><span aria-hidden="true">↗</span>Compartilhar</button>
+            <button type="button" onClick={() => setNota({ vIni: ordenados[0], vFim: ordenados[ordenados.length - 1], texto: "", tema: "" })}><span aria-hidden="true">✎</span>Anotar</button>
+            <button type="button" onClick={() => setPedido({ titulo: `Explicação de ${refSel}`, pedido: { tipo: "versiculos", sigla, cap, versiculos: ordenados } })}><span aria-hidden="true">✦</span>Explicar</button>
+            <button type="button" onClick={() => void copiar()}><span aria-hidden="true">⧉</span>Copiar</button>
+          </div>
         </div>
+      )}
+
+      {compartilhar && sel.length > 0 && (
+        <BibliaCompartilhar sigla={sigla} cap={cap} versos={ordenados.map((v) => [v, versiculos?.[v - 1] ?? ""] as [number, string])} link={linkConvite} toast={toast} onFechar={() => setCompartilhar(false)} />
       )}
 
       {nota && (

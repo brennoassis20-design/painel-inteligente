@@ -4,6 +4,7 @@
 import type { Chamada } from "./armazem.ts";
 import { aplicarBiblia, estadoBibliaVazio, montarMensagemBiblia, perfilDeEstadoBiblia, type AcaoBiblia, type EstadoBiblia, type MensagemBiblia } from "./biblia-estudo.ts";
 import { checarLimite, chaveExplicacao, explicacaoMock, LIMITE_IA_DIA, validarPedido, type Explicacao, type PedidoExplicacao, type UsoDia } from "./biblia-ia.ts";
+import { estudoMock, validarIdsEstudo, type EstudoIa } from "./biblia-notas-ia.ts";
 import { dataSP } from "./regras.ts";
 
 export interface InfoIa { disponivel: boolean; restantes: number; limite: number }
@@ -13,11 +14,17 @@ export type RespostaExplicacao =
   | { ok: true; explicacao: Explicacao; cache: boolean; restantes: number; exemplo?: boolean }
   | { ok: false; motivo: "indisponivel" | "limite" | "erro"; mensagem: string; restantes?: number };
 
+export type RespostaEstudo =
+  | { ok: true; estudo: EstudoIa; restantes: number; exemplo?: boolean }
+  | { ok: false; motivo: "indisponivel" | "limite" | "erro"; mensagem: string; restantes?: number };
+
 export interface ArmazemBiblia {
   tipo: "local" | "remoto";
   carregar(): Promise<PainelBiblia>;
   agir(acao: AcaoBiblia): Promise<PainelBiblia>;
   explicar(pedido: PedidoExplicacao): Promise<RespostaExplicacao>;
+  /** Cria um estudo curto com as notas escolhidas (IA; gasta 1 do limite diário). Quem salva é a tela, como nota de tema "Estudo". */
+  estudo(idsNotas: string[]): Promise<RespostaEstudo>;
 }
 
 export interface ArmazemBibliaLocal extends ArmazemBiblia {
@@ -34,6 +41,7 @@ export function criarBibliaRemoto(chamar: Chamada): ArmazemBiblia {
     carregar: () => chamar<PainelBiblia>("/api/membros/chama-biblia"),
     agir: (acao) => chamar<PainelBiblia>("/api/membros/chama-biblia", { body: acao }),
     explicar: (pedido) => chamar<RespostaExplicacao>("/api/membros/chama-biblia-explicar", { body: pedido }),
+    estudo: (ids) => chamar<RespostaEstudo>("/api/membros/chama-biblia-estudo", { body: { ids } }),
   };
 }
 
@@ -95,6 +103,18 @@ export function criarBibliaLocal(chave: string, opcoes: { storage?: Mem; hoje?: 
         gravar(g);
       }
       return { ok: true, explicacao: explicacaoMock(v.pedido), cache: jaTem, restantes: checarLimite(g.uso, hoje()).restantes, exemplo: true };
+    },
+    async estudo(ids) {
+      const v = validarIdsEstudo(ids);
+      if (!v.ok) return { ok: false, motivo: "erro", mensagem: v.erro };
+      const g = ler();
+      const notas = g.estado.notas.filter((n) => v.ids.includes(n.id));
+      if (!notas.length) return { ok: false, motivo: "erro", mensagem: "Notas não encontradas." };
+      const lim = checarLimite(g.uso, hoje());
+      if (!lim.permitido) return { ok: false, motivo: "limite", mensagem: `Você usou as ${LIMITE_IA_DIA} gerações de IA de hoje. Volte amanhã.`, restantes: 0 };
+      g.uso = { dia: hoje(), n: lim.usadas + 1 };
+      gravar(g);
+      return { ok: true, estudo: estudoMock(notas), restantes: checarLimite(g.uso, hoje()).restantes, exemplo: true };
     },
     dev: {
       zerar() {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CHAVE_BIBLIA_FONTE, CREDITO_BIBLIA, filtrarLivros, FONTE_PADRAO, FONTES_BIBLIA, lerUltimo, LINK_LICENCA_BIBLIA, salvarUltimo,
+  CHAVE_BIBLIA_FONTE, CREDITO_BIBLIA, FONTE_PADRAO, FONTES_BIBLIA, lerUltimo, LINK_LICENCA_BIBLIA, salvarUltimo,
   type LivroIndice, type LivroTexto, type Posicao,
 } from "@/lib/chama-acesa/biblia";
 import type { ArmazemBiblia, PainelBiblia } from "@/lib/chama-acesa/armazem-biblia";
@@ -11,12 +11,24 @@ import { BibliaLeitor } from "./BibliaLeitor";
 import { BibliaPlanos } from "./BibliaPlanos";
 import { BibliaProgresso } from "./BibliaProgresso";
 import { BibliaEstudo } from "./BibliaEstudo";
-import { Anel, IconeBusca } from "./Icones";
+import { BibliaBusca } from "./BibliaBusca";
+import { BibliaMarcados } from "./BibliaMarcados";
+import { livrosMaisLidos } from "@/lib/chama-acesa/biblia-marcas";
+import { Anel } from "./Icones";
 
 const BASE = "/chama-acesa/biblia";
 const cacheLivros = new Map<string, LivroTexto>();
 let cacheIndice: LivroIndice[] | null = null;
 let ultimoPainel: PainelBiblia | null = null;
+
+/** Texto de um livro (JSON em /chama-acesa/biblia), guardado na memória depois da primeira vez. */
+export async function carregarLivro(sigla: string): Promise<LivroTexto> {
+  const guardado = cacheLivros.get(sigla);
+  if (guardado) return guardado;
+  const t = await pegar<LivroTexto>(`${BASE}/${sigla}.json`);
+  cacheLivros.set(sigla, t);
+  return t;
+}
 
 async function pegar<T>(url: string): Promise<T> {
   const r = await fetch(url);
@@ -33,7 +45,7 @@ function lerFonte(): number {
   }
 }
 
-export type Secao = "ler" | "planos" | "progresso" | "estudo";
+export type Secao = "ler" | "marcados" | "notas" | "planos" | "progresso";
 /** Leitura aberta a partir do plano: os capítulos do dia, na ordem, e qual dia concluir ao terminar. */
 export interface ContextoLeitura { dia: number; caps: Posicao[]; nome: string }
 export interface AbrirOpcoes { plano?: ContextoLeitura; versiculo?: number }
@@ -45,14 +57,15 @@ export interface AbaBibliaProps {
   onAtivarPush?: () => Promise<void>;
   /** Abrir direto num versículo (ex.: do Desafio da Palavra). `k` muda a cada pedido. */
   abrirEm?: { sigla: string; cap: number; versiculo: number; k: number } | null;
+  /** Link de convite da pessoa (com o código dela): vai no rodapé do que ela compartilha. */
+  linkConvite?: string;
 }
 
 /** Aba Bíblia: grátis para sempre, fora da jornada (não conta dia, não mexe na chama). Ler · Planos · Progresso · Estudo. */
-export function Biblia({ biblia, onAtivarPush, abrirEm }: AbaBibliaProps) {
+export function Biblia({ biblia, onAtivarPush, abrirEm, linkConvite }: AbaBibliaProps) {
   const [indice, setIndice] = useState<LivroIndice[] | null>(cacheIndice);
   const [erro, setErro] = useState("");
-  const [busca, setBusca] = useState("");
-  const [mostrarBusca, setMostrarBusca] = useState(false);
+  const [buscaAtiva, setBuscaAtiva] = useState(false);
   const [secao, setSecao] = useState<Secao>("ler");
   const [livro, setLivro] = useState<LivroIndice | null>(null);
   const [leitura, setLeitura] = useState<(Posicao & AbrirOpcoes) | null>(abrirEm ? { sigla: abrirEm.sigla, cap: abrirEm.cap, versiculo: abrirEm.versiculo } : null);
@@ -141,7 +154,6 @@ export function Biblia({ biblia, onAtivarPush, abrirEm }: AbaBibliaProps) {
 
   const texto = sigla ? cacheLivros.get(sigla) : undefined;
   const ultimo = indice ? lerUltimo(indice) : null;
-  const filtrados = useMemo(() => (indice ? filtrarLivros(indice, busca) : []), [indice, busca]);
 
   const abrir = useCallback((p: Posicao, opcoes: AbrirOpcoes = {}) => {
     setLeitura({ ...p, ...opcoes });
@@ -195,6 +207,7 @@ export function Biblia({ biblia, onAtivarPush, abrirEm }: AbaBibliaProps) {
           agir={agir}
           toast={toast}
           plano={leitura.plano}
+          linkConvite={linkConvite}
           versiculoInicial={leitura.versiculo}
           onAbrir={abrir}
           onVoltar={() => {
@@ -234,15 +247,14 @@ export function Biblia({ biblia, onAtivarPush, abrirEm }: AbaBibliaProps) {
   const cab = (
     <div className="ch-biblia-cab">
       <h1>Bíblia</h1>
-      <button type="button" className="ch-icone-btn" aria-label="Buscar na Bíblia" aria-expanded={mostrarBusca} onClick={() => { setMostrarBusca((v) => !v); if (secao !== "ler" || livro) { setSecao("ler"); setLivro(null); } }}><IconeBusca /></button>
     </div>
   );
-  const menu = biblia && (
+  const menu = (
     <div className="ch-biblia-menu" role="tablist" aria-label="Seções da Bíblia">
       {(
-        [["ler", "Ler"], ["planos", "Planos"], ["progresso", "Progresso"], ["estudo", "Estudo"]] as const
+        [["ler", "Ler"], ["marcados", "Marcados"], ["notas", "Notas"]] as const
       ).map(([id, nome]) => (
-        <button key={id} type="button" role="tab" aria-selected={secao === id} className={secao === id ? "on" : ""} onClick={() => { setSecao(id); setLivro(null); window.scrollTo({ top: 0 }); }}>
+        <button key={id} type="button" role="tab" aria-selected={secao === id} className={secao === id ? "on" : ""} onClick={() => { setSecao(id); setLivro(null); setBuscaAtiva(false); window.scrollTo({ top: 0 }); }}>
           {nome}
         </button>
       ))}
@@ -279,21 +291,30 @@ export function Biblia({ biblia, onAtivarPush, abrirEm }: AbaBibliaProps) {
       </section>
     );
   }
-  if (secao === "estudo" && biblia) {
+  if (secao === "marcados" && biblia) {
     return (
       <section className="ch-tela ch-biblia">
         {cab}
         {menu}
-        <BibliaEstudo painel={painel} agir={agir} onAbrir={abrir} />
+        <BibliaMarcados painel={painel} carregarLivro={carregarLivro} onAbrir={abrir} />
+        {avisoTela}
+      </section>
+    );
+  }
+  if (secao === "notas" && biblia) {
+    return (
+      <section className="ch-tela ch-biblia">
+        {cab}
+        {menu}
+        <BibliaEstudo painel={painel} agir={agir} biblia={biblia} onAbrir={abrir} toast={toast} />
         {avisoTela}
       </section>
     );
   }
 
-  // ------------------------------------------------ Ler: lista de livros
+  // ------------------------------------------------ Ler: busca, continuar e livros
   const grupo = (t: "at" | "nt", titulo: string) => {
-    const ls = filtrados.filter((l) => l.testamento === t);
-    if (ls.length === 0) return null;
+    const ls = (indice ?? []).filter((l) => l.testamento === t);
     return (
       <div key={t}>
         <h2>{titulo}</h2>
@@ -308,38 +329,64 @@ export function Biblia({ biblia, onAtivarPush, abrirEm }: AbaBibliaProps) {
   const nomeUltimo = ultimo ? indice?.find((l) => l.sigla === ultimo.sigla)?.nome : null;
   const sitPlano = painel?.estado.plano ? situacaoDoPlano(painel.estado.plano, painel.hoje) : null;
   const hojePlano = sitPlano?.hoje && !sitPlano.hoje.feito ? sitPlano.hoje : null;
-  // "Continuar lendo": o plano de hoje (com anel do plano) ou o último capítulo lido (anel = % da Bíblia lida).
+  // "Continuar de onde parou": o plano de hoje (com anel do plano) ou o último capítulo lido (anel = % da Bíblia lida).
   const progresso = painel ? progressoBiblia(painel.estado.lidos) : null;
   const continuar = hojePlano && sitPlano
     ? { titulo: hojePlano.nome, sub: `Plano ${sitPlano.plano.nome} · dia ${hojePlano.dia} de ${sitPlano.total}`, pct: sitPlano.percentual, rotulo: `${sitPlano.percentual}% do plano`, abrir: () => abrir(hojePlano.capitulos[0], { plano: { dia: hojePlano.dia, caps: hojePlano.capitulos, nome: hojePlano.nome } }) }
     : ultimo && nomeUltimo
       ? { titulo: `${nomeUltimo} ${ultimo.cap}`, sub: progresso ? `${progresso.lidos} de ${progresso.total} capítulos da Bíblia lidos` : "Seu último capítulo", pct: progresso ? Math.round(progresso.percentual) : 0, rotulo: `${progresso ? Math.round(progresso.percentual) : 0}% da Bíblia lida`, abrir: () => abrir(ultimo) }
       : null;
+  const maisLidos = (() => {
+    if (!indice) return [];
+    const lidos = painel?.estado.lidos ?? {};
+    const siglas = livrosMaisLidos(lidos, indice.map((l) => l.sigla), 6);
+    const padrao = ["joh", "psa", "pro", "mat", "rom", "gen"];
+    return (siglas.length ? siglas : padrao).map((s) => indice.find((l) => l.sigla === s)).filter((l): l is LivroIndice => Boolean(l));
+  })();
+  const temLidos = Object.values(painel?.estado.lidos ?? {}).some((c) => c.length > 0);
   return (
     <section className="ch-tela ch-biblia">
       {cab}
       {menu}
-      <p className="ch-suave" style={{ margin: 0 }}>Grátis para sempre. Ler aqui não acende a chama, mas cada capítulo conta na sua Palavra no coração.</p>
       {falha}
       {!indice && !erro && <p className="ch-suave">Abrindo…</p>}
       {indice && (
         <>
-          {continuar && (
-            <button type="button" className="ch-continuar" onClick={continuar.abrir}>
-              <span className="et">{hojePlano ? "Leitura de hoje" : "Continuar lendo"}</span>
-              <span className="lin">
-                <span><b>{continuar.titulo}</b><small>{continuar.sub}</small></span>
-                <Anel pct={continuar.pct} tam={56} espessura={6} texto={`${continuar.pct}%`} tamTexto={12} rotulo={continuar.rotulo} />
-              </span>
-            </button>
+          <BibliaBusca indice={indice} carregarLivro={carregarLivro} onAbrirLivro={(l) => { setLivro(l); window.scrollTo({ top: 0 }); }} onAbrirCap={(p, o) => abrir(p, o)} onAtiva={setBuscaAtiva} />
+          {!buscaAtiva && (
+            <>
+              {continuar && (
+                <>
+                  <h2>Continuar de onde parou</h2>
+                  <button type="button" className="ch-continuar" onClick={continuar.abrir}>
+                    <span className="et">{hojePlano ? "Leitura de hoje" : "Continuar lendo"}</span>
+                    <span className="lin">
+                      <span><b>{continuar.titulo}</b><small>{continuar.sub}</small></span>
+                      <Anel pct={continuar.pct} tam={56} espessura={6} texto={`${continuar.pct}%`} tamTexto={12} rotulo={continuar.rotulo} />
+                    </span>
+                  </button>
+                  {hojePlano && ultimo && nomeUltimo && (
+                    <button type="button" className="ch-btn ch-btn-claro" onClick={() => abrir(ultimo)}>Continuar: {nomeUltimo} {ultimo.cap}</button>
+                  )}
+                </>
+              )}
+              <h2>{temLidos ? "Livros mais lidos" : "Para começar"}</h2>
+              <div className="ch-biblia-livros ch-mais-lidos">
+                {maisLidos.map((l) => (
+                  <button key={l.sigla} type="button" onClick={() => setLivro(l)}>{l.nome}</button>
+                ))}
+              </div>
+              {biblia && (
+                <div className="ch-biblia-atalhos">
+                  <button type="button" onClick={() => { setSecao("planos"); window.scrollTo({ top: 0 }); }}>Planos de leitura</button>
+                  <button type="button" onClick={() => { setSecao("progresso"); window.scrollTo({ top: 0 }); }}>Meu progresso</button>
+                </div>
+              )}
+              <p className="ch-suave" style={{ margin: 0 }}>Grátis para sempre. Ler aqui não acende a chama, mas cada capítulo conta na sua Palavra no coração.</p>
+              {grupo("at", "Antigo Testamento")}
+              {grupo("nt", "Novo Testamento")}
+            </>
           )}
-          {hojePlano && ultimo && nomeUltimo && (
-            <button type="button" className="ch-btn ch-btn-claro" onClick={() => abrir(ultimo)}>Continuar: {nomeUltimo} {ultimo.cap}</button>
-          )}
-          {(mostrarBusca || busca) && <input className="ch-biblia-busca" type="search" inputMode="search" placeholder="Buscar livro (ex.: João, Salmos)" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar livro" />}
-          {grupo("at", "Antigo Testamento")}
-          {grupo("nt", "Novo Testamento")}
-          {filtrados.length === 0 && <p className="ch-suave">Nenhum livro com esse nome.</p>}
         </>
       )}
       {credito}
