@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Versão desta publicação (Chama Acesa): a tela compara com /api/chama-versao e só atualiza quando o app volta do fundo.
+  env: { CHAMA_VERSAO: (process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 12) },
   // Só em desenvolvimento: deixa abrir a bancada pelo IP da rede local (iPhone na mesma Wi-Fi). Não afeta produção.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   // O Chromium do servidor vem compactado em node_modules/@sparticuz/chromium/bin; garante que vá junto na função.
@@ -42,8 +44,14 @@ const nextConfig: NextConfig = {
           destination: "/membros",
         },
         // Áreas de produtores: membros.bagencymidia.site/<area>, /<area>/admin e /<area>/gratis.
+        // Chama Acesa tem casa própria (app/chama-acesa/page.tsx), fora da área de membros. Cadastro grátis também abre lá.
         {
-          source: "/:area([a-z0-9][a-z0-9-]{1,59})",
+          source: "/chama-acesa/gratis",
+          has: [{ type: "host", value: "membros.bagencymidia.site" }],
+          destination: "/chama-acesa?cadastro=1",
+        },
+        {
+          source: "/:area((?!chama-acesa$)[a-z0-9][a-z0-9-]{1,59})",
           has: [{ type: "host", value: "membros.bagencymidia.site" }],
           destination: "/membros/:area",
         },

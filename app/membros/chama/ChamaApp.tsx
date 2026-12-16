@@ -57,6 +57,7 @@ import { AmigosTela, type AbaAmigos } from "./Amigos";
 import { ExtrasCard, FaixaVigilia } from "./Extras";
 import { IconeAba, IconeCheck, IconeVoltar, MiniChama, type IdAba } from "./Icones";
 import "./chama.css";
+import { guardarPainel, lerPainelGuardado } from "@/lib/chama-acesa/guardado";
 
 // Fontes dos dois temas: claro = Plus Jakarta Sans; escuro = Bricolage Grotesque (títulos e números) + Inter; texto bíblico = Newsreader nos dois.
 const bric = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "800"], variable: "--ch-f-bric", display: "swap" });
@@ -129,6 +130,8 @@ export interface ChamaAppProps {
   onSair?: () => void;
   /** Bancada: força a visualização das instruções de instalação (iPhone, Android...). */
   instalarForcar?: ForcarInstalacao;
+  /** Conta da pessoa (id): guarda o painel no aparelho para a próxima abertura ser instantânea. Sem isso (bancada), não guarda. */
+  guardarComo?: string;
 }
 
 const paragrafos = (t: string) => t.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
@@ -137,13 +140,20 @@ const diasTxt = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 /** Índice dos livros da Bíblia (carregado uma vez, para abrir versículos do Desafio). */
 let indiceBiblia: { sigla: string; nome: string; capitulos: number }[] | undefined;
 
-export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada, playBilling }: ChamaAppProps) {
-  const [painel, setPainel] = useState<Painel | null>(null);
+export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm, email, onSair, instalarForcar = "auto", cenaForcada, playBilling, guardarComo }: ChamaAppProps) {
+  // Abertura instantânea: começa com o painel guardado no aparelho (mesmo dia, mesma conta) e troca pelo do servidor quando chegar.
+  const [painel, setPainel] = useState<Painel | null>(() => (guardarComo && !cenaForcada ? lerPainelGuardado(guardarComo) : null));
+  // fresco = já veio do servidor nesta abertura (as telas de abertura só decidem com ele).
+  const [fresco, setFresco] = useState(false);
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "chat" ? "batepapo" : cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" ? "comunidade" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
   const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
   const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" || cenaForcada.tipo === "avisos" || cenaForcada.tipo === "nome" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
+  // Caixa-preta de erros: em que tela a pessoa estava (vai junto no registro do erro).
+  useEffect(() => {
+    (globalThis as { __chamaTela?: string }).__chamaTela = `${aba}/${vista.v}`;
+  }, [aba, vista.v]);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
   const [xpPop, setXpPop] = useState<{ n: number; k: number } | null>(null);
@@ -202,12 +212,20 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     void armazem
       .carregar()
       .then((p) => {
-        setPainel(p);
+        // Ação ainda sendo gravada: a resposta dela traz o estado certo; esta leitura (de antes da ação) não sobrescreve a tela.
+        if (naFila.current === 0) setPainel(p);
+        setFresco(true);
         setErro("");
       })
       .catch((e) => setErro(e instanceof Error ? e.message : "Não deu para carregar a sua chama."));
   }, [armazem]);
   useEffect(() => carregar(), [carregar]);
+  // Guarda o painel no aparelho (um pouco depois da última mudança) para a próxima abertura ser instantânea.
+  useEffect(() => {
+    if (!guardarComo || !fresco || !painel) return;
+    const t = window.setTimeout(() => guardarPainel(guardarComo, painel), 800);
+    return () => window.clearTimeout(t);
+  }, [guardarComo, fresco, painel]);
   // Novidades do sininho e tour: o que já foi visto fica no aparelho (localStorage) e no perfil (extras), para não repetir em outro aparelho.
   const [vistasNov, setVistasNov] = useState<string[]>(() => lerNovidadesVistas(lerLocal(CHAVE_NOVIDADES_VISTAS)));
   const [destacadas, setDestacadas] = useState<string[]>([]);
@@ -285,7 +303,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
 
   // Telas de abertura (brasa guardou / chama apagando): decidem uma vez ao carregar; ficam até a pessoa continuar.
   useEffect(() => {
-    if (!painel) return;
+    if (!painel || (!fresco && !cenaForcada)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- decide a tela de abertura quando o painel chega
     setCena((atual) => {
       if (atual) return atual;
@@ -298,7 +316,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
       }
       return null;
     });
-  }, [painel]);
+  }, [painel, fresco, cenaForcada]);
 
   // Palavra no coração: capítulos lidos na Bíblia (para somar os versículos lidos).
   const [lidosBiblia, setLidosBiblia] = useState<Record<string, number[]> | null>(null);
@@ -480,7 +498,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
       </Raiz>
     );
   }
-  if (!painel) return <Raiz tema={tema} letra={letra} className="ch-centro">Acendendo o fogo…</Raiz>;
+  if (!painel) return <Raiz tema={tema} letra={letra} className="ch-centro"><img src="/chama-acesa/icone-192.png" alt="Chama Acesa" width={72} height={72} style={{ borderRadius: 18 }} /></Raiz>;
 
   const { estado, hoje, pago } = painel;
   const android = plataforma === "android";
