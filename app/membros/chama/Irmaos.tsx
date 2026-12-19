@@ -37,6 +37,8 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
   const pedidos = (lista?.seguidores ?? []).filter((p) => p.relacao === "seguidor");
   // Sem pedidos, o segmento "Pedidos" some; se estava nele quando acabaram, volta para Todos.
   useEffect(() => { if (seg === "pedidos" && lista && pedidos.length === 0) setSeg("todos"); }, [seg, lista, pedidos.length]);
+  // Pedidos que eu mandei e ainda não foram aceitos (não entram em Amigos até a pessoa aceitar).
+  const enviados = (lista?.seguindo ?? []).filter((p) => p.relacao === "seguindo");
 
   // "Mensagem" na lista de amigos: mesma regra de "Nova conversa". Sem conversa com a pessoa e sem Premium para começar = tela do Premium.
   const abrirMensagem = async (codigo: string) => {
@@ -118,7 +120,10 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
       ) : <p className="ch-nota">Não encontramos ninguém com esse código ou e-mail.</p>)}
 
       {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
-      {seg === "amigos" && <AmigosLista lista={lista ? lista.seguindo : null} onPerfil={setPerfil} onMensagem={chat ? (c) => void abrirMensagem(c) : undefined} onConvidar={onConvidar} />}
+      {seg === "amigos" && <AmigosLista lista={lista ? lista.seguindo.filter((x) => x.relacao === "amigos") : null} onPerfil={setPerfil} onMensagem={chat ? (c) => void abrirMensagem(c) : undefined} onConvidar={onConvidar} />}
+      {seg === "amigos" && enviados.length > 0 && (
+        <p className="ch-nota">Esperando aceitar: {enviados.map((q) => q.nome).join(", ")}. Quando aceitarem, aparecem aqui.</p>
+      )}
       {seg === "pedidos" && (
         <ul className="ch-am-lista" aria-label="Pedidos de amizade">
           {pedidos.map((q) => (

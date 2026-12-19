@@ -18,7 +18,7 @@ import type { Restauravel } from "@/lib/chama-acesa/regras";
 import { diasDasMetas, idEstudo, metaDoDia, metasAlcancadas, proximaMeta, type Meta } from "@/lib/chama-acesa/marcos";
 import { montarDiaContinuo, type DiaContinuo, type LeituraPlano } from "@/lib/chama-acesa/continuo";
 import { situacaoDoPlano } from "@/lib/chama-acesa/biblia-estudo";
-import { situacaoNaLiga } from "@/lib/chama-acesa/ligas";
+import { situacaoNaLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { posicaoDaReferencia, versiculosGuardados } from "@/lib/chama-acesa/pratica";
 import { Desafio } from "./Desafio";
 import { Tour } from "./Tour";
@@ -53,7 +53,8 @@ import { comprar, playBillingLigado, restaurarCompras, type PlanoCompra } from "
 import { ehPremium, podeConvidarPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import { ContaTela } from "./Conta";
-import { AmigosTela, type AbaAmigos } from "./Amigos";
+import { AmigosTela, PerfilAmigoTela, type AbaAmigos } from "./Amigos";
+import { DevocionalJuntos } from "./Juntos";
 import { ExtrasCard, FaixaVigilia } from "./Extras";
 import { IconeAba, IconeCheck, IconeVoltar, MiniChama, type IdAba } from "./Icones";
 import "./chama.css";
@@ -348,7 +349,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   // Toque no aviso de mensagem (?chat=<código>): abre direto a conversa.
   const [abrirChat, setAbrirChat] = useState<string | null>(() => (cenaForcada?.tipo === "chat" && cenaForcada.ver === "conversa" ? cenaForcada.codigo ?? "a1b2c3d4" : null));
   const [abrirPerfilCom, setAbrirPerfilCom] = useState<string | null>(null);
-  const [abrirSegCom, setAbrirSegCom] = useState<"amigos" | null>(null);
+  const [abrirSegCom, setAbrirSegCom] = useState<"amigos" | "pedidos" | null>(null);
+  // Liga: ficha de quem está no ranking (membro real abre o perfil com "Adicionar amigo"; fictício/anônimo = ficha simples).
+  const [fichaLiga, setFichaLiga] = useState<Linha | null>(null);
   useEffect(() => {
     try {
       const u = new URL(window.location.href);
@@ -357,6 +360,20 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         u.searchParams.delete("nome");
         window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
         setIrNome(true);
+      }
+      // Aviso de pedido de amizade (?pedidos=1): abre os Pedidos; pedido aceito (?perfil=CODIGO): abre o perfil do novo amigo.
+      if (u.searchParams.get("pedidos")) {
+        u.searchParams.delete("pedidos");
+        window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+        setAba("comunidade");
+        setAbrirSegCom("pedidos");
+      }
+      const perfilAviso = u.searchParams.get("perfil");
+      if (perfilAviso) {
+        u.searchParams.delete("perfil");
+        window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+        setAba("comunidade");
+        setAbrirPerfilCom(perfilAviso.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12));
       }
       // Aviso de reação (?amigos=1): cai na Comunidade.
       if (u.searchParams.get("amigos")) {
@@ -539,6 +556,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     else if (destino === "batepapo") irAba("batepapo");
     else irAba(destino);
   };
+  const abrirFichaLiga = (l: Linha) => { if (l.voce) irPara({ v: "perfil" }); else { setFichaLiga(l); window.scrollTo({ top: 0 }); } };
   const metaDe = (dia: number): Meta | null => metaDoDia(dia, painel.marcos ?? [], diasMetas);
 
   const agir: (a: Parameters<Armazem["agir"]>[0]) => Promise<RespostaAcao | null> = async (a) => {
@@ -1019,7 +1037,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   }
 
   // ------------------------------------------------------------ abas
-  const irAba = (id: Aba) => { setAba(id); window.scrollTo({ top: 0 }); };
+  const irAba = (id: Aba) => { setAba(id); setFichaLiga(null); window.scrollTo({ top: 0 }); };
   const ABAS: { id: Aba; icone: IdAba; nome: string }[] = [
     { id: "hoje", icone: "hoje", nome: "Hoje" },
     { id: "biblia", icone: "biblia", nome: "Bíblia" },
@@ -1090,6 +1108,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             <button type="button" className="ch-btn ch-btn-claro ch-bau-aviso" onClick={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem })), depois: { v: "abas" } })}>🎁 {textoBausParaAbrir(contarBaus(estado.extras))}</button>
           )}
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
+          {armazem.juntos && <DevocionalJuntos juntos={armazem.juntos} amigos={armazem.amigos} vez={Object.keys(estado.concluidos).length} onComunidade={() => irAba("comunidade")} />}
           <FaixaVigilia estado={estado} />
 
           {visaoInstalar !== "nada" && !cartaoInstalarFechado && !mostrarTour && <InstalarApp forcar={instalarForcar} onFechar={() => { setCartaoInstalarFechado(true); gravarLocal("chama-cartao-instalar", "fechado"); }} />}
@@ -1122,7 +1141,27 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         )
       )}
 
-      {aba === "liga" && (
+      {aba === "liga" && fichaLiga?.codigo && armazem.amigos && (
+        <div className="ch-cheia ch-passo ch-amigos">
+          <PerfilAmigoTela amigos={armazem.amigos} codigo={fichaLiga.codigo} onVoltar={() => setFichaLiga(null)} onMudou={carregar} onMensagem={chatArmazem ? (c) => { setFichaLiga(null); setAbrirChat(c); irAba("batepapo"); } : undefined} />
+        </div>
+      )}
+      {aba === "liga" && fichaLiga && (!fichaLiga.codigo || !armazem.amigos) && (
+        <div className="ch-cheia ch-passo ch-amigos">
+          <div className="ch-am-perfil">
+            <button type="button" className="ch-voltar" aria-label="Voltar" onClick={() => setFichaLiga(null)}><IconeVoltar /></button>
+            <div className="ch-am-perfil-topo">
+              <Avatar nome={fichaLiga.nome} foto={fichaLiga.foto} anonimo={fichaLiga.anonimo} tamanho={96} />
+              <h2>{fichaLiga.nome}</h2>
+            </div>
+            <div className="ch-am-numeros">
+              <div><b>{fichaLiga.posicao}º</b><small>na liga</small></div>
+              <div><b>{fichaLiga.xp}</b><small>XP na semana</small></div>
+            </div>
+          </div>
+        </div>
+      )}
+      {aba === "liga" && !fichaLiga && (
         <section className="ch-tela">
           {topo}
           <header className="ch-liga-cab">
@@ -1148,11 +1187,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
                 const l = sit.linhas[idx];
                 const tam = idx === 0 ? 68 : 56;
                 return (
-                  <div key={`${l.nome}-${l.posicao}`} className={`p${idx + 1}`}>
+                  <button type="button" key={`${l.nome}-${l.posicao}`} className={`p${idx + 1} ch-liga-toque`} onClick={() => abrirFichaLiga(l)} aria-label={l.voce ? "Ver o seu perfil" : `Ver ${l.nome}`}>
                     <span className="avatar"><Avatar nome={l.nome} foto={l.voce ? l.foto ?? painel.perfil.foto : l.foto} anonimo={l.anonimo} tamanho={tam} /></span>
                     <span className="nome">{l.voce ? "Você" : l.nome}</span>
                     <div className="degrau"><b>{idx + 1}</b><small>{l.xp} XP</small></div>
-                  </div>
+                  </button>
                 );
               })}
             </section>
@@ -1165,12 +1204,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
                 <Fragment key={`${l.nome}-${l.posicao}`}>
                   {proximaLiga && antes === sit.limites.sobem && <div className="ch-div sobe">até o {sit.limites.sobem}º sobe para {proximaLiga.nome}</div>}
                   {estado.liga.indice > 0 && sit.limites.descem > 0 && l.posicao === sit.limites.tamanho - sit.limites.descem + 1 && <div className="ch-div desce">zona de descida</div>}
-                  <div className={`ch-linha${l.voce ? " voce" : ""}`}>
+                  <button type="button" className={`ch-linha ch-liga-toque${l.voce ? " voce" : ""}`} onClick={() => abrirFichaLiga(l)} aria-label={l.voce ? "Ver o seu perfil" : `Ver ${l.nome}`}>
                     <span className="pos">{l.posicao}</span>
                     <Avatar nome={l.nome} foto={l.voce ? l.foto ?? painel.perfil.foto : l.foto} anonimo={l.anonimo} tamanho={36} />
                     <span className="nome">{l.voce ? "Você" : l.nome}</span>
                     <span className="xp">{l.xp} XP</span>
-                  </div>
+                  </button>
                 </Fragment>
               );
             })}
@@ -1187,6 +1226,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
               <IconeAba id={t.icone} />
               <span>{t.nome}</span>
               {t.id === "batepapo" && <Selo n={chatNaoLidas} />}
+              {t.id === "comunidade" && <Selo n={painel.pedidosAmizade ?? 0} />}
             </button>
           ))}
         </div>

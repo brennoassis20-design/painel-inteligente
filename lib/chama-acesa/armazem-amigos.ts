@@ -160,6 +160,7 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
         // Na prévia, quem tem o nome visível "segue de volta" depois de um tempo: simulamos só o seguir, sem mágica.
       } else if (a.tipo === "deixarDeSeguir") g.seguindo = g.seguindo.filter((x) => x !== id);
       else if (a.tipo === "removerSeguidor") g.seguidores = g.seguidores.filter((x) => x !== id);
+      else if (a.tipo === "desfazerAmizade") { g.seguindo = g.seguindo.filter((x) => x !== id); g.seguidores = g.seguidores.filter((x) => x !== id); }
       else if (a.tipo === "bloquear") {
         const n = aplicarBloqueio(EU, id, r);
         g.seguindo = [...n.seguindo];

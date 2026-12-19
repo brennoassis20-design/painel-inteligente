@@ -3,6 +3,7 @@
 //  - local: no navegador (bancada /membros/chama-dev e uso sem a migração aplicada); roda as MESMAS regras.
 import type { Dia } from "./dias.ts";
 import { criarAmigosLocal, criarAmigosRemoto } from "./armazem-amigos.ts";
+import { criarJuntosRemoto, MAX_CONVITES_DIA, type ArmazemJuntos, type PainelJuntos } from "./juntos.ts";
 import { criarChatLocal, criarChatRemoto } from "./armazem-chat.ts";
 import type { ArmazemChat } from "./chat.ts";
 import type { ArmazemAmigos } from "./amigos.ts";
@@ -58,6 +59,8 @@ export interface Armazem {
   amigos?: ArmazemAmigos;
   /** Mensagens 1 a 1 entre irmãos (só texto). */
   chat?: ArmazemChat;
+  /** Devocional juntos (chamar um amigo para o devocional de hoje). */
+  juntos?: ArmazemJuntos;
   /** Android (Google Play): o servidor valida a compra no Google e libera o Premium. */
   googlePlay?: { validar(sku: string, purchaseToken: string): Promise<{ ok: boolean; erro?: string }> };
 }
@@ -70,6 +73,7 @@ export function criarArmazemRemoto(chamar: Chamada): Armazem {
     biblia: criarBibliaRemoto(chamar),
     amigos: criarAmigosRemoto(chamar),
     chat: criarChatRemoto(chamar),
+    juntos: criarJuntosRemoto(chamar),
     googlePlay: {
       validar: async (sku, purchaseToken) => {
         try {
@@ -176,6 +180,30 @@ export function criarArmazemLocal(
   const biblia = criarBibliaLocal(chave, { storage: st, hoje: () => hojeDe(ler()) });
   const amigos = criarAmigosLocal(chave, { storage: st });
   const chat = criarChatLocal(chave, { storage: st, amigos, premium: () => ler().pago });
+  // Devocional juntos na bancada: só na memória; o amigo "faz" o devocional 1 minuto depois do convite.
+  const paresLocais: { id: string; codigo: string; nome: string; foto: string | null; criado: number; lembrou: boolean }[] = [];
+  const painelJuntosLocal = async (): Promise<PainelJuntos> => {
+    const g = ler();
+    const hoje = hojeDe(g);
+    const euFiz = Object.values(g.estado.concluidos).includes(hoje);
+    return {
+      hoje,
+      restantes: Math.max(0, MAX_CONVITES_DIA - paresLocais.length),
+      pares: paresLocais.map((x) => { const outroFez = Date.now() - x.criado > 60_000; return { id: x.id, com: { codigo: x.codigo, nome: x.nome, foto: x.foto }, euChamei: true, euFiz, outroFez, completo: euFiz && outroFez, podeLembrar: !outroFez && !x.lembrou }; }),
+    };
+  };
+  const juntos: ArmazemJuntos = {
+    painel: painelJuntosLocal,
+    async chamar(codigo) {
+      const p = (await amigos.lista()).seguindo.find((x) => x.codigo === codigo && x.relacao === "amigos");
+      if (!p) throw new Error("Só dá para chamar quem já é seu amigo.");
+      if (paresLocais.some((x) => x.codigo === codigo)) throw new Error("Vocês já estão juntos no devocional de hoje.");
+      if (paresLocais.length >= MAX_CONVITES_DIA) throw new Error(`Você já chamou ${MAX_CONVITES_DIA} amigos hoje. Amanhã tem mais.`);
+      paresLocais.push({ id: `local-${paresLocais.length + 1}`, codigo, nome: p.nome, foto: p.foto, criado: Date.now(), lembrou: false });
+      return painelJuntosLocal();
+    },
+    async lembrar(id) { const x = paresLocais.find((y) => y.id === id); if (x) x.lembrou = true; return painelJuntosLocal(); },
+  };
   const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.pago ? "vitalicio" : "gratis") as PlanoChama });
   const FOTOS = ["#f97316", "#22c55e", "#3b82f6", "#a855f7", "#ef4444", "#eab308"].map((cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${cor}'/><stop offset='1' stop-color='#0a0f1f'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='#fff' fill-opacity='.85'/><path d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='#fff' fill-opacity='.85'/></svg>`)}`);
   // Ranking real simulado (só bancada): reaproveita os nomes do ligas.json como "membros" com foto, e alguns que desligaram o ranking.
@@ -198,6 +226,7 @@ export function criarArmazemLocal(
     tipo: "local",
     biblia,
     amigos,
+    juntos,
     chat,
     conta: {
       async carregar() {

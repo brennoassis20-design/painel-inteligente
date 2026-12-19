@@ -490,7 +490,7 @@
 .ch-ligas-nomes { font-size: calc(12px * var(--ch-k, 1)); color: var(--ch-suave); margin: -8px 0 0; }
 .ch-ligas-nomes b { color: var(--ch-ouro); }
 .ch-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
-.ch-podio > div { display: grid; justify-items: center; gap: 6px; }
+.ch-podio > div, .ch-podio > button { display: grid; justify-items: center; gap: 6px; }
 .ch-podio .nome { font-size: calc(13px * var(--ch-k, 1)); font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-podio .avatar .ch-avatar { border-width: 3px; }
 .ch-podio .degrau { width: 100%; border-radius: 16px 16px 6px 6px; background: var(--ch-card); border: 1px solid var(--ch-linha); display: grid; align-content: center; justify-items: center; }
@@ -905,3 +905,16 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-passo-nome-campo { width: 100%; box-sizing: border-box; min-height: 52px; border-radius: 16px; border: 1px solid var(--ch-linha-forte); background: var(--ch-campo-bg, var(--ch-card)); color: var(--ch-fg); font: inherit; font-size: max(16px, calc(18px * var(--ch-k, 1))); padding: 0 16px; text-align: center; }
 .ch-cartao-perfil { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: var(--ch-card); border: 1px dashed var(--ch-linha-forte); border-radius: 16px; padding: 10px 14px; color: inherit; font: inherit; min-height: 52px; cursor: pointer; }
 .ch-cartao-perfil small { display: block; color: var(--ch-suave); font-size: calc(13px * var(--ch-k, 1)); }
+
+/* Liga: linha e pódio viram botão (tocar abre a ficha da pessoa). */
+.ch-liga-toque { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ch-linha.ch-liga-toque { width: 100%; }
+.ch-linha.ch-liga-toque.voce { background: var(--ch-sel); }
+.ch-liga-toque:active { opacity: 0.75; }
+.ch-podio .ch-liga-toque { text-align: center; padding: 0; }
+
+/* Devocional juntos (tela Hoje). */
+.ch-juntos { gap: 10px; }
+.ch-juntos-cab { display: grid; gap: 4px; }
+.ch-juntos-cab .ch-suave { margin: 0; font-size: calc(15px * var(--ch-k, 1)); }
+.ch-juntos .ch-am-lista { margin: 0; }

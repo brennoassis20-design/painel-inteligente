@@ -2,7 +2,7 @@ import { OpError, areaUrl } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
 import { interpretarBusca, normalizarCodigo, TIPOS_REACAO, type TipoReacao } from "@/lib/chama-acesa/amigos";
-import { bloquear, buscar, deixarDeSeguir, feed, feedGlobal, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
+import { bloquear, buscar, deixarDeSeguir, desfazerAmizade, feed, feedGlobal, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
 
 // Amigos e feed do Chama Acesa. Tudo pelo servidor (chave de serviço), sempre com o usuário logado; nunca devolve e-mail.
 // GET ?o=lista | ?o=feed&cursor=... (quem eu sigo) | ?o=feedGlobal&cursor=... (todos) | ?o=perfil&codigo=...   POST { acao: buscar | seguir | deixarDeSeguir | removerSeguidor | bloquear | reagir | marcoVersos }
@@ -68,7 +68,8 @@ export async function POST(request: Request) {
       }
       const codigo = normalizarCodigo(body.codigo);
       if (!codigo) throw new OpError("Código inválido.");
-      if (body.acao === "seguir") return { ok: true, relacao: await seguir(user.id, area.id, codigo) };
+      if (body.acao === "seguir") return { ok: true, relacao: await seguir(user.id, area, areaUrl(area), codigo) };
+      if (body.acao === "desfazerAmizade") return { ok: true, relacao: await desfazerAmizade(user.id, area.id, codigo) };
       if (body.acao === "deixarDeSeguir") return { ok: true, relacao: await deixarDeSeguir(user.id, area.id, codigo) };
       if (body.acao === "removerSeguidor") return { ok: true, relacao: await removerSeguidor(user.id, area.id, codigo) };
       if (body.acao === "bloquear") return { ok: true, relacao: await bloquear(user.id, area.id, codigo) };

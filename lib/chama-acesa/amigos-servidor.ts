@@ -2,7 +2,7 @@
 import { findAuthAccount, supabaseRest } from "@/lib/panel-server";
 import { pushParaUsuarios } from "@/lib/membros-avisos";
 import {
-  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushReacao,
+  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushAmizade, textoPushReacao,
   type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
 } from "./amigos";
 import { diaSP } from "./chat-regra";
@@ -100,13 +100,41 @@ async function alvoPorCodigo(areaId: number, codigo: string) {
   return p;
 }
 
-export async function seguir(eu: string, areaId: number, codigo: string) {
-  const p = await alvoPorCodigo(areaId, codigo);
+/** Adicionar amigo (pedido) ou aceitar (seguir de volta). Linha nova = avisa a outra pessoa por push. */
+export async function seguir(eu: string, area: { id: number }, urlApp: string, codigo: string) {
+  const p = await alvoPorCodigo(area.id, codigo);
   const r = await carregarRelacoes(eu);
   const ok = podeSeguir(eu, p.user_id, r);
-  if (!ok.ok) throw new Error(ok.motivo === "limite" ? "Você já segue o máximo de pessoas." : ok.motivo === "si-mesmo" ? "Esse é o seu próprio código." : "Não foi possível seguir essa pessoa.");
-  await supabaseRest(`/chama_seguindo?on_conflict=seguidor,seguido`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ seguidor: eu, seguido: p.user_id }) });
-  return relacaoCom(eu, p.user_id, { ...r, seguindo: new Set([...r.seguindo, p.user_id]) });
+  if (!ok.ok) throw new Error(ok.motivo === "limite" ? "Você já tem o máximo de amigos." : ok.motivo === "si-mesmo" ? "Esse é o seu próprio código." : "Não foi possível adicionar essa pessoa.");
+  const novo = await supabaseRest<unknown[]>(`/chama_seguindo?on_conflict=seguidor,seguido`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify({ seguidor: eu, seguido: p.user_id }) });
+  const rel = relacaoCom(eu, p.user_id, { ...r, seguindo: new Set([...r.seguindo, p.user_id]) });
+  if (Array.isArray(novo) && novo.length) await avisarAmizade(eu, p.user_id, area, urlApp, rel).catch((e) => console.error("chama-amizade-push", e instanceof Error ? e.message.slice(0, 200) : e));
+  return rel;
+}
+
+async function avisarAmizade(eu: string, outro: string, area: { id: number }, urlApp: string, rel: ReturnType<typeof relacaoCom>) {
+  const meu = (await perfisPorIds([eu], area.id)).get(eu);
+  const msg = textoPushAmizade(nomeDe(meu), rel);
+  if (!msg) return;
+  const url = msg.tipo === "pedido" ? `${urlApp}/?app=1&pedidos=1` : `${urlApp}/?app=1&perfil=${meu?.codigo ?? ""}`;
+  // Mesma tag por par: pedir/cancelar/pedir de novo substitui o aviso no celular em vez de empilhar.
+  await pushParaUsuarios(area.id, [outro], { title: msg.titulo, body: msg.corpo, url, tag: `chama-amizade-${eu}-${outro}` });
+}
+
+/** Desfazer amizade: tira as duas direções (sem aviso). */
+export async function desfazerAmizade(eu: string, areaId: number, codigo: string) {
+  const p = await alvoPorCodigo(areaId, codigo);
+  await Promise.all([
+    supabaseRest(`/chama_seguindo?seguidor=eq.${eu}&seguido=eq.${p.user_id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
+    supabaseRest(`/chama_seguindo?seguidor=eq.${p.user_id}&seguido=eq.${eu}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
+  ]);
+  return relacaoCom(eu, p.user_id, await carregarRelacoes(eu));
+}
+
+/** Pedidos de amizade esperando resposta (quem me segue e eu não sigo de volta, sem bloqueio). */
+export async function contarPedidos(eu: string): Promise<number> {
+  const r = await carregarRelacoes(eu);
+  return [...r.seguidores].filter((x) => relacaoCom(eu, x, r) === "seguidor").length;
 }
 
 export async function deixarDeSeguir(eu: string, areaId: number, codigo: string) {

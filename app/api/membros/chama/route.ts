@@ -13,7 +13,10 @@ import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { plataformaDoRequest, type Plataforma } from "@/lib/chama-acesa/plataforma";
 import { SORTEIOS_MANA } from "@/lib/chama-acesa/mana";
 import { eventoDia, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
-import { registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
+import { contarPedidos, registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
+import { completarAoConcluir, paresCompletosRecentes } from "@/lib/chama-acesa/juntos-servidor";
+import { idBauJuntos } from "@/lib/chama-acesa/juntos";
+import { concederBauAvulso, type Bau } from "@/lib/chama-acesa/bau";
 import { aplicarAcao, atualizarParaHoje, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
 // Jornada do Chama Acesa na conta de cada pessoa. As regras (chama, brasa, um dia por dia, dia 4 só com compra, XP, liga)
@@ -78,6 +81,27 @@ async function rankingAtual(estado: Estado, hoje: string, user: User, area: Area
   return rankingDaSemana(area, user, conta, semana, estado.liga.indice, estado.xpSemana[semana] ?? 0).catch(() => SEM_RANKING);
 }
 
+/**
+ * Devocional juntos: quem acabou de concluir o dia fecha os pares de hoje em que o amigo já tinha feito (avisa o amigo);
+ * e todo par completo recente vira um baú "juntos:<id>" (idempotente). Erro aqui nunca derruba a jornada.
+ */
+async function comBausJuntos(estado: Estado, userId: string, area: Area, hoje: string, concluiuAgora: boolean): Promise<{ estado: Estado; novos: Bau[] }> {
+  try {
+    const agora = concluiuAgora ? await completarAoConcluir(userId, area, areaUrl(area), hoje) : [];
+    const recentes = await paresCompletosRecentes(userId, area.id, hoje);
+    let extras = estado.extras;
+    const novos: Bau[] = [];
+    for (const c of [...new Map([...agora, ...recentes].map((x) => [x.id, x])).values()]) {
+      const x = concederBauAvulso(extras, idBauJuntos(c.id), "juntos", hoje);
+      if (x.novos.length) { extras = x.extras; novos.push(...x.novos); }
+    }
+    return novos.length ? { estado: { ...estado, extras }, novos } : { estado, novos };
+  } catch (e) {
+    console.error("chama-juntos-bau", e instanceof Error ? e.message.slice(0, 200) : e);
+    return { estado, novos: [] };
+  }
+}
+
 /** Guarda no perfil que a pessoa abriu o app Android (o cron não cobra o dia 4 de quem tem o núcleo grátis). */
 function marcarAndroid(e: Estado, plataforma: Plataforma): Estado {
   return plataforma === "android" && e.extras?.plataforma !== "android" ? { ...e, extras: { ...(e.extras ?? {}), plataforma: "android" } } : e;
@@ -89,13 +113,13 @@ export async function GET(request: Request) {
     const acesso = await exigir(user, area, plataforma);
     const hoje = dataSP();
     const [salvo, conta] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
-    const estado = marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma);
+    const estado = (await comBausJuntos(marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma), user.id, area, hoje, false)).estado;
     if (estado !== salvo) {
       await salvarEstado(user.id, area.id, estado, user.name);
       // Feed dos amigos: virou a semana e a pessoa subiu de liga.
       await registrarEventos(user.id, eventosDaTransicao(salvo, estado, [], nomeDaLiga).filter((e) => e.tipo === "liga"));
     }
-    return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []) };
+    return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), pedidosAmizade: await contarPedidos(user.id).catch(() => 0) };
   });
 }
 
@@ -139,6 +163,9 @@ export async function POST(request: Request) {
     const antes = await emDia(salvo, hoje, user, area, conta);
     const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_MANA + 3 }, () => Math.random()) });
     if (r.erro) throw new OpError(r.erro);
+    // Devocional juntos: dia concluído agora fecha os pares de hoje; baús de pares completos entram no estado antes de gravar.
+    const juntos = await comBausJuntos(r.estado, user.id, area, hoje, r.completouDia != null);
+    if (juntos.novos.length) { r.estado = juntos.estado; r.novosBaus = [...(r.novosBaus ?? []), ...juntos.novos]; }
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
     await salvarEstado(user.id, area.id, marcarAndroid(r.estado, plataforma), user.name);

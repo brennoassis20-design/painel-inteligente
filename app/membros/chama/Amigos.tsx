@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
+import { ROTULO_AMIZADE, filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
 
 export type AbaAmigos = "feed" | "amigos" | "adicionar";
 
-const ROTULO_RELACAO: Record<Relacao, string> = { voce: "Você", bloqueado: "Bloqueado", amigos: "Amigos", seguindo: "Seguindo", seguidor: "Segue você", nenhuma: "" };
+const ROTULO_RELACAO: Record<Relacao, string> = ROTULO_AMIZADE;
 const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu certo. Tente de novo.");
 
 /** "há 5 min", "há 3 h", "ontem", "há 4 dias". */
@@ -41,7 +41,7 @@ export function CodigoConta({ codigo, link, texto, aviso }: { codigo: string; li
     <div className="ch-am-codigo">
       <span className="ch-etiqueta">Seu código</span>
       <b className="ch-am-codigo-n" aria-label={`Seu código: ${codigo.split("").join(" ")}`}>{codigo.toUpperCase()}</b>
-      <p className="ch-suave" style={{ margin: 0, fontSize: 14 }}>Passe para um amigo te achar e te seguir.</p>
+      <p className="ch-suave" style={{ margin: 0, fontSize: 14 }}>Passe para um amigo te achar e te adicionar.</p>
       <div className="ch-am-linha-btn">
         <button type="button" className="ch-btn ch-btn-claro" onClick={() => void copiar()}>Copiar código</button>
         <button type="button" className="ch-btn" onClick={() => void compartilhar()}>Compartilhar convite</button>
@@ -53,10 +53,11 @@ export function CodigoConta({ codigo, link, texto, aviso }: { codigo: string; li
 
 function BotaoRelacao({ p, ocupado, onAcao }: { p: PessoaAmigo; ocupado: boolean; onAcao: (a: "seguir" | "deixarDeSeguir") => void }) {
   if (p.relacao === "voce" || p.relacao === "bloqueado") return null;
-  const sigo = p.relacao === "seguindo" || p.relacao === "amigos";
+  if (p.relacao === "amigos") return <span className="ch-am-amigo-ok">Amigo ✓</span>;
+  const enviado = p.relacao === "seguindo";
   return (
-    <button type="button" className={`ch-am-btn${sigo ? " on" : ""}`} disabled={ocupado} onClick={(e) => { e.stopPropagation(); onAcao(sigo ? "deixarDeSeguir" : "seguir"); }}>
-      {sigo ? "Seguindo" : p.relacao === "seguidor" ? "Seguir de volta" : "Seguir"}
+    <button type="button" className={`ch-am-btn${enviado ? " on" : ""}`} disabled={ocupado} onClick={(e) => { e.stopPropagation(); onAcao(enviado ? "deixarDeSeguir" : "seguir"); }}>
+      {enviado ? "Enviado" : p.relacao === "seguidor" ? "Aceitar" : "+ Adicionar"}
     </button>
   );
 }
@@ -214,7 +215,7 @@ export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou, onMensagem 
   const recarregar = useCallback(() => amigos.perfil(codigo).then(setP).catch((e) => setErro(erroTxt(e))), [amigos, codigo]);
   useEffect(() => { void recarregar(); }, [recarregar]);
 
-  const agir = async (tipo: "seguir" | "deixarDeSeguir" | "removerSeguidor" | "bloquear") => {
+  const agir = async (tipo: "seguir" | "deixarDeSeguir" | "removerSeguidor" | "desfazerAmizade" | "bloquear") => {
     setOcupado(true);
     setErro("");
     try {
@@ -231,7 +232,6 @@ export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou, onMensagem 
       {erro ? <p role="alert" className="ch-nota">{erro}</p> : <p className="ch-suave">Abrindo o perfil…</p>}
     </div>
   );
-  const sigo = p.relacao === "seguindo" || p.relacao === "amigos";
   return (
     <div className="ch-am-perfil">
       <button type="button" className="ch-voltar" aria-label="Voltar" onClick={onVoltar}><IconeVoltar /></button>
@@ -252,17 +252,20 @@ export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou, onMensagem 
             <p className="ch-am-medalhas">{p.medalhas.map((m) => <span key={m} className="ch-am-medalha">{m.startsWith("meta") ? `${m.slice(4)} dias` : m === "jornada" ? "Jornada de 21 dias" : m}</span>)}</p>
           </div>
         )
-      ) : <p className="ch-nota">Este perfil é privado. Os detalhes aparecem para quem é amigo de volta.</p>}
+      ) : <p className="ch-nota">Este perfil é privado. Os detalhes aparecem quando vocês forem amigos.</p>}
       {erro && <p role="alert" className="ch-nota">{erro}</p>}
       <div className="ch-am-acoes">
         {onMensagem && p.relacao === "amigos" && <button type="button" className="ch-btn" onClick={() => onMensagem(codigo)}>Mensagem</button>}
-        <button type="button" className={`ch-btn${sigo ? " ch-btn-claro" : ""}`} disabled={ocupado} onClick={() => void agir(sigo ? "deixarDeSeguir" : "seguir")}>{sigo ? "Deixar de seguir" : p.relacao === "seguidor" ? "Seguir de volta" : "Seguir"}</button>
-        {(p.relacao === "seguidor" || p.relacao === "amigos") && <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={() => void agir("removerSeguidor")}>Remover seguidor</button>}
+        {p.relacao === "nenhuma" && <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void agir("seguir")}>Adicionar amigo</button>}
+        {p.relacao === "seguindo" && <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={() => void agir("deixarDeSeguir")}>Cancelar pedido</button>}
+        {p.relacao === "seguidor" && <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void agir("seguir")}>Aceitar pedido</button>}
+        {p.relacao === "seguidor" && <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={() => void agir("removerSeguidor")}>Recusar</button>}
+        {p.relacao === "amigos" && <button type="button" className="ch-link" disabled={ocupado} onClick={() => void agir("desfazerAmizade")}>Desfazer amizade</button>}
         {!confirmar ? (
           <button type="button" className="ch-link" onClick={() => setConfirmar(true)}>Bloquear</button>
         ) : (
           <div className="ch-nota">
-            <p style={{ margin: "0 0 8px" }}>Bloquear desfaz o seguir dos dois lados e vocês não se veem mais. Continuar?</p>
+            <p style={{ margin: "0 0 8px" }}>Bloquear desfaz a amizade e vocês não se veem mais. Continuar?</p>
             <div className="ch-am-linha-btn">
               <button type="button" className="ch-btn ch-btn-claro" onClick={() => setConfirmar(false)}>Cancelar</button>
               <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void agir("bloquear")}>Bloquear</button>
@@ -398,7 +401,7 @@ export function AmigosLista({ lista, onPerfil, onMensagem, onConvidar }: { lista
     return (
       <div className="ch-card ch-am-vazio">
         <h2>Você ainda não tem amigos aqui</h2>
-        <p className="ch-suave">Amigos são irmãos que você segue e que seguem você de volta. Convide alguém e vocês viram amigos na hora.</p>
+        <p className="ch-suave">Adicione um irmão pela busca ou pela Liga: quando ele aceitar, vocês viram amigos. Quem você convida já entra como amigo na hora.</p>
         <button type="button" className="ch-btn" onClick={onConvidar}>Convidar um irmão</button>
       </div>
     );

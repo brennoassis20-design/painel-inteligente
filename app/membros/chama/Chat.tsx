@@ -83,7 +83,7 @@ function NovaConversa({ amigos, existentes, onVoltar, onAbrir }: { amigos: Armaz
         <span aria-hidden="true" className="ch-chat-lupa"><IconeBusca tam={20} /></span>
       </div>
       {todos === null && <p className="ch-suave">Carregando seus amigos…</p>}
-      {todos && todos.length === 0 && <p className="ch-nota">Você ainda não tem amigos. Amigos são irmãos que você segue e que seguem você de volta. Convide alguém na aba Irmãos.</p>}
+      {todos && todos.length === 0 && <p className="ch-nota">Você ainda não tem amigos. Adicione um irmão na Comunidade: quando ele aceitar, vocês podem conversar aqui.</p>}
       {todos && todos.length > 0 && filtrados.length === 0 && <p className="ch-nota">Nenhum amigo com esse nome.</p>}
       <ul className="ch-chat-lista" aria-label="Amigos">
         {filtrados.map((p) => (

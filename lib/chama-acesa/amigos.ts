@@ -228,6 +228,20 @@ export function eventoVersos(n: unknown, marcos: readonly number[]): EventoFeed 
 
 export interface Reator { nome: string; tipo: TipoReacao }
 
+/** Rótulos do pedido de amizade (o "seguir" por baixo): seguindo = pedido enviado; seguidor = pedido recebido; amigos = aceito. */
+export const ROTULO_AMIZADE: Record<Relacao, string> = { voce: "Você", bloqueado: "Bloqueado", amigos: "Amigos", seguindo: "Pedido enviado", seguidor: "Quer ser seu amigo", nenhuma: "" };
+
+/**
+ * Aviso do pedido de amizade. Depois de `seguir` gravar uma linha NOVA: se o outro já me seguia, virou amizade
+ * (avisa quem pediu antes: "aceitou"); senão é um pedido novo (avisa quem recebeu). Linha repetida não avisa.
+ */
+export function textoPushAmizade(nome: string, relacaoDepois: Relacao): { titulo: string; corpo: string; tipo: "pedido" | "aceito" } | null {
+  const n = nomeCurto(nome);
+  if (relacaoDepois === "amigos") return { tipo: "aceito", titulo: `${n} aceitou seu pedido 🤝`, corpo: "Agora vocês são amigos no Chama Acesa. Que tal um devocional juntos?" };
+  if (relacaoDepois === "seguindo") return { tipo: "pedido", titulo: `${n} quer ser seu amigo 🔥`, corpo: "Toque para aceitar e acompanhar a chama um do outro." };
+  return null;
+}
+
 /** Texto do push: "Fulano aqueceu sua conquista", "Fulano e mais 3 aqueceram...". Mistura de reações vira "reagiram". */
 export function textoPushReacao(reatores: readonly Reator[]): { titulo: string; corpo: string } | null {
   if (!reatores.length) return null;
@@ -290,6 +304,7 @@ export type AcaoAmigos =
   | { tipo: "seguir"; codigo: string }
   | { tipo: "deixarDeSeguir"; codigo: string }
   | { tipo: "removerSeguidor"; codigo: string }
+  | { tipo: "desfazerAmizade"; codigo: string }
   | { tipo: "bloquear"; codigo: string }
   | { tipo: "reagir"; feed: string; reacao: TipoReacao }
   | { tipo: "marcoVersos"; n: number };

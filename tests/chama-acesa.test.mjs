@@ -1161,7 +1161,8 @@ test("ranking real: quem desligou aparece como Membro sem foto; nunca sai e-mail
   assert.equal(linhas.find((l) => l.xp === lista[4].xp).nome, "Membro"); // e-mail no nome nunca vaza
   const texto = JSON.stringify(linhas);
   assert.ok(!/Sobrenome|Silva|Souza|@|email/i.test(texto), "sem sobrenome nem e-mail");
-  for (const l of linhas) assert.deepEqual(Object.keys(l).sort(), ["anonimo", "foto", "nome", "posicao", "voce", "xp"]);
+  // Código de amizade (19/12): só de quem mostra o nome e não é a própria pessoa (tocar na liga para adicionar). Anônimo nunca leva.
+  for (const l of linhas) assert.deepEqual(Object.keys(l).sort(), l.anonimo || l.voce ? ["anonimo", "foto", "nome", "posicao", "voce", "xp"] : ["anonimo", "codigo", "foto", "nome", "posicao", "voce", "xp"]);
   // a própria pessoa sempre se vê com nome e foto, mesmo com o ranking desligado
   const eu = { ...lista[0], mostrar: false, foto: "https://x/eu.webp" };
   assert.deepEqual(linhaPublica(eu, true), { nome: "Pessoa1", foto: "https://x/eu.webp", anonimo: false });

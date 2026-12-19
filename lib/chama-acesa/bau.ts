@@ -3,7 +3,7 @@
 // com idempotência: o baú sai da lista de pendentes e o prêmio fica guardado em `abertos`, então recarregar ou tocar duas vezes nunca paga duas vezes.
 import type { Extras } from "./extras.ts";
 
-export type OrigemBau = "dia" | "passo" | "meta";
+export type OrigemBau = "dia" | "passo" | "meta" | "juntos";
 export interface Bau { id: string; origem: OrigemBau; /** Data (AAAA-MM-DD) em que apareceu. */ dia: string }
 export interface PremioBau { talentos: number; brasa: boolean }
 export interface EstadoBaus {
@@ -62,6 +62,15 @@ export function concederBaus(extras: Extras | undefined | null, ev: EventoBau): 
     ultimo: ev.hoje,
   };
   return { extras: { ...(extras ?? {}), baus: prox }, novos };
+}
+
+/** Baú avulso com id próprio (ex.: "juntos:<id>" do Devocional juntos). Idempotente pelo id, como concederBaus. */
+export function concederBauAvulso(extras: Extras | undefined | null, id: string, origem: OrigemBau, hoje: string): { extras: Extras; novos: Bau[] } {
+  const b = baus(extras);
+  if (b.concedidos.includes(id) || b.pendentes.some((x) => x.id === id) || b.abertos.some((x) => x.id === id)) return { extras: { ...(extras ?? {}) }, novos: [] };
+  const novo: Bau = { id, origem, dia: hoje };
+  const prox: EstadoBaus = { pendentes: [...b.pendentes, novo].slice(-MAX_PENDENTES), abertos: b.abertos, concedidos: [...b.concedidos, id].slice(-TAMANHO_HISTORICO_BAU), ultimo: b.ultimo };
+  return { extras: { ...(extras ?? {}), baus: prox }, novos: [novo] };
 }
 
 /** Prêmio do baú: 10 a 30 talentos; 1 vez em 5 vem também uma brasa (se as brasas estiverem cheias, a brasa vira +20 talentos). */

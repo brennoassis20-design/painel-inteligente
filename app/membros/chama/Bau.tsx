@@ -13,7 +13,7 @@ function menosMovimento(): boolean {
 }
 const vibrar = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* sem vibração */ } };
 
-const TITULO: Record<string, string> = { dia: "Um baú surpresa!", passo: "Olha o que apareceu!", meta: "Baú da meta!" };
+const TITULO: Record<string, string> = { dia: "Um baú surpresa!", passo: "Olha o que apareceu!", meta: "Baú da meta!", juntos: "Baú da dupla!" };
 
 /** Uma cena por baú; o pai troca o `key` quando passa ao próximo. */
 function BauUm({ origem, rotulo, onAbrir, onColetar }: { origem: string; rotulo: string; onAbrir: () => Promise<PremioBau | null>; onColetar: () => void }) {
@@ -116,7 +116,7 @@ export function BauTela({ baus, onAbrir, onFim }: { baus: { id: string; origem: 
   const [i, setI] = useState(0);
   const b = baus[i];
   if (!b) return null;
-  const textoOrigem = b.origem === "meta" ? "Você bateu uma meta de chama." : b.origem === "passo" ? "Um passo a mais com Deus." : "Você cumpriu o dia de hoje.";
+  const textoOrigem = b.origem === "meta" ? "Você bateu uma meta de chama." : b.origem === "passo" ? "Um passo a mais com Deus." : b.origem === "juntos" ? "Vocês fizeram o devocional juntos." : "Você cumpriu o dia de hoje.";
   return (
     <BauUm
       key={b.id}

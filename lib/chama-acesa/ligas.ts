@@ -90,12 +90,12 @@ export function xpDoBot(b: Bot, t: number): number {
 }
 
 /** Linha do ranking. No ranking real vem com a foto (ou null = só a inicial) e `anonimo` (quem desligou "mostrar no ranking"). */
-export interface Linha { nome: string; xp: number; voce: boolean; posicao: number; foto?: string | null; anonimo?: boolean }
+export interface Linha { nome: string; xp: number; voce: boolean; posicao: number; foto?: string | null; anonimo?: boolean; /** Código de amizade (só membro real que mostra o nome): tocar abre o perfil para adicionar. */ codigo?: string }
 
 /** Classificação do grupo no instante t. Empate: a pessoa fica na frente. */
 export function classificar(xpUsuario: number, bots: Bot[], t: number, nomeUsuario = "Você", outros: Linha[] = []): Linha[] {
   // Liga mista: membros reais (abaixo do mínimo do ranking real) ocupam o lugar dos últimos fictícios; o grupo segue do mesmo tamanho.
-  const reais = outros.filter((o) => !o.voce).slice(0, bots.length).map((o) => ({ nome: o.nome, xp: Math.max(0, Math.round(o.xp)), voce: false, foto: o.foto ?? null, anonimo: !!o.anonimo }));
+  const reais = outros.filter((o) => !o.voce).slice(0, bots.length).map((o) => ({ nome: o.nome, xp: Math.max(0, Math.round(o.xp)), voce: false, foto: o.foto ?? null, anonimo: !!o.anonimo, ...(o.codigo && !o.anonimo ? { codigo: o.codigo } : {}) }));
   const usados = bots.slice(0, bots.length - reais.length);
   const todos: Omit<Linha, "posicao">[] = [{ nome: nomeUsuario, xp: xpUsuario, voce: true }, ...reais, ...usados.map((b) => ({ nome: b.nome, xp: xpDoBot(b, t), voce: false }))];
   todos.sort((a, b) => b.xp - a.xp || Number(b.voce) - Number(a.voce) || a.nome.localeCompare(b.nome));

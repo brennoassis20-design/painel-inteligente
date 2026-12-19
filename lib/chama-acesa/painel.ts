@@ -12,6 +12,8 @@ import type { Plataforma } from "./plataforma.ts";
 
 export interface Painel {
   estado: Estado;
+  /** Pedidos de amizade esperando resposta (selo da aba Comunidade). */
+  pedidosAmizade?: number;
   hoje: string;
   /** Hora do dia em São Paulo (0 a 24, fracionária): a liga cresce ao longo do dia. */
   hora: number;

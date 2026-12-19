@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-19-devocional-juntos",
+    "data": "2026-12-19",
+    "titulo": "Devocional juntos e pedidos de amizade 🤝",
+    "texto": "Chame um amigo para fazer o devocional do dia com você: quando os dois concluírem, cada um ganha um baú. Agora também dá para adicionar irmãos tocando no nome deles na Liga, e você recebe um aviso quando alguém quer ser seu amigo.",
+    "acao": {
+      "rotulo": "Ir para o Hoje",
+      "destino": "hoje"
+    }
+  },
+  {
     "id": "2026-12-14-chat-midia",
     "data": "2026-12-14",
     "titulo": "Agora dá para mandar foto e áudio no chat (Premium) 📷🎤",

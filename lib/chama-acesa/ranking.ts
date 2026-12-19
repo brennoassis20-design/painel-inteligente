@@ -39,10 +39,13 @@ export function montarGrupoReal(membros: MembroRanking[], userId: string, semana
 }
 
 /** Linha pública de uma pessoa: primeiro nome e foto, ou "Membro" sem foto se ela desligou a opção. A própria pessoa sempre se vê. */
-export function linhaPublica(m: MembroRanking, voce: boolean): Pick<Linha, "nome" | "foto" | "anonimo"> {
+export function linhaPublica(m: MembroRanking, voce: boolean): Pick<Linha, "nome" | "foto" | "anonimo" | "codigo"> {
   if (!voce && !m.mostrar) return { nome: "Membro", foto: null, anonimo: true };
-  return { nome: primeiroNome(m.nome), foto: m.foto || null, anonimo: false };
+  return { nome: primeiroNome(m.nome), foto: m.foto || null, anonimo: false, ...(voce ? {} : { codigo: codigoDoId(m.id) }) };
 }
+
+/** Código de amizade a partir do id (mesma regra de codigoDe em persistencia.ts: 8 primeiros caracteres sem hífen). */
+export const codigoDoId = (id: string) => id.replace(/-/g, "").slice(0, 8).toLowerCase();
 
 /** Classificação do grupo (empate: a pessoa fica na frente). */
 export function classificarReal(grupo: MembroRanking[], userId: string): Linha[] {
