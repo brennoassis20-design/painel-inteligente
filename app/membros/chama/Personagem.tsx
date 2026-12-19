@@ -1,20 +1,20 @@
 "use client";
 
-// "Meu personagem" (19/12): editor do avatar do tempo de Jesus. Rosto, idade, cabelo, sobrancelha e barba são grátis;
-// roupas, chapéus e óculos se compram com talentos (avatar-loja.ts). A pessoa pode provar qualquer peça; para salvar
-// precisa ter as pagas. Ao salvar, o avatar vira a foto de perfil (mesmo envio da foto), então aparece na Liga, nos amigos e no chat.
+// "Meu personagem" (19/12): editor do avatar do tempo de Jesus. Primeiro a pessoa escolhe homem ou mulher (uma vez só) e
+// só vê as peças do seu sexo. Rosto, idade, cabelo, sobrancelha e barba são grátis; roupas, chapéus e óculos se compram
+// com talentos (avatar-loja.ts). Dá para provar qualquer peça; para salvar precisa ter as pagas. Ao salvar, o servidor
+// transforma o personagem na foto de perfil (aparece na Liga, nos amigos e no chat). Foto do celular é só Premium.
 import { useMemo, useState } from "react";
-import { avatarSVG, BARBAS, CABELOS, CABELOS_COR, CHAPEUS, IDADES, normalizarAvatar, OCULOS, PELES, RARIDADE, ROSTOS, ROUPAS, SOBRANCELHAS, type Escolhas } from "@/lib/chama-acesa/avatar";
-import { guardaRoupa, itemDaPeca, itensFaltando, ITENS_LOJA, type ItemLoja, type TipoItem } from "@/lib/chama-acesa/avatar-loja";
-import { avatarParaFoto } from "@/lib/chama-acesa/foto";
+import { avatarSVG, BARBAS, CABELOS, CABELOS_COR, CHAPEUS, IDADES, normalizarAvatar, OCULOS, PADRAO_SEXO, PELES, permitido, RARIDADE, ROSTOS, ROUPAS, SEXOS, SOBRANCELHAS, type Escolhas, type Sexo } from "@/lib/chama-acesa/avatar";
+import { guardaRoupa, itemDaPeca, itensDoSexo, itensFaltando, sexoTravado, type ItemLoja, type TipoItem } from "@/lib/chama-acesa/avatar-loja";
 import type { RespostaAcao } from "@/lib/chama-acesa/armazem";
 import type { Acao, Estado } from "@/lib/chama-acesa/regras";
 import { Talento } from "./Tesouro";
 
 type Aba = "rosto" | "idade" | "cabelo" | "sobrancelha" | "barba" | "chapeu" | "oculos" | "roupa";
-const ABAS: { id: Aba; nome: string }[] = [
+const ABAS: { id: Aba; nome: string; so?: Sexo }[] = [
   { id: "roupa", nome: "Roupa" }, { id: "rosto", nome: "Rosto" }, { id: "idade", nome: "Idade" }, { id: "cabelo", nome: "Cabelo" },
-  { id: "sobrancelha", nome: "Sobrancelha" }, { id: "barba", nome: "Barba" }, { id: "chapeu", nome: "Cabeça" }, { id: "oculos", nome: "Óculos" },
+  { id: "sobrancelha", nome: "Sobrancelha" }, { id: "barba", nome: "Barba", so: "m" }, { id: "chapeu", nome: "Cabeça" }, { id: "oculos", nome: "Óculos" },
 ];
 
 function Svg({ a, t }: { a: Partial<Escolhas>; t: number }) {
@@ -23,17 +23,47 @@ function Svg({ a, t }: { a: Partial<Escolhas>; t: number }) {
   return <span className="ch-pers-svg" style={{ width: t, height: t }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export function PersonagemTela({ estado, nome, agir, toast, onFoto, onVoltar, onTesouro }: {
+const semFundo = (a: Escolhas): Record<string, string> => {
+  const { fundo: _f, ...pecas } = a; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return pecas;
+};
+
+/** Primeira vez: homem ou mulher. Escolhido uma vez só. */
+function EscolherSexo({ base, ocupado, onEscolher, onVoltar }: { base: Escolhas; ocupado: boolean; onEscolher: (s: Sexo) => void; onVoltar: () => void }) {
+  const [marcado, setMarcado] = useState<Sexo | null>(null);
+  return (
+    <div className="ch-cheia ch-personagem ch-pers-sexo">
+      <button type="button" className="ch-link ch-voltar-txt" onClick={onVoltar}>Voltar</button>
+      <h1>Seu personagem é</h1>
+      <p className="ch-suave">Você só vê as roupas e peças do seu personagem.</p>
+      <div className="ch-pers-sexo-op">
+        {(["m", "f"] as Sexo[]).map((s) => (
+          <button key={s} type="button" className={marcado === s ? "on" : ""} aria-pressed={marcado === s} onClick={() => setMarcado(s)}>
+            <Svg a={normalizarAvatar({ ...PADRAO_SEXO[s], pele: base.pele, rosto: base.rosto, sexo: s })} t={120} />
+            <b>{SEXOS[s]}</b>
+          </button>
+        ))}
+      </div>
+      {marcado && (
+        <div className="ch-pers-rodape">
+          <p className="ch-nota"><b>Essa escolha é uma vez só.</b> Depois não dá para trocar entre homem e mulher.</p>
+          <button type="button" className="ch-btn ch-btn-grande" disabled={ocupado} onClick={() => onEscolher(marcado)}>Confirmar: {SEXOS[marcado]}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PersonagemTela({ estado, nome, agir, toast, onVoltar, onTesouro }: {
   estado: Estado;
   nome: string;
   agir: (a: Acao) => Promise<RespostaAcao | null>;
   toast: (t: string) => void;
-  /** Grava a foto de perfil (null = sem conta, só salva o avatar). */
-  onFoto: ((dados: string, mime: string) => Promise<unknown>) | null;
   onVoltar: () => void;
   onTesouro: () => void;
 }) {
   const salvo = estado.extras?.avatar ?? null;
+  const travado = sexoTravado(estado);
   const [a, setA] = useState<Escolhas>(() => normalizarAvatar(salvo));
   const [aba, setAba] = useState<Aba>("roupa");
   const [ocupado, setOcupado] = useState(false);
@@ -48,33 +78,41 @@ export function PersonagemTela({ estado, nome, agir, toast, onFoto, onVoltar, on
     try { await f(); } finally { setOcupado(false); }
   };
 
+  if (!travado) {
+    return (
+      <EscolherSexo
+        base={a}
+        ocupado={ocupado}
+        onVoltar={onVoltar}
+        onEscolher={(s) => void rodar(async () => {
+          // Grava já: trava o sexo e o personagem inicial vira a foto.
+          const novo = normalizarAvatar({ ...semFundo(a), sexo: s });
+          const r = await agir({ tipo: "salvarAvatar", avatar: semFundo(novo) });
+          if (r) { setA(novo); toast(`Pronto! Agora monte o seu personagem.`); }
+          return Boolean(r);
+        })}
+      />
+    );
+  }
+
   const comprar = (i: ItemLoja) => rodar(async () => {
     const r = await agir({ tipo: "comprarItem", item: i.id });
-    if (r) toast(`${i.nome} é sua!`);
+    if (r) toast(`${i.nome}: comprado!`);
     return Boolean(r);
   });
 
   const salvar = () => rodar(async () => {
-    const { fundo: _semFundo, ...pecas } = a; // eslint-disable-line @typescript-eslint/no-unused-vars
-    const r = await agir({ tipo: "salvarAvatar", avatar: pecas });
+    const r = await agir({ tipo: "salvarAvatar", avatar: semFundo(a) });
     if (!r) return false;
-    if (onFoto) {
-      try {
-        const f = await avatarParaFoto(avatarSVG(a, 256));
-        await onFoto(f.dados, f.mime);
-      } catch {
-        toast("Personagem salvo. Não deu para trocar a foto agora; tente salvar de novo.");
-        return true;
-      }
-    }
     toast("Personagem salvo. Ele agora é a sua foto.");
     onVoltar();
     return true;
   });
 
-  // Opções da aba: [valor, rótulo, prévia, item pago (se houver)]
+  // Opções da aba, só as do sexo do personagem.
   const opcoes = (): { k: keyof Escolhas; v: string; nome: string; item?: ItemLoja }[] => {
-    const de = (k: keyof Escolhas, lista: Record<string, string>, tipo?: TipoItem) => Object.entries(lista).map(([v, nome]) => ({ k, v, nome, item: tipo ? itemDaPeca(tipo, v) : undefined }));
+    const de = (k: keyof Escolhas, lista: Record<string, string>, tipo?: TipoItem) =>
+      Object.entries(lista).filter(([v]) => permitido(a.sexo, k, v)).map(([v, nome]) => ({ k, v, nome, item: tipo ? itemDaPeca(tipo, v) : undefined }));
     switch (aba) {
       case "rosto": return [...Object.entries(ROSTOS).map(([v, r]) => ({ k: "rosto" as const, v, nome: r.nome })), ...Object.keys(PELES).map((v, i) => ({ k: "pele" as const, v, nome: `Pele ${i + 1}` }))];
       case "idade": return de("idade", IDADES);
@@ -83,7 +121,7 @@ export function PersonagemTela({ estado, nome, agir, toast, onFoto, onVoltar, on
       case "barba": return de("barba", BARBAS);
       case "chapeu": return de("chapeu", CHAPEUS, "chapeu");
       case "oculos": return de("oculos", OCULOS, "oculos");
-      case "roupa": return Object.entries(ROUPAS).map(([v, r]) => ({ k: "roupa" as const, v, nome: r.nome, item: itemDaPeca("roupa", v) }));
+      case "roupa": return Object.entries(ROUPAS).filter(([v]) => permitido(a.sexo, "roupa", v)).map(([v, r]) => ({ k: "roupa" as const, v, nome: r.nome, item: itemDaPeca("roupa", v) }));
     }
   };
 
@@ -96,24 +134,24 @@ export function PersonagemTela({ estado, nome, agir, toast, onFoto, onVoltar, on
       <div className="ch-pers-palco">
         <Svg a={a} t={168} />
         <b>{nome || "Meu personagem"}</b>
-        {a.idade === "jovem" && a.barba !== "nenhuma" && <small className="ch-suave">Barba aparece no adulto e no idoso.</small>}
+        {aba === "barba" && a.idade === "jovem" && <small className="ch-suave">A barba aparece no adulto e no idoso.</small>}
       </div>
 
       <div className="ch-pers-abas" role="tablist">
-        {ABAS.map((x) => <button key={x.id} type="button" role="tab" aria-selected={aba === x.id} className={aba === x.id ? "on" : ""} onClick={() => setAba(x.id)}>{x.nome}</button>)}
+        {ABAS.filter((x) => !x.so || x.so === a.sexo).map((x) => <button key={x.id} type="button" role="tab" aria-selected={aba === x.id} className={aba === x.id ? "on" : ""} onClick={() => setAba(x.id)}>{x.nome}</button>)}
       </div>
 
       <div className="ch-pers-grade">
         {opcoes().map((o) => {
           const escolhido = a[o.k] === o.v;
           const pago = o.item && !tem.includes(o.item.id);
-          const prev = { ...a, [o.k]: o.v, fundo: o.k === "roupa" ? true : false } as Escolhas;
-          const corCabelo = o.k === "corCabelo";
+          const prev = { ...a, [o.k]: o.v, fundo: o.k === "roupa" } as Escolhas;
+          if (o.k === "barba" && a.idade === "jovem") prev.idade = "adulto";
           return (
             <button key={`${o.k}-${o.v}`} type="button" className={`ch-pers-op${escolhido ? " on" : ""}${o.item ? ` r-${o.item.raridade}` : ""}`} onClick={() => mudar(o.k, o.v)} aria-pressed={escolhido} aria-label={`${o.nome}${pago ? `, ${o.item!.preco} talentos` : ""}`}>
-              {corCabelo ? <i className="ch-pers-cor" style={{ background: CABELOS_COR[o.v] }} /> : <Svg a={prev} t={64} />}
+              {o.k === "corCabelo" ? <i className="ch-pers-cor" style={{ background: CABELOS_COR[o.v] }} /> : <Svg a={prev} t={64} />}
               {pago && <span className="ch-pers-cadeado" aria-hidden="true">🔒</span>}
-              <small>{pago ? <><Talento tam={11} /> {o.item!.preco}</> : o.item ? "Seu" : o.nome}</small>
+              <small>{pago ? <><Talento tam={11} /> {o.item!.preco}</> : o.nome}</small>
             </button>
           );
         })}
@@ -127,7 +165,7 @@ export function PersonagemTela({ estado, nome, agir, toast, onFoto, onVoltar, on
                 {talentos >= i.preco ? `Comprar ${i.nome} · ${i.preco} talentos` : `${i.nome}: faltam ${i.preco - talentos} talentos`}
               </button>
             ))}
-            <p className="ch-nota">{RARIDADE[faltando[0].raridade].nome}: provando. Compre para salvar com essa peça.</p>
+            <p className="ch-nota">{RARIDADE[faltando[0].raridade].nome}: você está provando. Compre para salvar com essa peça.</p>
           </>
         ) : (
           <button type="button" className="ch-btn ch-btn-grande" disabled={ocupado} onClick={() => void salvar()}>Salvar personagem</button>
@@ -140,10 +178,10 @@ export function PersonagemTela({ estado, nome, agir, toast, onFoto, onVoltar, on
 /** Cartão no Tesouro: próxima peça do personagem e quanto falta (faz juntar e gastar talentos). */
 export function LojaPersonagemCard({ estado, onAbrir }: { estado: Estado; onAbrir: () => void }) {
   const talentos = estado.talentos ?? 0;
-  const proxima = ITENS_LOJA.filter((i) => !guardaRoupa(estado).includes(i.id) && i.tipo === "roupa");
+  const a = normalizarAvatar(estado.extras?.avatar ?? null);
+  const proxima = itensDoSexo(a.sexo).filter((i) => !guardaRoupa(estado).includes(i.id) && i.tipo === "roupa");
   const alvo = proxima.find((i) => i.preco > talentos) ?? proxima[proxima.length - 1];
   const podeJa = proxima.filter((i) => i.preco <= talentos);
-  const a = normalizarAvatar(estado.extras?.avatar ?? null);
   return (
     <section className="ch-card ch-loja-pers">
       <h2>Roupas do tempo de Jesus</h2>

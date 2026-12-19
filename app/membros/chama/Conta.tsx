@@ -5,6 +5,7 @@ import type { ArmazemConta } from "@/lib/chama-acesa/armazem";
 import { MAX_NOME, ROTULO_PLANO_ANDROID, type Conta as DadosConta } from "@/lib/chama-acesa/conta";
 import { reduzirFoto } from "@/lib/chama-acesa/foto";
 import { precosDe } from "@/lib/chama-acesa/precos";
+import { ehPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import type { Letra, Tema } from "@/lib/chama-acesa/tema";
 import { Avatar } from "./Avatar";
@@ -12,7 +13,9 @@ import { CodigoConta } from "./Amigos";
 import { IconeCamera, IconeVoltar } from "./Icones";
 
 /** Tela "Conta": nome de exibição, foto, e-mail (só leitura), plano, preferência do ranking e sair. */
-export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, onNotificacoes, dicaAvisos, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo }: {
+export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar, onMudou, onAssinar, gratidao = [], onGratidao, plataforma = "web", extraConta, onSair, onNotificacoes, dicaAvisos, chama, ligaNome, lembrete, tema, onTema, letra = "normal", onLetra, topo, onPersonagem }: {
+  /** Abre o editor do personagem (a foto de quem não é Premium). */
+  onPersonagem?: () => void;
   /** Resumo no topo (talentos, brasas, versículos, maná). */
   topo?: React.ReactNode;
   armazem: ArmazemConta;
@@ -89,6 +92,7 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
     );
   }
   const mudouNome = nome.trim() !== conta.nome.trim();
+  const premium = ehPremium(conta.plano);
   return (
     <div className="ch-cheia ch-passo ch-conta">
       <header className="ch-conta-cab">
@@ -111,10 +115,12 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
               if (f) void rodar(async () => { const p = await reduzirFoto(f); return armazem.agir({ tipo: "foto", dados: p.dados, mime: p.mime }); }, "Foto atualizada.");
             }}
           />
-          <button type="button" className="ch-camera" aria-label={conta.foto ? "Trocar a foto" : "Colocar uma foto"} disabled={ocupado} onClick={() => arquivo.current?.click()}><IconeCamera /></button>
+          {premium && <button type="button" className="ch-camera" aria-label={conta.foto ? "Trocar a foto" : "Colocar uma foto"} disabled={ocupado} onClick={() => arquivo.current?.click()}><IconeCamera /></button>}
         </div>
+        {onPersonagem && <button type="button" className="ch-btn ch-perfil-editar" onClick={onPersonagem}><span aria-hidden="true">✎</span> Editar meu personagem</button>}
+        {!premium && <small className="ch-suave" style={{ fontSize: 14 }}>Sua foto é o seu personagem. Foto do celular é do Premium.</small>}
         <span className="ch-suave" style={{ fontSize: 14 }}>{chama} {chama === 1 ? "dia" : "dias"} de chama · Liga {ligaNome}</span>
-        {conta.foto && <button type="button" className="ch-link" disabled={ocupado} onClick={() => void rodar(() => armazem.agir({ tipo: "removerFoto" }), "Foto removida.")}>Remover a foto</button>}
+        {premium && conta.foto && <button type="button" className="ch-link" disabled={ocupado} onClick={() => void rodar(() => armazem.agir({ tipo: "removerFoto" }), "Foto removida.")}>Remover a foto</button>}
       </section>
 
       <section className="ch-cartao" aria-label="Perfil">

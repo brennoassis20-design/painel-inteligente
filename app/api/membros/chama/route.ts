@@ -5,7 +5,8 @@ import { carregarDias, carregarLigas, carregarMarcos, carregarMissoes, carregarV
 import { codigoDe, carregarEstado, darBrasaAoAmigo, listarAmigos, premiarConvidador, salvarEstado } from "@/lib/chama-acesa/persistencia";
 import { diasLiberados, type Painel } from "@/lib/chama-acesa/painel";
 import { atualizarLiga, type Linha } from "@/lib/chama-acesa/ligas";
-import { carregarConta, membrosAtivos, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
+import { carregarConta, membrosAtivos, salvarFotoAvatar, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
+import { avatarSVG } from "@/lib/chama-acesa/avatar";
 import { ligaRealMinimo, outrosReais, rankingReal, type MembroRanking } from "@/lib/chama-acesa/ranking";
 import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
@@ -155,11 +156,12 @@ export async function POST(request: Request) {
     else throw new OpError("Ação desconhecida.");
     const hoje = dataSP();
     // Leituras em paralelo (antes eram uma atrás da outra): conta, estado e, se for o caso, a lista de amigos da brasa de irmão.
-    const [conta, salvo, amigos] = await Promise.all([
+    const [contaLida, salvo, amigos] = await Promise.all([
       carregarConta(user.id),
       carregarEstado(user.id),
       acao.tipo === "darBrasa" ? listarAmigos(user.id) : Promise.resolve(null),
     ]);
+    let conta = contaLida;
     // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
     const amigo = acao.tipo === "darBrasa" ? ((amigos ?? []).find((a) => a.codigo === acao.para) ?? null) : undefined;
     const antes = await emDia(salvo, hoje, user, area, conta);
@@ -171,6 +173,10 @@ export async function POST(request: Request) {
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
     await salvarEstado(user.id, area.id, marcarAndroid(r.estado, plataforma), user.name);
+    // Personagem salvo: vira a foto de perfil (gerada aqui, então ninguém troca por outra imagem sem ser Premium).
+    if (acao.tipo === "salvarAvatar" && r.estado.extras?.avatar) {
+      try { conta = { ...conta, foto: await salvarFotoAvatar(user.id, area.id, avatarSVG(r.estado.extras.avatar, 256)) }; } catch (e) { console.error("chama-avatar-foto", e instanceof Error ? e.message.slice(0, 200) : e); }
+    }
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
     // Depois de gravar, o que não depende um do outro roda junto: feed, prêmio do convite, ranking e lista de amigos.
     const [, , ranking, amigosLista] = await Promise.all([

@@ -915,7 +915,6 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         nome={painel.nome}
         agir={agir}
         toast={toast}
-        onFoto={armazem.conta ? async (dados, mime) => { await armazem.conta!.agir({ tipo: "foto", dados, mime }); await carregar(); } : null}
         onVoltar={voltar}
         onTesouro={() => { voltarRef.current = { v: "personagem" }; irPara({ v: "tesouro" }); }}
       />
@@ -941,6 +940,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         dicaAvisos={pushPermission() === "denied" ? dicaPermissaoNegada(sistemaDoAparelho()) : undefined}
         onMudou={carregar}
         onAssinar={() => irPara({ v: "pagamento" })}
+        onPersonagem={() => { voltarRef.current = { v: "conta" }; irPara({ v: "personagem" }); }}
         plataforma={plataforma}
         extraConta={android && billing ? <RestaurarCompras onRestaurar={restaurar} /> : undefined}
         // TODO(play-billing): "Apoie o Chama Acesa" (gratidão/doação) no Android teria de ser Play Billing; por ora escondido.

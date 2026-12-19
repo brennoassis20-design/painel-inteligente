@@ -76,15 +76,15 @@ test("loja do personagem: compra com talentos, não compra duas vezes, só salva
   assert.match(acao(comTalentos(100), { tipo: "comprarItem", item: "roupa:xyz" }).erro, /não está à venda/);
   let e = comTalentos(2000);
   // salvar com peça não comprada falha
-  assert.match(acao(e, { tipo: "salvarAvatar", avatar: { ...PADRAO, roupa: "purpura" } }).erro, /Compre antes/);
+  assert.match(acao(e, { tipo: "salvarAvatar", avatar: { ...PADRAO, sexo: "f", roupa: "purpura" } }).erro, /Compre antes/);
   const c = acao(e, { tipo: "comprarItem", item: purpura.id });
   assert.equal(c.estado.talentos, 200);
   assert.deepEqual(c.estado.extras.guardaRoupa, [purpura.id]);
   assert.match(acao(c.estado, { tipo: "comprarItem", item: purpura.id }).erro, /já tem/);
-  const s = acao(c.estado, { tipo: "salvarAvatar", avatar: { ...PADRAO, roupa: "purpura", cabelo: "inventado" } });
+  const s = acao(c.estado, { tipo: "salvarAvatar", avatar: { ...PADRAO, sexo: "f", roupa: "purpura", cabelo: "inventado" } });
   assert.equal(s.erro, undefined);
   assert.equal(s.estado.extras.avatar.roupa, "purpura");
-  assert.equal(s.estado.extras.avatar.cabelo, PADRAO.cabelo); // peça desconhecida volta ao padrão
+  assert.equal(s.estado.extras.avatar.cabelo, "longo"); // peça desconhecida volta ao padrão (da mulher)
   // peças grátis salvam sem talentos
   assert.equal(acao(comTalentos(0), { tipo: "salvarAvatar", avatar: { ...PADRAO, idade: "idoso", barba: "cheia" } }).erro, undefined);
   assert.equal(proximoItem(comTalentos(0)).preco, 60);
@@ -98,4 +98,29 @@ test("avatar: SVG estável e válido para qualquer combinação", () => {
   assert.match(s1, /^<svg [^>]*viewBox="0 0 200 200"/);
   assert.doesNotMatch(s1, /NaN|undefined/);
   for (const roupa of Object.keys(ROUPAS)) for (const idade of ["jovem", "adulto", "idoso"]) assert.doesNotMatch(avatarSVG({ roupa, idade, chapeu: "capuz", oculos: "sol", barba: "cheia" }), /NaN|undefined/);
+});
+
+test("personagem: homem ou mulher uma vez só, e cada um só usa as próprias peças", async () => {
+  const { BARBAS, permitido } = await import("../lib/chama-acesa/avatar.ts");
+  const { itensDoSexo } = await import("../lib/chama-acesa/avatar-loja.ts");
+  // mulher não tem barba, careca nem roupa de sacerdote; homem não tem véu nem trança
+  const f = normalizarAvatar({ sexo: "f", barba: "cheia", cabelo: "careca", roupa: "sacerdote" });
+  assert.deepEqual([f.barba, f.cabelo, f.roupa], ["nenhuma", "longo", "linho"]);
+  const m = normalizarAvatar({ sexo: "m", chapeu: "veu", cabelo: "tranca", roupa: "maria" });
+  assert.deepEqual([m.chapeu, m.cabelo, m.roupa], ["nenhum", "curto", "linho"]);
+  assert.equal(permitido("f", "roupa", "ester"), true);
+  assert.equal(permitido("m", "roupa", "ester"), false);
+  assert.equal(itensDoSexo("m").some((i) => i.peca === "maria"), false);
+  assert.equal(itensDoSexo("f").some((i) => i.peca === "sacerdote"), false);
+  // trava: salvou mulher, não volta a ser homem
+  let e = acao(comTalentos(0), { tipo: "salvarAvatar", avatar: { sexo: "f" } }).estado;
+  assert.equal(e.extras.avatar.sexo, "f");
+  assert.match(acao(e, { tipo: "salvarAvatar", avatar: { sexo: "m" } }).erro, /uma vez só/);
+  assert.equal(acao(e, { tipo: "salvarAvatar", avatar: { sexo: "f", cabelo: "tranca" } }).erro, undefined);
+  // e não compra peça do outro sexo
+  e = { ...e, talentos: 5000 };
+  assert.match(acao(e, { tipo: "comprarItem", item: "roupa:sacerdote" }).erro, /não é para o seu personagem/);
+  // todas as barbas desenham sem erro
+  for (const barba of Object.keys(BARBAS)) assert.doesNotMatch(avatarSVG({ sexo: "m", barba, idade: "adulto" }), /NaN|undefined/);
+  assert.ok(Object.keys(BARBAS).length >= 9);
 });

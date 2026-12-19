@@ -62,6 +62,13 @@ export async function salvarFoto(userId: string, areaId: number, base64: unknown
   return url;
 }
 
+/** Foto de perfil a partir do personagem (SVG gerado por avatar.ts): o servidor converte em WebP 256x256. Vale para todos os planos. */
+export async function salvarFotoAvatar(userId: string, areaId: number, svg: string): Promise<string> {
+  const sharp = (await import("sharp")).default;
+  const buf = await sharp(Buffer.from(svg)).resize(256, 256).flatten({ background: "#15131c" }).webp({ quality: 90 }).toBuffer();
+  return salvarFoto(userId, areaId, buf.toString("base64"));
+}
+
 export async function removerFoto(userId: string, areaId: number) {
   const caminho = caminhoAvatar(userId);
   if (!podeMexerNoAvatar(userId, caminho)) throw new Error("Não permitido.");

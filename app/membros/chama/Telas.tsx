@@ -210,7 +210,7 @@ export function PerfilTela(p: {
           </button>
         ) : <Avatar nome={p.nome} foto={p.foto} tamanho={84} />}
         <h2>{p.nome}</h2>
-        {p.onPersonagem && <button type="button" className="ch-btn ch-btn-claro ch-btn-mini" onClick={p.onPersonagem}>Meu personagem</button>}
+        {p.onPersonagem && <button type="button" className="ch-btn ch-perfil-editar" onClick={p.onPersonagem}><span aria-hidden="true">✎</span> Editar meu personagem</button>}
         <small>{membroDesde(p.desde)}{p.amigosN !== null ? ` · ${p.amigosN} ${p.amigosN === 1 ? "amigo" : "amigos"}` : ""}</small>
       </section>
       <section className="ch-perfil-numeros" aria-label="Números">

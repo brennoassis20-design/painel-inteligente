@@ -12,26 +12,34 @@ export const ROSTOS: Record<string, { w: number; top: number; chin: number; nome
   alongado: { w: 31, top: 49, chin: 141, nome: "Alongado" },
 };
 export const IDADES: Record<string, string> = { jovem: "Jovem", adulto: "Adulto", idoso: "Idoso" };
-export const CABELOS: Record<string, string> = { curto: "Curto", ondulado: "Ondulado", longo: "Longo", cacheado: "Cacheado", preso: "Preso (coque)", careca: "Careca" };
+export const CABELOS: Record<string, string> = { curto: "Curto", ondulado: "Ondulado", longo: "Longo", cacheado: "Cacheado", preso: "Preso (coque)", tranca: "Trança", careca: "Careca" };
 export const SOBRANCELHAS: Record<string, string> = { finas: "Finas", grossas: "Grossas", arqueadas: "Arqueadas", retas: "Retas" };
-export const BARBAS: Record<string, string> = { nenhuma: "Sem barba", curta: "Rala", cheia: "Cheia", cavanhaque: "Cavanhaque" };
+export const BARBAS: Record<string, string> = {
+  nenhuma: "Sem barba", porFazer: "Por fazer", curta: "Rala", falhada: "Falhada", costeleta: "Costeleta", bigode: "Bigode",
+  cavanhaque: "Cavanhaque e bigode", cavanhaqueSo: "Só cavanhaque", fechada: "Fechada", cheia: "Barbão",
+};
 export const CHAPEUS: Record<string, string> = { nenhum: "Nenhum", bone: "Boné", turbante: "Turbante", veu: "Véu", capuz: "Capuz", louros: "Coroa de louros" };
 export const OCULOS: Record<string, string> = { nenhum: "Nenhum", redondo: "Redondo", quadrado: "Quadrado", sol: "De sol" };
 
 /** Roupas do tempo de Jesus. raridade = nível do baú/loja (comum, bronze, prata, ouro). */
 export type Raridade = "comum" | "bronze" | "prata" | "ouro";
-export interface Roupa { nome: string; raridade: Raridade; base: string; detalhe: string; faixa?: string; rede?: boolean; manto?: string; listras?: string; dourado?: string; peitoral?: boolean; brilho?: boolean }
+export interface Roupa { nome: string; raridade: Raridade; /** Só para um sexo (sem = os dois). */ sexo?: Sexo; base: string; detalhe: string; faixa?: string; rede?: boolean; manto?: string; listras?: string; dourado?: string; peitoral?: boolean; brilho?: boolean }
 export const ROUPAS: Record<string, Roupa> = {
   linho: { nome: "Túnica de linho", raridade: "comum", base: "#d9c7a5", detalhe: "#b9a47e" },
   pastor: { nome: "Túnica de pastor", raridade: "comum", base: "#8a6a45", detalhe: "#5c4129", faixa: "#c9a46a" },
-  pescador: { nome: "Túnica de pescador", raridade: "comum", base: "#6f8796", detalhe: "#4d6170", rede: true },
+  tecela: { nome: "Veste de tecelã", raridade: "comum", sexo: "f", base: "#b98a8a", detalhe: "#8e5f5f", faixa: "#e9d3a8" },
+  pescador: { nome: "Túnica de pescador", raridade: "comum", sexo: "m", base: "#6f8796", detalhe: "#4d6170", rede: true },
   viajante: { nome: "Manto de viajante", raridade: "bronze", base: "#cbb48c", detalhe: "#a58c63", manto: "#7b4f2c" },
   galileia: { nome: "Veste da Galileia", raridade: "bronze", base: "#e4d6b8", detalhe: "#b98d5a", listras: "#8c5a2e" },
-  levita: { nome: "Veste de levita", raridade: "prata", base: "#f3efe6", detalhe: "#cfc8b8", faixa: "#3d6fb0" },
-  maria: { nome: "Manto azul de Maria", raridade: "prata", base: "#e9c9c0", detalhe: "#c9a59b", manto: "#2f5d9e" },
-  purpura: { nome: "Manto púrpura de Lídia", raridade: "ouro", base: "#efe2c9", detalhe: "#cdb68d", manto: "#6b2a7a", dourado: "#e7b84a" },
-  sacerdote: { nome: "Veste do sumo sacerdote", raridade: "ouro", base: "#f6f2ea", detalhe: "#d7cdb9", manto: "#2b4f8f", peitoral: true, dourado: "#e7b84a" },
-  semCostura: { nome: "Túnica sem costura", raridade: "ouro", base: "#fbf8f1", detalhe: "#e5dccb", brilho: true, dourado: "#e7b84a" },
+  rute: { nome: "Veste de Rute, a colhedora", raridade: "bronze", sexo: "f", base: "#d8c08a", detalhe: "#a88a4f", manto: "#9a6b3a" },
+  profeta: { nome: "Manto de profeta", raridade: "prata", sexo: "m", base: "#bfa983", detalhe: "#8d7650", manto: "#4b3a2a" },
+  debora: { nome: "Manto de Débora", raridade: "prata", sexo: "f", base: "#efe6d4", detalhe: "#c8b99a", manto: "#3f7a5a" },
+  levita: { nome: "Veste de levita", raridade: "prata", sexo: "m", base: "#f3efe6", detalhe: "#cfc8b8", faixa: "#3d6fb0" },
+  maria: { nome: "Manto azul de Maria", raridade: "prata", sexo: "f", base: "#e9c9c0", detalhe: "#c9a59b", manto: "#2f5d9e" },
+  purpura: { nome: "Manto púrpura de Lídia", raridade: "ouro", sexo: "f", base: "#efe2c9", detalhe: "#cdb68d", manto: "#6b2a7a", dourado: "#e7b84a" },
+  ester: { nome: "Manto real de Ester", raridade: "ouro", sexo: "f", base: "#f3e7d6", detalhe: "#d6c4a5", manto: "#8a1f3d", brilho: true, dourado: "#e7b84a" },
+  sacerdote: { nome: "Veste do sumo sacerdote", raridade: "ouro", sexo: "m", base: "#f6f2ea", detalhe: "#d7cdb9", manto: "#2b4f8f", peitoral: true, dourado: "#e7b84a" },
+  semCostura: { nome: "Túnica sem costura", raridade: "ouro", sexo: "m", base: "#fbf8f1", detalhe: "#e5dccb", brilho: true, dourado: "#e7b84a" },
 };
 
 export const RARIDADE: Record<Raridade, { nome: string; cor: string; fundo: string }> = {
@@ -41,8 +49,30 @@ export const RARIDADE: Record<Raridade, { nome: string; cor: string; fundo: stri
   ouro: { nome: "Ouro", cor: "#f0bf4c", fundo: "#3d2e0f" },
 };
 
-export interface Escolhas { rosto: string; pele: string; idade: string; cabelo: string; corCabelo: string; sobrancelha: string; barba: string; chapeu: string; oculos: string; roupa: string; fundo?: boolean }
-export const PADRAO: Escolhas = { rosto: "oval", pele: "media", idade: "adulto", cabelo: "curto", corCabelo: "castanho", sobrancelha: "retas", barba: "nenhuma", chapeu: "nenhum", oculos: "nenhum", roupa: "linho", fundo: true };
+/** Sexo do personagem: escolhido uma vez só (decisão do Brenno, 19/12); filtra as peças. */
+export type Sexo = "m" | "f";
+export const SEXOS: Record<Sexo, string> = { m: "Homem", f: "Mulher" };
+export interface Escolhas { sexo: Sexo; rosto: string; pele: string; idade: string; cabelo: string; corCabelo: string; sobrancelha: string; barba: string; chapeu: string; oculos: string; roupa: string; fundo?: boolean }
+export const PADRAO: Escolhas = { sexo: "m", rosto: "oval", pele: "media", idade: "adulto", cabelo: "curto", corCabelo: "castanho", sobrancelha: "retas", barba: "nenhuma", chapeu: "nenhum", oculos: "nenhum", roupa: "linho", fundo: true };
+
+/** Peças iniciais de cada sexo. */
+export const PADRAO_SEXO: Record<Sexo, Escolhas> = {
+  m: PADRAO,
+  f: { ...PADRAO, sexo: "f", cabelo: "longo", sobrancelha: "arqueadas" },
+};
+
+/** Peças que só um sexo usa (o resto serve para os dois). */
+const SO: Record<"cabelo" | "barba" | "chapeu", Record<string, Sexo>> = {
+  cabelo: { careca: "m", tranca: "f" },
+  barba: Object.fromEntries(Object.keys(BARBAS).filter((k) => k !== "nenhuma").map((k) => [k, "m" as Sexo])),
+  chapeu: { veu: "f" },
+};
+/** A peça `v` da categoria `k` serve para esse sexo? */
+export function permitido(sexo: Sexo, k: keyof Escolhas, v: string): boolean {
+  if (k === "roupa") { const x = ROUPAS[v]; return Boolean(x) && (!x.sexo || x.sexo === sexo); }
+  const so = (SO as Record<string, Record<string, Sexo>>)[k]?.[v];
+  return !so || so === sexo;
+}
 
 const escurecer = (hex: string, f = 0.75): string => {
   const n = parseInt(hex.slice(1), 16);
@@ -101,6 +131,11 @@ function cabeloFrente(a: A, g: Geo, cor: string): string {
       return Array.from({ length: 9 }, (_, i) => { const ang = Math.PI * (0.05 + (i / 8) * 0.9); return `<circle cx="${(cx - Math.cos(ang) * (w + 2)).toFixed(1)}" cy="${(top + 12 - Math.sin(ang) * 22).toFixed(1)}" r="10.5" fill="${i % 2 ? cor : escurecer(cor, 0.9)}"/>`; }).join("");
     case "preso":
       return `<path d="${capa(6, 18)}" fill="${cor}"/><path d="M${cx} ${top - 12} L${cx} ${top + 4}" stroke="${sombra}" stroke-width="1.5"/>`;
+    case "tranca":
+      // Trança caindo sobre o ombro direito.
+      return `<path d="${capa(6, 22)}" fill="${cor}"/><path d="M${cx} ${top - 12} L${cx} ${top + 4}" stroke="${sombra}" stroke-width="1.5"/>` +
+        Array.from({ length: 6 }, (_, i) => `<ellipse cx="${cx + w + 3 + (i % 2 ? 2 : -1)}" cy="${top + 32 + i * 13}" rx="6.5" ry="8" fill="${i % 2 ? cor : sombra}"/>`).join("") +
+        `<path d="M${cx + w + 3} ${top + 108} l-3 9 l6 0 Z" fill="${cor}"/>`;
     default: return "";
   }
 }
@@ -109,6 +144,7 @@ function olhos(a: A, g: Geo): string {
   const { cx, olhoY } = g;
   const r = a.idade === "jovem" ? 3.6 : 3.1;
   let s = [-1, 1].map((d) => `<ellipse cx="${cx + d * 14}" cy="${olhoY}" rx="${r}" ry="${r + 0.6}" fill="#1b1512"/><circle cx="${cx + d * 14 + 1.1}" cy="${olhoY - 1.2}" r="1" fill="#fff"/>`).join("");
+  if (a.sexo === "f") s += [-1, 1].map((d) => `<path d="M${cx + d * (14 + r)} ${olhoY - 2} l${d * 3} -3 M${cx + d * (13 + r * 0.6)} ${olhoY - r - 0.4} l${d * 2} -3.4" stroke="#1b1512" stroke-width="1.4" stroke-linecap="round"/>`).join("");
   if (a.idade === "idoso") s += [-1, 1].map((d) => `<path d="M${cx + d * 21} ${olhoY - 2} l${d * 4} -2 M${cx + d * 21} ${olhoY + 1} l${d * 4} 1" stroke="${escurecer(PELES[a.pele], 0.72)}" stroke-width="1.2" stroke-linecap="round"/>`).join("");
   return s;
 }
@@ -129,19 +165,39 @@ function narizBoca(a: A, g: Geo): string {
   const { cx, olhoY } = g;
   const pele = escurecer(PELES[a.pele], 0.72);
   let s = `<path d="M${cx - 1} ${olhoY + 6} Q${cx - 5} ${olhoY + 15} ${cx} ${olhoY + 16} Q${cx + 3} ${olhoY + 16} ${cx + 4} ${olhoY + 14}" stroke="${pele}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-  s += `<path d="M${cx - 9} ${olhoY + 25} Q${cx} ${olhoY + 32} ${cx + 9} ${olhoY + 25}" stroke="#6b2d22" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  s += a.sexo === "f"
+    ? `<path d="M${cx - 9} ${olhoY + 25} Q${cx} ${olhoY + 33} ${cx + 9} ${olhoY + 25} Q${cx} ${olhoY + 27.5} ${cx - 9} ${olhoY + 25} Z" fill="#b04a52"/><path d="M${cx - 9} ${olhoY + 25} Q${cx} ${olhoY + 32} ${cx + 9} ${olhoY + 25}" stroke="#8a3038" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+    : `<path d="M${cx - 9} ${olhoY + 25} Q${cx} ${olhoY + 32} ${cx + 9} ${olhoY + 25}" stroke="#6b2d22" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   if (a.idade === "idoso") s += `<path d="M${cx - 14} ${olhoY + 16} q-3 7 0 13 M${cx + 14} ${olhoY + 16} q3 7 0 13 M${cx - 10} ${g.top + 18} q10 -3 20 0" stroke="${pele}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
   if (a.idade === "jovem") s += `<circle cx="${cx - 20}" cy="${olhoY + 14}" r="5" fill="#e8806a" opacity=".22"/><circle cx="${cx + 20}" cy="${olhoY + 14}" r="5" fill="#e8806a" opacity=".22"/>`;
   return s;
 }
 
 function barba(a: A, g: Geo, cor: string): string {
-  if (a.barba === "nenhuma" || a.idade === "jovem") return "";
+  if (a.barba === "nenhuma" || a.idade === "jovem" || a.sexo === "f") return "";
   const { w, chin, cx, olhoY } = g;
   const c = a.idade === "idoso" ? CABELOS_COR.branco : cor;
-  if (a.barba === "curta") return `<path d="M${cx - w + 2} ${olhoY + 8} Q${cx - w + 4} ${chin - 2} ${cx} ${chin + 1} Q${cx + w - 4} ${chin - 2} ${cx + w - 2} ${olhoY + 8} Q${cx + w - 8} ${olhoY + 30} ${cx} ${olhoY + 34} Q${cx - w + 8} ${olhoY + 30} ${cx - w + 2} ${olhoY + 8} Z" fill="${c}" opacity=".35"/>`;
-  if (a.barba === "cavanhaque") return `<path d="M${cx - 10} ${olhoY + 31} Q${cx} ${chin + 8} ${cx + 10} ${olhoY + 31} Q${cx} ${olhoY + 36} ${cx - 10} ${olhoY + 31} Z" fill="${c}"/><path d="M${cx - 11} ${olhoY + 22} Q${cx} ${olhoY + 18} ${cx + 11} ${olhoY + 22}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-  return `<path d="M${cx - w} ${olhoY + 2} Q${cx - w} ${chin + 10} ${cx} ${chin + 14} Q${cx + w} ${chin + 10} ${cx + w} ${olhoY + 2} Q${cx + w - 6} ${olhoY + 24} ${cx + 12} ${olhoY + 22} Q${cx} ${olhoY + 18} ${cx - 12} ${olhoY + 22} Q${cx - w + 6} ${olhoY + 24} ${cx - w} ${olhoY + 2} Z" fill="${c}"/><path d="M${cx - 8} ${olhoY + 27} Q${cx} ${olhoY + 31} ${cx + 8} ${olhoY + 27}" stroke="#6b2d22" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  const boca = `<path d="M${cx - 8} ${olhoY + 27} Q${cx} ${olhoY + 31} ${cx + 8} ${olhoY + 27}" stroke="#6b2d22" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  const sombra = (op: number) => `<path d="M${cx - w + 2} ${olhoY + 8} Q${cx - w + 4} ${chin - 2} ${cx} ${chin + 1} Q${cx + w - 4} ${chin - 2} ${cx + w - 2} ${olhoY + 8} Q${cx + w - 8} ${olhoY + 30} ${cx} ${olhoY + 34} Q${cx - w + 8} ${olhoY + 30} ${cx - w + 2} ${olhoY + 8} Z" fill="${c}" opacity="${op}"/>`;
+  const bigode = (larg: number, op = 1) => `<path d="M${cx - 11} ${olhoY + 22.5} Q${cx - 5} ${olhoY + 18} ${cx} ${olhoY + 20} Q${cx + 5} ${olhoY + 18} ${cx + 11} ${olhoY + 22.5}" stroke="${c}" stroke-width="${larg}" fill="none" stroke-linecap="round" opacity="${op}"/>`;
+  const cavanhaque = `<path d="M${cx - 10} ${olhoY + 31} Q${cx} ${chin + 8} ${cx + 10} ${olhoY + 31} Q${cx} ${olhoY + 36} ${cx - 10} ${olhoY + 31} Z" fill="${c}"/>`;
+  const costeleta = (op: number) => [-1, 1].map((d) => `<path d="M${cx + d * w} ${olhoY - 10} L${cx + d * (w - 6)} ${olhoY - 10} L${cx + d * (w - 7)} ${olhoY + 14} Q${cx + d * (w - 4)} ${olhoY + 20} ${cx + d * (w - 1)} ${olhoY + 16} Z" fill="${c}" opacity="${op}"/>`).join("");
+  switch (a.barba) {
+    case "porFazer": return sombra(0.16);
+    case "curta": return sombra(0.35);
+    case "costeleta": return costeleta(0.95);
+    case "bigode": return bigode(4.5);
+    case "cavanhaque": return cavanhaque + bigode(3.5);
+    case "cavanhaqueSo": return cavanhaque;
+    case "falhada":
+      // Barba falhada: laterais e bigode, queixo com falhas.
+      return costeleta(0.7) + [-1, 1].map((d) => `<path d="M${cx + d * w} ${olhoY + 4} Q${cx + d * (w - 1)} ${chin - 12} ${cx + d * 14} ${chin - 3} L${cx + d * 12} ${chin - 9} Q${cx + d * (w - 7)} ${chin - 16} ${cx + d * (w - 5)} ${olhoY + 6} Z" fill="${c}" opacity=".6"/>`).join("") +
+        bigode(3, 0.85) + `<ellipse cx="${cx - 3}" cy="${chin - 3}" rx="4" ry="2.6" fill="${c}" opacity=".45"/><ellipse cx="${cx + 4}" cy="${chin - 1}" rx="2.6" ry="2" fill="${c}" opacity=".4"/>`;
+    case "fechada":
+      return `<path d="M${cx - w} ${olhoY + 2} Q${cx - w} ${chin + 2} ${cx} ${chin + 5} Q${cx + w} ${chin + 2} ${cx + w} ${olhoY + 2} Q${cx + w - 6} ${olhoY + 24} ${cx + 12} ${olhoY + 22} Q${cx} ${olhoY + 18} ${cx - 12} ${olhoY + 22} Q${cx - w + 6} ${olhoY + 24} ${cx - w} ${olhoY + 2} Z" fill="${c}"/>${boca}`;
+  }
+  // Barbão: comprido, passa do queixo.
+  return `<path d="M${cx - w - 1} ${olhoY + 2} Q${cx - w - 2} ${chin + 18} ${cx} ${chin + 30} Q${cx + w + 2} ${chin + 18} ${cx + w + 1} ${olhoY + 2} Q${cx + w - 6} ${olhoY + 24} ${cx + 12} ${olhoY + 22} Q${cx} ${olhoY + 18} ${cx - 12} ${olhoY + 22} Q${cx - w + 6} ${olhoY + 24} ${cx - w} ${olhoY + 2} Z" fill="${c}"/><path d="M${cx - 8} ${olhoY + 27} Q${cx} ${olhoY + 31} ${cx + 8} ${olhoY + 27}" stroke="#6b2d22" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
 }
 
 function oculos(a: A, g: Geo): string {
@@ -174,7 +230,7 @@ function chapeu(a: A, g: Geo, roupa: Roupa): string {
 
 function corpo(a: A, g: Geo, r: Roupa): string {
   // A roupa se adapta: ombros mais estreitos no jovem, um pouco caídos no idoso; gola segue a largura do rosto.
-  const esc = a.idade === "jovem" ? 0.9 : 1;
+  const esc = (a.idade === "jovem" ? 0.9 : 1) * (a.sexo === "f" ? 0.93 : 1);
   const caida = a.idade === "idoso" ? 4 : 0;
   const cx = 100, y0 = 158 + caida;
   const L = (x: number) => (cx + (x - cx) * esc).toFixed(1);
@@ -205,9 +261,14 @@ function corpo(a: A, g: Geo, r: Roupa): string {
 /** Escolhas completas e válidas (peça desconhecida volta ao padrão). */
 export function normalizarAvatar(escolhas: Partial<Record<string, unknown>> | null | undefined): Escolhas {
   const e = escolhas ?? {};
-  const pega = (k: keyof Escolhas, lista: Record<string, unknown>) => (typeof e[k] === "string" && Object.prototype.hasOwnProperty.call(lista, e[k] as string) ? (e[k] as string) : (PADRAO[k] as string));
+  const sexo: Sexo = e.sexo === "f" ? "f" : "m";
+  const base = PADRAO_SEXO[sexo];
+  const pega = (k: keyof Escolhas, lista: Record<string, unknown>) => {
+    const v = e[k];
+    return typeof v === "string" && Object.prototype.hasOwnProperty.call(lista, v) && permitido(sexo, k, v) ? v : (base[k] as string);
+  };
   return {
-    rosto: pega("rosto", ROSTOS), pele: pega("pele", PELES), idade: pega("idade", IDADES), cabelo: pega("cabelo", CABELOS),
+    sexo, rosto: pega("rosto", ROSTOS), pele: pega("pele", PELES), idade: pega("idade", IDADES), cabelo: pega("cabelo", CABELOS),
     corCabelo: pega("corCabelo", CABELOS_COR), sobrancelha: pega("sobrancelha", SOBRANCELHAS), barba: pega("barba", BARBAS),
     chapeu: pega("chapeu", CHAPEUS), oculos: pega("oculos", OCULOS), roupa: pega("roupa", ROUPAS), fundo: e.fundo === false ? false : true,
   };

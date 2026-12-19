@@ -38,26 +38,3 @@ export async function reduzirFoto(arquivo: File): Promise<FotoPronta> {
   throw new Error("Não deu para reduzir essa foto. Tente outra.");
 }
 
-/** Avatar (SVG) -> foto 256x256 (WebP ou JPEG), para usar como foto de perfil no mesmo envio da foto. */
-export async function avatarParaFoto(svg: string): Promise<FotoPronta> {
-  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  const img = new Image();
-  img.decoding = "async";
-  await new Promise<void>((ok, falha) => { img.onload = () => ok(); img.onerror = () => falha(new Error("Não deu para preparar o avatar.")); img.src = url; });
-  const canvas = document.createElement("canvas");
-  canvas.width = LADO_FOTO;
-  canvas.height = LADO_FOTO;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Seu navegador não conseguiu preparar o avatar.");
-  ctx.fillStyle = "#15131c"; // fundo atrás do círculo (JPEG não tem transparência)
-  ctx.fillRect(0, 0, LADO_FOTO, LADO_FOTO);
-  ctx.drawImage(img, 0, 0, LADO_FOTO, LADO_FOTO);
-  for (const [tipo, q] of [["image/webp", 0.9], ["image/jpeg", 0.9], ["image/jpeg", 0.75]] as const) {
-    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, tipo, q));
-    if (!blob || blob.type !== tipo || blob.size > MAX_FOTO_BYTES) continue;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const dados = paraBase64(bytes);
-    return { dados, mime: tipo, previa: `data:${tipo};base64,${dados}` };
-  }
-  throw new Error("Não deu para preparar o avatar.");
-}

@@ -2,6 +2,7 @@ import { OpError } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
 import { type Conta } from "@/lib/chama-acesa/conta";
+import { ehPremium } from "@/lib/chama-acesa/premium";
 import { carregarConta, removerFoto, salvarFoto, salvarMostrarNoRanking, salvarNomeExibicao } from "@/lib/chama-acesa/persistencia-conta";
 
 // Conta do Chama Acesa: nome de exibição, foto e "mostrar meu nome e foto no ranking".
@@ -23,11 +24,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { acao?: string; nome?: string; valor?: boolean; dados?: string };
   return withUser(request, async (user, area) => {
-    await conta(user, area);
+    const antes = await conta(user, area);
     try {
       if (body.acao === "nome") await salvarNomeExibicao(user.id, area.id, body.nome);
       else if (body.acao === "mostrar") await salvarMostrarNoRanking(user.id, area.id, Boolean(body.valor));
-      else if (body.acao === "foto") await salvarFoto(user.id, area.id, body.dados);
+      // Foto do celular é Premium (decisão do Brenno, 19/12); no grátis a foto é o personagem (gerado no servidor ao salvar).
+      else if (body.acao === "foto") {
+        if (!ehPremium(antes.plano)) throw new OpError("Foto do celular é do Premium. No grátis, sua foto é o seu personagem.");
+        await salvarFoto(user.id, area.id, body.dados);
+      }
       else if (body.acao === "removerFoto") await removerFoto(user.id, area.id);
       else throw new OpError("Ação desconhecida.");
     } catch (e) {

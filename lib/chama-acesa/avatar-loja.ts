@@ -1,6 +1,6 @@
 // Loja do avatar (19/12): peças pagas com talentos e o guarda-roupa de cada pessoa. Regras puras (servidor, cliente e testes).
 // Rosto, pele, idade, cabelo, sobrancelha e barba são grátis; roupas, chapéus e óculos têm raridade e preço.
-import { normalizarAvatar, ROUPAS, CHAPEUS, OCULOS, RARIDADE, type Escolhas, type Raridade } from "./avatar.ts";
+import { normalizarAvatar, permitido, ROUPAS, CHAPEUS, OCULOS, RARIDADE, type Escolhas, type Raridade, type Sexo } from "./avatar.ts";
 import type { Estado } from "./regras.ts";
 
 /** Preço em talentos por raridade (aprovado pelo Brenno em 19/12: ~4 dias, ~2 semanas, ~5 semanas, ~3,5 meses). */
@@ -24,6 +24,11 @@ export const ITENS_LOJA: ItemLoja[] = [
   ...Object.entries(RARIDADE_OCULOS).map(([k, r]) => ({ id: idItem("oculos", k), tipo: "oculos" as const, peca: k, nome: `Óculos ${OCULOS[k].toLowerCase()}`, raridade: r, preco: PRECO_RARIDADE[r] })),
 ].sort((a, b) => a.preco - b.preco);
 
+/** Peças à venda para um sexo (o outro sexo não vê nem compra as dele). */
+export const itensDoSexo = (sexo: Sexo): ItemLoja[] => ITENS_LOJA.filter((i) => permitido(sexo, i.tipo, i.peca));
+/** Sexo travado do personagem salvo (null = ainda não escolheu). */
+export const sexoTravado = (e: Estado): Sexo | null => (e.extras?.avatar?.sexo === "f" ? "f" : e.extras?.avatar?.sexo === "m" ? "m" : null);
+
 export const itemDaLoja = (id: string): ItemLoja | undefined => ITENS_LOJA.find((i) => i.id === id);
 /** Item da peça escolhida (undefined = peça grátis). */
 export const itemDaPeca = (tipo: TipoItem, peca: string): ItemLoja | undefined => itemDaLoja(idItem(tipo, peca));
@@ -43,6 +48,8 @@ type Res = { estado: Estado; erro?: string };
 export function comprarItemAvatar(e: Estado, id: string): Res {
   const item = itemDaLoja(id);
   if (!item) return { estado: e, erro: "Essa peça não está à venda." };
+  const sx = sexoTravado(e);
+  if (sx && !permitido(sx, item.tipo, item.peca)) return { estado: e, erro: "Essa peça não é para o seu personagem." };
   if (guardaRoupa(e).includes(id)) return { estado: e, erro: "Você já tem essa peça." };
   const t = e.talentos ?? 0;
   if (t < item.preco) return { estado: e, erro: `Faltam ${item.preco - t} talentos para ${item.nome}.` };
@@ -53,6 +60,9 @@ export function comprarItemAvatar(e: Estado, id: string): Res {
 export function salvarAvatar(e: Estado, escolhas: unknown): Res {
   if (!escolhas || typeof escolhas !== "object") return { estado: e, erro: "Avatar inválido." };
   const a = normalizarAvatar(escolhas as Record<string, unknown>);
+  // Homem ou mulher: escolhido uma vez só (decisão do Brenno, 19/12).
+  const sx = sexoTravado(e);
+  if (sx && a.sexo !== sx) return { estado: e, erro: "Homem ou mulher se escolhe uma vez só." };
   const falta = itensFaltando(e, a);
   if (falta.length) return { estado: e, erro: `Compre antes: ${falta.map((i) => i.nome).join(", ")}.` };
   const { fundo: _f, ...pecas } = a; // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -61,5 +71,5 @@ export function salvarAvatar(e: Estado, escolhas: unknown): Res {
 
 /** Item mais barato que ainda não tem (para "faltam X talentos" e "você já pode comprar"). */
 export function proximoItem(e: Estado): ItemLoja | null {
-  return ITENS_LOJA.find((i) => !guardaRoupa(e).includes(i.id)) ?? null;
+  return itensDoSexo(sexoTravado(e) ?? "m").find((i) => !guardaRoupa(e).includes(i.id)) ?? null;
 }

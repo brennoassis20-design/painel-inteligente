@@ -936,8 +936,8 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-pers-palco { display: grid; justify-items: center; gap: 6px; }
 .ch-pers-svg { display: inline-block; line-height: 0; }
 .ch-pers-svg svg { width: 100%; height: 100%; }
-.ch-pers-abas { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-.ch-pers-abas button { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--ch-linha); background: transparent; color: inherit; font-weight: 700; font-size: 14px; }
+.ch-pers-abas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ch-pers-abas button { min-height: 40px; padding: 8px 4px; border-radius: 99px; border: 1px solid var(--ch-linha); background: transparent; color: inherit; font-weight: 700; font-size: 14px; }
 .ch-pers-abas button.on { background: var(--ch-btn-bg); color: var(--ch-btn-tx, #1a0f05); border-color: transparent; }
 .ch-pers-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .ch-pers-op { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 16px; border: 2px solid var(--ch-linha); background: transparent; color: inherit; font-size: 12px; font-weight: 700; }
@@ -948,5 +948,11 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-pers-cor { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ch-linha); margin: 10px 0; }
 .ch-pers-rodape { display: grid; gap: 8px; }
 .ch-perfil-avatar-btn { position: relative; border: 0; background: none; padding: 0; border-radius: 50%; }
-.ch-perfil-avatar-btn .lapis { position: absolute; right: -2px; bottom: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--ch-btn-bg); color: var(--ch-btn-tx, #1a0f05); display: grid; place-items: center; font-size: 15px; }
+.ch-perfil-avatar-btn .lapis { position: absolute; right: -4px; bottom: -2px; width: 36px; height: 36px; border: 3px solid var(--ch-fundo, #0b0d14); font-size: 18px; border-radius: 50%; background: var(--ch-btn-bg); color: var(--ch-btn-tx, #1a0f05); display: grid; place-items: center; }
 .ch-loja-pers-linha { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+
+.ch-pers-sexo h1 { margin: 6px 0 0; }
+.ch-pers-sexo-op { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ch-pers-sexo-op button { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: 20px; border: 2px solid var(--ch-linha); background: transparent; color: inherit; font-size: 18px; }
+.ch-pers-sexo-op button.on { border-color: var(--ch-btn-bg); background: color-mix(in srgb, var(--ch-btn-bg) 12%, transparent); }
+.ch-perfil-editar { width: 100%; max-width: 320px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
