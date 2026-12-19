@@ -44,6 +44,8 @@ export interface EstadoBaus {
 }
 
 export const CHANCE_BAU_PASSO = 0.25;
+/** Maior id de baú aceito ("juntos:<uuid>" tem 43). Era 40 e cortava o id do Devocional juntos (bug de 19/12). */
+export const TAMANHO_MAX_ID_BAU = 80;
 export const MAX_DIAS_SEM_BAU = 3;
 export const TAMANHO_HISTORICO_BAU = 40;
 export const TOQUES_PARA_ABRIR = 3;
@@ -121,7 +123,9 @@ export function abrirBauPendente(extras: Extras | undefined | null, id: string, 
   if (ja) return { extras: { ...(extras ?? {}) }, premio: ja.premio, repetido: true };
   const bau = b.pendentes.find((x) => x.id === id);
   if (!bau) return { extras: { ...(extras ?? {}) }, premio: null, repetido: false, erro: "Este baú não existe mais." };
-  const premio = sortearPremioBau(rs, brasasCheias, bau.nivel ?? "comum");
+  // Baús criados antes dos níveis: meta e juntos valem Prata (como os novos), o resto Comum.
+  const nivel = bau.nivel ?? (bau.origem === "meta" || bau.origem === "juntos" ? "prata" : "comum");
+  const premio = sortearPremioBau(rs, brasasCheias, nivel);
   const prox: EstadoBaus = { ...b, pendentes: b.pendentes.filter((x) => x.id !== id), abertos: [...b.abertos, { id, premio }].slice(-TAMANHO_HISTORICO_BAU) };
   return { extras: { ...(extras ?? {}), baus: prox }, premio, repetido: false };
 }

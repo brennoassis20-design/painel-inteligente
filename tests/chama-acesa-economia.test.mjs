@@ -136,3 +136,12 @@ test("foto do celular só Premium: a do personagem fica, a do celular sai de que
   assert.equal(deveTirarFoto(personagem, false), false);
   assert.equal(deveTirarFoto(null, false), false);
 });
+
+test("baú do Devocional juntos (id longo) abre; os antigos sem nível valem Prata", () => {
+  const id = "juntos:9f2d92cb-e0c9-4b9a-9ae2-47f96457dd57"; // 43 letras: antes era cortado em 40 e dava "não existe mais"
+  const e = { ...estadoVazio(), extras: { baus: { pendentes: [{ id, dia: H, origem: "juntos" }], abertos: [], concedidos: [id], ultimo: H } } };
+  const r = acao(e, { tipo: "abrirBau", id }, { sorteio: Array.from({ length: 11 }, () => 0) });
+  assert.equal(r.erro, undefined);
+  assert.equal(r.premioBau.nivel, "prata");
+  assert.equal(r.premioBau.talentos, 15);
+});

@@ -24,7 +24,7 @@ const CORES: Record<NivelBau, { mad: [string, string]; faixa: [string, string]; 
 };
 
 /** Uma cena por baú; o pai troca o `key` quando passa ao próximo. */
-function BauUm({ origem, rotulo, nivel, onAbrir, onColetar }: { origem: string; rotulo: string; nivel: NivelBau; onAbrir: () => Promise<PremioBau | null>; onColetar: () => void }) {
+function BauUm({ origem, rotulo, nivel, onAbrir, onColetar, onFechar }: { origem: string; rotulo: string; nivel: NivelBau; onAbrir: () => Promise<PremioBau | null>; onColetar: () => void; /** Sai da cena; o baú que não abriu continua guardado. */ onFechar: () => void }) {
   const cor = CORES[nivel] ?? CORES.comum;
   const nomeNivel = PREMIO_NIVEL[nivel]?.nome ?? "Comum";
   const [toques, setToques] = useState(0);
@@ -67,6 +67,7 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar }: { origem: string; 
 
   return (
     <div className={`ch-cheia ch-bau-cena nivel-${nivel}${aberto ? " aberto" : ""}${reduzido ? " reduzido" : ""}`} data-toques={toques}>
+      {!premio && <button type="button" className="ch-bau-fechar" onClick={onFechar} aria-label="Fechar. O baú fica guardado para abrir depois">✕</button>}
       <span className={`ch-bau-nivel nivel-${nivel}`}>Baú {nomeNivel}</span>
       <h1>{aberto ? (premio ? "Você ganhou!" : "Abrindo…") : TITULO[origem] ?? TITULO.dia}</h1>
       <p className="ch-suave">{aberto ? (premio ? "Uma recompensa pela sua fidelidade." : erro || "Só um instante…") : toques === 0 ? `${rotulo} Toque no baú ${TOQUES_PARA_ABRIR} vezes para abrir.` : `Mais ${TOQUES_PARA_ABRIR - toques} ${TOQUES_PARA_ABRIR - toques === 1 ? "toque" : "toques"}!`}</p>
@@ -114,7 +115,10 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar }: { origem: string; 
       {premio ? (
         <button type="button" className="ch-btn ch-btn-grande" onClick={onColetar}>Coletar</button>
       ) : aberto && erro ? (
-        <p className="ch-nota" role="alert">{erro}</p>
+        <>
+          <p className="ch-nota" role="alert">{erro}</p>
+          <button type="button" className="ch-btn ch-btn-claro" onClick={onFechar}>Fechar e abrir depois</button>
+        </>
       ) : (
         <div className="ch-bau-pontos" aria-hidden="true">{Array.from({ length: TOQUES_PARA_ABRIR }, (_, i) => <i key={i} className={i < toques ? "on" : ""} />)}</div>
       )}
@@ -132,10 +136,11 @@ export function BauTela({ baus, onAbrir, onFim }: { baus: { id: string; origem: 
     <BauUm
       key={b.id}
       origem={b.origem}
-      nivel={b.nivel ?? "comum"}
+      nivel={b.nivel ?? (b.origem === "meta" || b.origem === "juntos" ? "prata" : "comum")}
       rotulo={textoOrigem}
       onAbrir={() => onAbrir(b.id)}
       onColetar={() => (i + 1 < baus.length ? setI(i + 1) : onFim())}
+      onFechar={onFim}
     />
   );
 }

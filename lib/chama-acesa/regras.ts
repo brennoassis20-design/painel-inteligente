@@ -3,7 +3,7 @@
 import type { Plataforma } from "./plataforma.ts";
 import { DIAS_METAS_PADRAO, ehMeta, idEstudo, idMeta, metaAlcancada, temMeta } from "./marcos.ts";
 import { DIAS_PARA_RESTAURAR, PASSOS_VOLTA, PRECO, TALENTOS_GANHO, type PassoVolta } from "./talentos.ts";
-import { abrirBauPendente, concederBaus, type Bau, type PremioBau } from "./bau.ts";
+import { abrirBauPendente, concederBaus, TAMANHO_MAX_ID_BAU, type Bau, type PremioBau } from "./bau.ts";
 import { proximoMana, sortearMana, SORTEIOS_MANA, TALENTOS_NO_LUGAR_DA_BRASA, type PremioMana } from "./mana.ts";
 import { comprarItemAvatar, salvarAvatar } from "./avatar-loja.ts";
 import { aoCompletarDia, comprarEscudo, comprarPocao, rodadasComXpRestantes, darBrasa, diasCobertosPorExtras, fazerVoto, multiplicadorXp, quebrarVoto, semEscudoPassado, type AmigoChama, type Extras } from "./extras.ts";
@@ -355,7 +355,7 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
     return { ...nada(), estado: { ...base, extras: { ...ex, novidadesVistas: ids, ...(tour ? { tourVersao: tour } : {}) } } };
   }
   if (acao.tipo === "abrirBau") {
-    const id = String(acao.id ?? "").slice(0, 40);
+    const id = String(acao.id ?? "").slice(0, TAMANHO_MAX_ID_BAU);
     const rs = ctx.sorteio && ctx.sorteio.length >= SORTEIOS_MANA + 3 ? ctx.sorteio.slice(SORTEIOS_MANA + 1, SORTEIOS_MANA + 3) : [Math.random(), Math.random()];
     const a = abrirBauPendente(base.extras, id, rs, base.brasas >= maxBrasas);
     if (a.erro || !a.premio) return nada(a.erro ?? "Este baú não existe mais.");

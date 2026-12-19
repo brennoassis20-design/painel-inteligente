@@ -53,3 +53,5 @@
 .ch-bau-nivel.nivel-prata { background: #4b5563; color: #fff; }
 .ch-bau-nivel.nivel-ouro { background: #f0bf4c; color: #3d2a05; }
 .ch-bau-cena.nivel-ouro .ch-bau-luz { filter: saturate(1.4) brightness(1.15); }
+.ch-bau-cena { position: relative; }
+.ch-bau-fechar { position: absolute; top: 6px; left: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ch-linha); background: rgba(0,0,0,.25); color: inherit; font-size: 18px; z-index: 2; }

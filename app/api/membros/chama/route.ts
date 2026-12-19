@@ -18,7 +18,7 @@ import { eventoDia, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
 import { contarPedidos, registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
 import { completarAoConcluir, paresCompletosRecentes } from "@/lib/chama-acesa/juntos-servidor";
 import { idBauJuntos } from "@/lib/chama-acesa/juntos";
-import { concederBauAvulso, type Bau } from "@/lib/chama-acesa/bau";
+import { concederBauAvulso, TAMANHO_MAX_ID_BAU, type Bau } from "@/lib/chama-acesa/bau";
 import { aplicarAcao, atualizarParaHoje, SORTEIOS_TOTAL, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
 // Jornada do Chama Acesa na conta de cada pessoa. As regras (chama, brasa, um dia por dia, dia 4 só com compra, XP, liga)
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
     else if (body.acao === "fazerVoto") acao = { tipo: "fazerVoto" };
     else if (body.acao === "darBrasa") acao = { tipo: "darBrasa", para: String(body.para ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) };
     else if (body.acao === "abrirMana") acao = { tipo: "abrirMana" };
-    else if (body.acao === "abrirBau") acao = { tipo: "abrirBau", id: String(body.id ?? "").slice(0, 40) };
+    else if (body.acao === "abrirBau") acao = { tipo: "abrirBau", id: String(body.id ?? "").slice(0, TAMANHO_MAX_ID_BAU) };
     else if (body.acao === "comprarPocao") acao = { tipo: "comprarPocao" };
     else if (body.acao === "comprarItem") acao = { tipo: "comprarItem", item: String(body.item ?? "").slice(0, 40) };
     else if (body.acao === "salvarAvatar" && body.avatar && typeof body.avatar === "object" && !Array.isArray(body.avatar)) acao = { tipo: "salvarAvatar", avatar: Object.fromEntries(Object.entries(body.avatar as Record<string, unknown>).slice(0, 15).map(([k, v]) => [String(k).slice(0, 20), String(v).slice(0, 20)])) };
