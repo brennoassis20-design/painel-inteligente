@@ -568,7 +568,10 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const agirOtimista = (acao: Acao, aoServidor?: (r: RespostaAcao) => void) => {
     const previsto = aplicarAcao(estado, acao, hoje, pago, diasMetas, { agora: Date.now(), maxBrasas: maxBrasasDoPlano(painel.perfil.plano, 2, plataforma), plataforma });
     if (previsto.erro) { toast(previsto.erro); return previsto; }
-    setPainel((p) => (p ? { ...p, estado: previsto.estado } : p));
+    // Baú é sorteado no SERVIDOR (o sorteio daqui é outro): a previsão não mostra baú novo; ele chega na resposta (receberBaus).
+    // Antes o aparelho "ganhava" um baú que o servidor não tinha → "Este baú não existe mais." (18/12).
+    const naTela = previsto.novosBaus?.length ? { ...previsto.estado, extras: { ...(previsto.estado.extras ?? {}), baus: estado.extras?.baus } } : previsto.estado;
+    setPainel((p) => (p ? { ...p, estado: naTela } : p));
     if (previsto.xpGanho > 0) {
       const k = Date.now();
       setXpPop({ n: previsto.xpGanho, k });
@@ -577,11 +580,17 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     naFila.current += 1;
     fila.current = fila.current.then(async () => {
       let r: RespostaAcao | null = null;
+      let doServidor = "";
       for (let tentativa = 0; tentativa < 2 && !r; tentativa += 1) {
-        try { r = await armazem.agir(acao); } catch { if (tentativa === 0) { toast("Sem conexão. Tentando salvar de novo…"); await new Promise((ok) => window.setTimeout(ok, 1500)); } }
+        try { r = await armazem.agir(acao); } catch (e) {
+          // fetch sem rede lança TypeError; o servidor que respondeu com erro lança Error com a mensagem dele.
+          const semRede = e instanceof TypeError || !navigator.onLine;
+          if (!semRede) { doServidor = e instanceof Error ? e.message : ""; console.error("chama-agir", acao.tipo, e); if (tentativa === 0) await new Promise((ok) => window.setTimeout(ok, 800)); continue; }
+          if (tentativa === 0) { toast("Sem conexão. Tentando salvar de novo…"); await new Promise((ok) => window.setTimeout(ok, 1500)); }
+        }
       }
       naFila.current -= 1;
-      if (!r) { toast("Não deu para salvar. Desfizemos a última ação."); carregar(); return; }
+      if (!r) { toast(doServidor ? `Não deu para salvar (${doServidor}). Desfizemos a última ação.` : "Não deu para salvar. Desfizemos a última ação."); carregar(); return; }
       if (naFila.current === 0) setPainel(r); // só a última resposta vale (as anteriores já estão na tela)
       aoServidor?.(r);
     });
@@ -1420,7 +1429,7 @@ function Acendeu({ chama, r, convitePremium, premium, onVerPremium, nomeMeta, on
       <p className="ch-grande">{diasTxt(chama)} de chama</p>
       <p className="ch-suave">Dia {r.completouDia} concluído. Volte amanhã para alimentar o fogo.</p>
       {r.xpGanho > 0 && <div className="ch-pill">⚡ +{r.xpGanho} XP neste dia</div>}
-      {r.ganhouBrasa && <div className="ch-ganho"><i className="ch-brasa-i" /> Você ganhou uma <b>brasa guardada</b>. Ela salva a chama se você pular um dia.</div>}
+      {r.ganhouBrasa && <div className="ch-ganho"><i className="ch-brasa-i" /><span className="ch-ganho-txt">Você ganhou uma <b>brasa guardada</b>. Ela salva a chama se você pular um dia.</span></div>}
       {r.novasMedalhas.map((m) => (m === "jornada"
         ? <div key={m} className="ch-ganho medalha">🏆 Nova medalha: <b>{NOME_JORNADA.nome}</b><small>{NOME_JORNADA.texto}</small></div>
         : <div key={m} className="ch-ganho medalha">🏅 Meta alcançada: <b>{nomeMeta(m)}</b><small>{diasTxt(Number(m.replace("meta", "")))} de chama</small></div>
