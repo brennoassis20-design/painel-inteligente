@@ -1,5 +1,9 @@
 /* Baú surpresa. Só transform/opacity nas animações (60 fps). Visual e cores herdados das cenas (cenas.css) e das variáveis --ch-*. */
-.ch-bau-cena { align-content: start; gap: 12px; min-height: calc(100dvh - 24px); padding-top: 28px; }
+/* Tela cheia fixa e centralizada (19/12): antes ficava no alto e a página rolava, sobrando espaço embaixo. */
+.ch-bau-cena { position: fixed; inset: 0; z-index: 90; background: var(--ch-bg); align-content: center; gap: 12px; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  padding: max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); max-width: none; margin: 0; }
+.ch-bau-cena > * { max-width: 460px; }
+.ch-bau-cena > .ch-btn { width: min(460px, 100%); }
 .ch-bau-cena h1 { margin: 0; text-wrap: balance; }
 .ch-bau-cena p { margin: 0; text-wrap: pretty; max-width: 28ch; }
 .ch-bau-palco { position: relative; width: 260px; height: 260px; display: grid; place-items: center; margin: 8px 0; }
@@ -48,10 +52,9 @@
 
 /* Nível do baú (19/12): Comum, Bronze, Prata, Ouro */
 .ch-bau-nivel { display: inline-block; align-self: center; padding: 4px 12px; border-radius: 99px; font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
-.ch-bau-nivel.nivel-comum { background: #3a3f46; color: #e3e7ec; }
+.ch-bau-nivel.nivel-comum { background: #5a3b1f; color: #f1dcc4; }
 .ch-bau-nivel.nivel-bronze { background: #6b3d17; color: #ffd6a8; }
-.ch-bau-nivel.nivel-prata { background: #4b5563; color: #fff; }
+.ch-bau-nivel.nivel-prata { background: #e3e9f0; color: #2a3240; }
 .ch-bau-nivel.nivel-ouro { background: #f0bf4c; color: #3d2a05; }
 .ch-bau-cena.nivel-ouro .ch-bau-luz { filter: saturate(1.4) brightness(1.15); }
-.ch-bau-cena { position: relative; }
-.ch-bau-fechar { position: absolute; top: 6px; left: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ch-linha); background: rgba(0,0,0,.25); color: inherit; font-size: 18px; z-index: 2; }
+.ch-bau-fechar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ch-linha); background: rgba(0,0,0,.25); color: inherit; font-size: 18px; z-index: 2; }

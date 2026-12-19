@@ -3,7 +3,7 @@
 // Baú surpresa em tela cheia (estilo Duolingo): ele "pula" na tela, a pessoa toca 3 vezes (cada toque sacode e racha mais),
 // no 3º abre com um clarão e sai o prêmio. O prêmio é decidido e gravado no servidor (ação abrirBau, idempotente).
 // Só transform/opacity; navigator.vibrate quando existe; com "reduzir movimento" não há tremida nem faíscas (só fade).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PREMIO_NIVEL, TOQUES_PARA_ABRIR, type NivelBau, type PremioBau } from "@/lib/chama-acesa/bau";
 import { Talento } from "./Tesouro";
 import "./bau.css";
@@ -17,9 +17,9 @@ const TITULO: Record<string, string> = { dia: "Um baú surpresa!", passo: "Olha 
 
 /** Cores do baú por nível: madeira (corpo) e faixas. */
 const CORES: Record<NivelBau, { mad: [string, string]; faixa: [string, string]; borda: string }> = {
-  comum: { mad: ["#9AA0A8", "#5E646D"], faixa: ["#D5DAE0", "#9097A0"], borda: "#3A3F46" },
-  bronze: { mad: ["#B9722F", "#7A4318"], faixa: ["#F0B070", "#B06A2A"], borda: "#4A260C" },
-  prata: { mad: ["#C4CDD8", "#6F7A88"], faixa: ["#FFFFFF", "#B8C2CE"], borda: "#3E4652" },
+  comum: { mad: ["#A0703F", "#6B4423"], faixa: ["#BFC5CC", "#7E858E"], borda: "#3E2612" },
+  bronze: { mad: ["#D9894A", "#8A461A"], faixa: ["#FFC48A", "#C0702E"], borda: "#5A2A0A" },
+  prata: { mad: ["#EEF3F8", "#93A2B4"], faixa: ["#FFFFFF", "#D4DDE8"], borda: "#4A5668" },
   ouro: { mad: ["#F5C94E", "#B7851A"], faixa: ["#FFF3B8", "#E8A020"], borda: "#6E4A08" },
 };
 
@@ -28,6 +28,13 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar, onFechar }: { origem
   const cor = CORES[nivel] ?? CORES.comum;
   const nomeNivel = PREMIO_NIVEL[nivel]?.nome ?? "Comum";
   const [toques, setToques] = useState(0);
+  // Trava a rolagem da página de trás enquanto o baú está na tela (senão "puxar" a tela mostra um vão embaixo).
+  useEffect(() => {
+    const html = document.documentElement, body = document.body;
+    const antes = [html.style.overflow, body.style.overflow];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden";
+    return () => { html.style.overflow = antes[0]; body.style.overflow = antes[1]; };
+  }, []);
   const [sacode, setSacode] = useState(0);
   const [premio, setPremio] = useState<PremioBau | null>(null);
   const [erro, setErro] = useState("");
