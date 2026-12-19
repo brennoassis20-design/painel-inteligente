@@ -135,6 +135,7 @@
 .ch-rodape { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--ch-bg) 35%); z-index: 45; }
 .ch-pag, .ch-acendeu, .ch-celebra, .ch-lembrete { padding-top: 30px; }
 .ch-ganho { width: 100%; background: var(--ch-card); border: 1px solid var(--ch-ouro); border-radius: 16px; padding: 12px 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; text-align: left; }
+.ch-ganho .ch-ganho-txt { flex: 1; min-width: 0; }
 .ch-ganho small { width: 100%; text-align: center; color: var(--ch-suave); }
 .ch-oferta { width: 100%; border-color: var(--ch-ouro); background: var(--ch-destaque); }
 .ch-sino { font-size: calc(56px * var(--ch-k, 1)); }
