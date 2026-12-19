@@ -124,3 +124,15 @@ test("personagem: homem ou mulher uma vez só, e cada um só usa as próprias pe
   for (const barba of Object.keys(BARBAS)) assert.doesNotMatch(avatarSVG({ sexo: "m", barba, idade: "adulto" }), /NaN|undefined/);
   assert.ok(Object.keys(BARBAS).length >= 9);
 });
+
+test("foto do celular só Premium: a do personagem fica, a do celular sai de quem não é Premium", async () => {
+  const { deveTirarFoto, ehFotoDoPersonagem, urlAvatar } = await import("../lib/chama-acesa/conta.ts");
+  const celular = urlAvatar("https://x.supabase.co", "u1", 1);
+  const personagem = urlAvatar("https://x.supabase.co", "u1", 2, true);
+  assert.equal(ehFotoDoPersonagem(personagem), true);
+  assert.equal(ehFotoDoPersonagem(celular), false);
+  assert.equal(deveTirarFoto(celular, false), true);
+  assert.equal(deveTirarFoto(celular, true), false);
+  assert.equal(deveTirarFoto(personagem, false), false);
+  assert.equal(deveTirarFoto(null, false), false);
+});

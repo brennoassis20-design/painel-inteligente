@@ -5,7 +5,9 @@ import { carregarDias, carregarLigas, carregarMarcos, carregarMissoes, carregarV
 import { codigoDe, carregarEstado, darBrasaAoAmigo, listarAmigos, premiarConvidador, salvarEstado } from "@/lib/chama-acesa/persistencia";
 import { diasLiberados, type Painel } from "@/lib/chama-acesa/painel";
 import { atualizarLiga, type Linha } from "@/lib/chama-acesa/ligas";
-import { carregarConta, membrosAtivos, salvarFotoAvatar, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
+import { carregarConta, membrosAtivos, salvarFotoAvatar, tirarFotoDoPerfil, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
+import { deveTirarFoto } from "@/lib/chama-acesa/conta";
+import { ehPremium } from "@/lib/chama-acesa/premium";
 import { avatarSVG } from "@/lib/chama-acesa/avatar";
 import { ligaRealMinimo, outrosReais, rankingReal, type MembroRanking } from "@/lib/chama-acesa/ranking";
 import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
@@ -112,7 +114,13 @@ export async function GET(request: Request) {
   return withUser(request, async (user, area) => {
     const acesso = await exigir(user, area, plataforma);
     const hoje = dataSP();
-    const [salvo, conta] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
+    const [salvo, contaLida] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
+    // Foto do celular é só Premium (decisão do Brenno, 19/12): quem não é fica com o personagem (ou a inicial).
+    let conta = contaLida;
+    if (deveTirarFoto(conta.foto, ehPremium(acesso.plano))) {
+      await tirarFotoDoPerfil(user.id, area.id).catch((e) => console.error("chama-tirar-foto", e));
+      conta = { ...conta, foto: null };
+    }
     const estado = (await comBausJuntos(marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma), user.id, area, hoje, false)).estado;
     if (estado !== salvo) {
       await salvarEstado(user.id, area.id, estado, user.name);

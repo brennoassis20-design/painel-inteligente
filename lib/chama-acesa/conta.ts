@@ -49,9 +49,14 @@ export function validarAvatar(bytes: Uint8Array): { ok: true; tipo: TipoFoto } |
 }
 
 /** Endereço público da foto (com ?v= para o navegador trocar quando a pessoa muda a foto). */
-export function urlAvatar(supabaseUrl: string, userId: string, versao: number): string {
-  return `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${BUCKET_AVATARES}/${caminhoAvatar(userId)}?v=${versao}`;
+export function urlAvatar(supabaseUrl: string, userId: string, versao: number, personagem = false): string {
+  return `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${BUCKET_AVATARES}/${caminhoAvatar(userId)}?v=${versao}${personagem ? "&p=1" : ""}`;
 }
+
+/** A foto foi gerada pelo personagem (marca "p=1" no endereço)? Foto do celular é só Premium (19/12). */
+export const ehFotoDoPersonagem = (url: string | null | undefined): boolean => Boolean(url && /[?&]p=1(&|$)/.test(url));
+/** Quem não é Premium e está com foto do celular perde a foto (fica a do personagem ou a inicial). */
+export const deveTirarFoto = (url: string | null | undefined, premium: boolean): boolean => Boolean(url) && !premium && !ehFotoDoPersonagem(url);
 
 export type PlanoChama = "gratis" | "mensal" | "vitalicio" | "admin";
 export const ROTULO_PLANO: Record<PlanoChama, string> = { gratis: "Grátis (dias 1 a 3)", mensal: "Assinatura mensal", vitalicio: "Vitalício", admin: "Administrador" };

@@ -50,14 +50,14 @@ async function storage(metodo: "POST" | "DELETE", caminho: string, corpo?: Uint8
 }
 
 /** Sobe a foto (já recortada e reduzida no navegador) para a pasta da própria pessoa. O caminho nunca vem do cliente. */
-export async function salvarFoto(userId: string, areaId: number, base64: unknown): Promise<string> {
+export async function salvarFoto(userId: string, areaId: number, base64: unknown, personagem = false): Promise<string> {
   const bytes = Uint8Array.from(Buffer.from(String(base64 ?? ""), "base64"));
   const v = validarAvatar(bytes);
   if (!v.ok) throw new Error(v.erro);
   const caminho = caminhoAvatar(userId);
   if (!podeMexerNoAvatar(userId, caminho)) throw new Error("Não permitido.");
   await storage("POST", caminho, bytes, v.tipo);
-  const url = urlAvatar(getSupabaseConfig().url, userId, Date.now());
+  const url = urlAvatar(getSupabaseConfig().url, userId, Date.now(), personagem);
   await gravarPerfil(userId, areaId, { foto_url: url });
   return url;
 }
@@ -66,7 +66,12 @@ export async function salvarFoto(userId: string, areaId: number, base64: unknown
 export async function salvarFotoAvatar(userId: string, areaId: number, svg: string): Promise<string> {
   const sharp = (await import("sharp")).default;
   const buf = await sharp(Buffer.from(svg)).resize(256, 256).flatten({ background: "#15131c" }).webp({ quality: 90 }).toBuffer();
-  return salvarFoto(userId, areaId, buf.toString("base64"));
+  return salvarFoto(userId, areaId, buf.toString("base64"), true);
+}
+
+/** Tira a foto do perfil sem apagar o arquivo (o personagem, quando salvo, grava por cima). */
+export async function tirarFotoDoPerfil(userId: string, areaId: number) {
+  await gravarPerfil(userId, areaId, { foto_url: null });
 }
 
 export async function removerFoto(userId: string, areaId: number) {
