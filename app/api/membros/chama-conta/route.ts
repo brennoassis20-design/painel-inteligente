@@ -1,9 +1,9 @@
 import { OpError } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
-import { deveTirarFoto, type Conta } from "@/lib/chama-acesa/conta";
+import { type Conta } from "@/lib/chama-acesa/conta";
 import { ehPremium } from "@/lib/chama-acesa/premium";
-import { carregarConta, removerFoto, salvarFoto, tirarFotoDoPerfil, salvarMostrarNoRanking, salvarNomeExibicao } from "@/lib/chama-acesa/persistencia-conta";
+import { carregarConta, removerFoto, salvarFoto, salvarMostrarNoRanking, salvarNomeExibicao } from "@/lib/chama-acesa/persistencia-conta";
 
 // Conta do Chama Acesa: nome de exibição, foto e "mostrar meu nome e foto no ranking".
 // A foto chega já recortada (quadrada) e reduzida (256x256) pelo navegador, em base64; o caminho no Storage é sempre
@@ -14,7 +14,6 @@ async function conta(user: User, area: Parameters<typeof acessoDoUsuario>[1]): P
   const acesso = await acessoDoUsuario(user, area);
   if (!acesso?.app) throw new OpError("O Chama Acesa não está liberado para este e-mail.");
   const g = await carregarConta(user.id);
-  if (deveTirarFoto(g.foto, ehPremium(acesso.plano))) { await tirarFotoDoPerfil(user.id, area.id).catch(() => undefined); g.foto = null; }
   return { nome: g.nomeExibicao || g.nomeAuth || (user.name || "").trim() || "", email: user.email, foto: g.foto, mostrarNoRanking: g.mostrarNoRanking, plano: acesso.plano };
 }
 

@@ -118,8 +118,11 @@ export async function GET(request: Request) {
     // Foto do celular é só Premium (decisão do Brenno, 19/12): quem não é fica com o personagem (ou a inicial).
     let conta = contaLida;
     if (deveTirarFoto(conta.foto, ehPremium(acesso.plano))) {
-      await tirarFotoDoPerfil(user.id, area.id).catch((e) => console.error("chama-tirar-foto", e));
-      conta = { ...conta, foto: null };
+      // Quem já tem personagem (salvo antes da marca "p=1") ganha a foto do personagem de novo; quem não tem fica com a inicial.
+      const av = salvo?.extras?.avatar;
+      const nova = av ? await salvarFotoAvatar(user.id, area.id, avatarSVG(av, 256)).catch(() => null) : null;
+      if (!nova) await tirarFotoDoPerfil(user.id, area.id).catch((e) => console.error("chama-tirar-foto", e));
+      conta = { ...conta, foto: nova };
     }
     const estado = (await comBausJuntos(marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma), user.id, area, hoje, false)).estado;
     if (estado !== salvo) {
