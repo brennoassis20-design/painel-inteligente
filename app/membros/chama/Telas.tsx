@@ -184,6 +184,8 @@ export function PerfilTela(p: {
   codigo: string; linkConvite: string; textoConvite: string; semana: MetaSemana;
   onVoltar: () => void; onAmigos: () => void; onGuardados: () => void; onTesouro: () => void; onMetas: () => void; onJornada: () => void; onConta: () => void;
   onPapel: () => void; onTour: () => void; instalar?: React.ReactNode;
+  /** Abre o editor "Meu personagem". */
+  onPersonagem?: () => void;
 }) {
   const [msg, setMsg] = useState("");
   const dizer = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(""), 3000); };
@@ -201,8 +203,14 @@ export function PerfilTela(p: {
     <div className="ch-perfil-b">
       <CabVoltar titulo="Meu perfil" onVoltar={p.onVoltar} />
       <section className="ch-perfil-topo">
-        <Avatar nome={p.nome} foto={p.foto} tamanho={84} />
+        {p.onPersonagem ? (
+          <button type="button" className="ch-perfil-avatar-btn" onClick={p.onPersonagem} aria-label="Editar meu personagem">
+            <Avatar nome={p.nome} foto={p.foto} tamanho={84} />
+            <span className="lapis" aria-hidden="true">✎</span>
+          </button>
+        ) : <Avatar nome={p.nome} foto={p.foto} tamanho={84} />}
         <h2>{p.nome}</h2>
+        {p.onPersonagem && <button type="button" className="ch-btn ch-btn-claro ch-btn-mini" onClick={p.onPersonagem}>Meu personagem</button>}
         <small>{membroDesde(p.desde)}{p.amigosN !== null ? ` · ${p.amigosN} ${p.amigosN === 1 ? "amigo" : "amigos"}` : ""}</small>
       </section>
       <section className="ch-perfil-numeros" aria-label="Números">
@@ -290,7 +298,7 @@ export function MetasTela(p: {
       </div>
       <div className="ch-card">
         <h2>Brasas e talentos</h2>
-        <p className="ch-suave">Você ganha 1 brasa a cada 7 dias de chama (no máximo {p.maxBrasas}). Se pular um dia, a brasa é usada sozinha e a chama não apaga. Você tem {estado.talentos ?? 0} talentos para gastar no Tesouro.</p>
+        <p className="ch-suave">Você ganha 1 brasa a cada 14 dias de chama (no máximo {p.maxBrasas}). Se pular um dia, a brasa é usada sozinha e a chama não apaga. Você tem {estado.talentos ?? 0} talentos para gastar no Tesouro.</p>
         <div className="ch-brasas grande">{Array.from({ length: p.maxBrasas }, (_, i) => <i key={i} className={i < estado.brasas ? "" : "vazia"} />)}</div>
         <button type="button" className="ch-btn" onClick={p.onTesouro}>Abrir o Tesouro</button>
       </div>

@@ -3,7 +3,7 @@
 // "Mais com seus talentos": Dia do Senhor, Hora da vigília, Voto de 7 dias e Brasa de irmão (extras.ts).
 import { useEffect, useState } from "react";
 import type { RespostaAcao } from "@/lib/chama-acesa/armazem";
-import { DIAS_DO_VOTO, escudoAtivo, podeDarBrasa, segundosDeVigilia, type AmigoChama } from "@/lib/chama-acesa/extras";
+import { DIAS_DO_VOTO, escudoAtivo, podeDarBrasa, rodadasComXpRestantes, segundosDeVigilia, type AmigoChama } from "@/lib/chama-acesa/extras";
 import type { Acao, Estado } from "@/lib/chama-acesa/regras";
 import { PRECO } from "@/lib/chama-acesa/talentos";
 
@@ -34,9 +34,50 @@ export function FaixaVigilia({ estado, onPraticar }: { estado: Estado; onPratica
   return (
     <div className="ch-card" style={{ borderColor: "var(--ch-btn-bg)" }}>
       <h2>Hora da vigília</h2>
-      <p><b>XP em dobro no Desafio da Palavra</b> <span className="ch-suave">· mais {Math.ceil(s / 60)} min</span></p>
+      <p><b>XP em dobro</b> <span className="ch-suave">· mais {Math.ceil(s / 60)} min</span></p>
       <p className="ch-suave">&ldquo;Não pudestes vigiar comigo uma hora?&rdquo; (Mt 26:40).{estado.chama > 0 ? " Aproveite o fogo aceso." : ""}</p>
       {onPraticar && <button type="button" className="ch-btn ch-btn-claro" onClick={onPraticar}>Fazer o Desafio da Palavra</button>}
+    </div>
+  );
+}
+
+/**
+ * Poção de XP (19/12): 15 min de XP em dobro por talentos, 1 por dia. Aparece quando ainda há XP para dobrar
+ * (dia por fazer ou rodadas do Desafio com XP). Sem talentos suficientes, mostra quanto falta: é o que faz juntar.
+ */
+export function PocaoCard({ estado, hoje, agir, toast, feitoHoje, compacto = false }: { estado: Estado; hoje: string; agir: (a: Acao) => Promise<RespostaAcao | null>; toast: (t: string) => void; feitoHoje: boolean; compacto?: boolean }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [agora] = useState(() => Date.now());
+  const ex = estado.extras ?? {};
+  if (segundosDeVigilia(ex, agora) > 0 || ex.pocaoDia === hoje) return null;
+  const rodadas = rodadasComXpRestantes(ex, hoje);
+  if (feitoHoje && rodadas === 0) return null;
+  const talentos = estado.talentos ?? 0;
+  const falta = PRECO.pocao - talentos;
+  const tomar = async () => {
+    if (ocupado) return;
+    setOcupado(true);
+    try {
+      if (await agir({ tipo: "comprarPocao" })) toast("Poção tomada: XP em dobro por 15 minutos!");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const para = feitoHoje ? `nas ${rodadas === 1 ? "última rodada" : `${rodadas} rodadas`} do Desafio de hoje` : "no dia de hoje e no Desafio";
+  return (
+    <div className={`ch-card ch-pocao${compacto ? " compacto" : ""}`}>
+      <div className="ch-pocao-linha">
+        <span className="ch-pocao-frasco" aria-hidden="true">🧪</span>
+        <div>
+          <b>Poção de XP</b>
+          <small className="ch-suave">XP em dobro por 15 minutos {para}.</small>
+        </div>
+      </div>
+      {falta > 0 ? (
+        <p className="ch-nota" style={{ margin: 0 }}>Custa {PRECO.pocao} talentos. Faltam <b>{falta}</b>: faça o dia e abra os baús para juntar.</p>
+      ) : (
+        <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void tomar()}>Tomar por {PRECO.pocao} talentos</button>
+      )}
     </div>
   );
 }

@@ -96,11 +96,11 @@ test("Premium libera áudio; novidade 'agora é grátis' aparece na web e no and
   assert.equal(audioLiberado("gratis"), false);
   assert.equal(novidadesDaPlataforma(NOVIDADES, "android").some((n) => n.id === "2026-12-12-gratis"), true);
   assert.equal(novidadesDaPlataforma(NOVIDADES, "web").some((n) => n.id === "2026-12-12-gratis"), true);
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[0].id, "2026-12-19-devocional-juntos"); // item novo no topo, para todos
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "android")[0].id, "2026-12-19-devocional-juntos");
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[1].id, "2026-12-14-chat-midia");
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[2].id, "2026-12-14-mensagens");
-  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[3].id, "2026-12-13-novo-jeito");
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[0].id, "2026-12-19-personagem"); // item novo no topo, para todos
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "android")[0].id, "2026-12-19-personagem");
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[1].id, "2026-12-19-devocional-juntos");
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[2].id, "2026-12-14-chat-midia");
+  assert.equal(novidadesDaPlataforma(NOVIDADES, "web")[3].id, "2026-12-14-mensagens");
   assert.equal(pulaCobrancaDia4({ plataforma: "android" }), true);
   assert.equal(pulaCobrancaDia4({}), true);
   assert.equal(pulaCobrancaDia4(null), true);
@@ -117,10 +117,10 @@ test("anúncio: nunca para Premium, nunca fora das telas permitidas, off não re
   for (const tela of ["devocional", "oracao", "palavra", "tour", "brasa", "meta", "hoje"]) assert.equal(podeMostrarAnuncio({ premium: false, tela, modo: "adsense" }), false);
 });
 
-test("assista e ganhe: 1 por dia, +1 brasa ou +20 talentos", () => {
+test("assista e ganhe: 1 por dia, +1 brasa ou +5 talentos", () => {
   const s = { brasas: 0, talentos: 5 };
   const a = aplicarAssistaEGanha(s, null, "2026-12-12", "talentos", 2);
-  assert.equal(a.ok, true); assert.equal(a.talentos, 25); assert.equal(a.ultimaData, "2026-12-12");
+  assert.equal(a.ok, true); assert.equal(a.talentos, 10); assert.equal(a.ultimaData, "2026-12-12");
   const b = aplicarAssistaEGanha({ brasas: 0, talentos: 25 }, a.ultimaData, "2026-12-12", "brasa", 2);
   assert.equal(b.ok, false); assert.equal(b.motivo, "ja-ganhou-hoje");
   const c = aplicarAssistaEGanha({ brasas: 0, talentos: 0 }, "2026-12-11", "2026-12-12", "brasa", 2);

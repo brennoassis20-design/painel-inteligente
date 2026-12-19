@@ -41,7 +41,7 @@ import { Biblia } from "./Biblia";
 import { BatepapoTela, IrmaosTela } from "./Irmaos";
 import { Selo } from "./Chat";
 import { BauTela } from "./Bau";
-import { baus as lerBaus, contarBaus, textoBausParaAbrir } from "@/lib/chama-acesa/bau";
+import { baus as lerBaus, contarBaus, textoBausParaAbrir, type NivelBau } from "@/lib/chama-acesa/bau";
 import { Avatar } from "./Avatar";
 import { JornadaTela, MetaSemanaCard, MetasTela, MissaoCard, PerfilTela, Topo, ChamaHero } from "./Telas";
 import { Chama } from "./Chama";
@@ -55,7 +55,9 @@ import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import { ContaTela } from "./Conta";
 import { AmigosTela, PerfilAmigoTela, type AbaAmigos } from "./Amigos";
 import { DevocionalJuntos } from "./Juntos";
-import { ExtrasCard, FaixaVigilia } from "./Extras";
+import { ExtrasCard, FaixaVigilia, PocaoCard } from "./Extras";
+import { LojaPersonagemCard, PersonagemTela } from "./Personagem";
+import { multiplicadorXp, rodadasComXpRestantes } from "@/lib/chama-acesa/extras";
 import { IconeAba, IconeCheck, IconeVoltar, MiniChama, type IdAba } from "./Icones";
 import "./chama.css";
 import { guardarPainel, lerPainelGuardado } from "@/lib/chama-acesa/guardado";
@@ -97,10 +99,11 @@ type Vista =
   | { v: "jornada" }
   | { v: "amigos"; aba: AbaAmigos }
   | { v: "tesouro" }
+| { v: "personagem" }
   | { v: "mana" }
   | { v: "marcoVersos"; n: number }
   | { v: "volta" }
-  | { v: "bau"; baus: { id: string; origem: string }[]; depois: Vista };
+  | { v: "bau"; baus: { id: string; origem: string; nivel?: NivelBau }[]; depois: Vista };
 
 /** Tela cheia de abertura: a brasa guardou a chama, ou a chama está apagando (ainda dá para restaurar). */
 type CenaTela =
@@ -160,7 +163,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const [xpPop, setXpPop] = useState<{ n: number; k: number } | null>(null);
   const [convidar, setConvidar] = useState(false);
   // Baús que o servidor acabou de conceder: aparecem assim que a pessoa está nas abas (depois da tela de dia cumprido).
-  const [bausNovos, setBausNovos] = useState<{ id: string; origem: string }[]>([]);
+  const [bausNovos, setBausNovos] = useState<{ id: string; origem: string; nivel?: NivelBau }[]>([]);
   // Resposta instantânea: ações aplicadas na hora na tela e gravadas no servidor em segundo plano (fila, uma por vez).
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const naFila = useRef(0);
@@ -461,7 +464,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const cenaBau = cenaForcada?.tipo === "bau";
   useEffect(() => {
     if (!cenaBau || !painel) return;
-    const p = lerBaus(painel.estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem }));
+    const p = lerBaus(painel.estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel }));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- só na prévia
     if (p.length) setBausNovos((l) => (l.length ? l : p));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez, quando o painel chega
@@ -719,6 +722,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         vistos={estado.praticas}
         versos={estado.extras?.versos}
         onFim={(acertos, ids, certos) => agir({ tipo: "pratica", acertos, ids, certos })}
+        valeXp={rodadasComXpRestantes(estado.extras, hoje) > 0}
+        mult={multiplicadorXp(estado.extras ?? {}, Date.now())}
+        topo={<PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} compacto />}
         onSair={voltar}
         onAbrirVersiculo={(ref) => void abrirVersiculo(ref)}
       />
@@ -895,11 +901,23 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         vitalicio={maxBrasas > 2}
         hoje={hoje}
         onVoltar={voltar}
-        extras={<ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosLista} onPraticar={() => irPara({ v: "pratica" })} />}
+        extras={<><PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} /><LojaPersonagemCard estado={estado} onAbrir={() => { voltarRef.current = { v: "tesouro" }; irPara({ v: "personagem" }); }} /><ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosLista} onPraticar={() => irPara({ v: "pratica" })} /></>}
         onComprarBrasa={() => { if (!agirOtimista({ tipo: "comprarBrasa" }).erro) toast("Brasa guardada. Sua chama está mais protegida."); }}
         baus={contarBaus(estado.extras)}
-        onAbrirBaus={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem })), depois: { v: "tesouro" } })}
+        onAbrirBaus={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel })), depois: { v: "tesouro" } })}
         onRestaurar={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) { toast("A chama voltou!"); voltar(); } }}
+      />
+    );
+  } else if (vista.v === "personagem") {
+    corpo = (
+      <PersonagemTela
+        estado={estado}
+        nome={painel.nome}
+        agir={agir}
+        toast={toast}
+        onFoto={armazem.conta ? async (dados, mime) => { await armazem.conta!.agir({ tipo: "foto", dados, mime }); await carregar(); } : null}
+        onVoltar={voltar}
+        onTesouro={() => { voltarRef.current = { v: "personagem" }; irPara({ v: "tesouro" }); }}
       />
     );
   } else if (vista.v === "volta") {
@@ -974,6 +992,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         onMetas={() => doPerfil({ v: "metas" })}
         onJornada={() => doPerfil({ v: "jornada" })}
         onConta={() => doPerfil({ v: "conta" })}
+        onPersonagem={() => doPerfil({ v: "personagem" })}
         onPapel={() => void papelDeParede()}
         onTour={() => { irPara({ v: "abas" }); setAba("hoje"); setReverTour(true); }}
         instalar={visaoInstalar !== "nada" ? <InstalarApp forcar={instalarForcar} /> : undefined}
@@ -1105,22 +1124,23 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           <BarraTesouro brasas={estado.brasas} max={maxBrasas} talentos={estado.talentos ?? 0} onAbrir={() => irPara({ v: "tesouro" })} />
 
           {contarBaus(estado.extras) > 0 && (
-            <button type="button" className="ch-btn ch-btn-claro ch-bau-aviso" onClick={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem })), depois: { v: "abas" } })}>🎁 {textoBausParaAbrir(contarBaus(estado.extras))}</button>
+            <button type="button" className="ch-btn ch-btn-claro ch-bau-aviso" onClick={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel })), depois: { v: "abas" } })}>🎁 {textoBausParaAbrir(contarBaus(estado.extras))}</button>
           )}
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
           {armazem.juntos && <DevocionalJuntos juntos={armazem.juntos} amigos={armazem.amigos} vez={Object.keys(estado.concluidos).length} onComunidade={() => irAba("comunidade")} />}
           <FaixaVigilia estado={estado} />
+          <PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} />
 
           {visaoInstalar !== "nada" && !cartaoInstalarFechado && !mostrarTour && <InstalarApp forcar={instalarForcar} onFechar={() => { setCartaoInstalarFechado(true); gravarLocal("chama-cartao-instalar", "fechado"); }} />}
           {!painel.perfil.foto && !painel.semNome && !mostrarTour && (
-            <button type="button" className="ch-cartao-perfil" onClick={() => irPara({ v: "perfil" })}>
+            <button type="button" className="ch-cartao-perfil" onClick={() => irPara({ v: "personagem" })}>
               <Avatar nome={painel.nome} foto={null} tamanho={40} />
-              <span><b>Complete seu perfil</b><small>Ponha uma foto: é assim que os irmãos te encontram.</small></span>
+              <span><b>Crie seu personagem</b><small>Monte seu avatar do tempo de Jesus: é assim que os irmãos te encontram.</small></span>
             </button>
           )}
           <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => setVista({ v: "pratica" })}>
             <span>Desafio da Palavra</span>
-            <small>5 perguntas para ganhar XP e talentos</small>
+            <small>{rodadasComXpRestantes(estado.extras, hoje) > 0 ? `5 perguntas · ${rodadasComXpRestantes(estado.extras, hoje) === 1 ? "1 rodada" : `${rodadasComXpRestantes(estado.extras, hoje)} rodadas`} com XP hoje` : "Treino: o XP volta amanhã"}</small>
           </button>
         </section>
       )}

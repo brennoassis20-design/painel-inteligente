@@ -45,3 +45,11 @@
 }
 .ch-bau-corpo svg { overflow: visible; }
 .ch-bau-cena.aberto .ch-bau-rachas path { opacity: 0 !important; }
+
+/* Nível do baú (19/12): Comum, Bronze, Prata, Ouro */
+.ch-bau-nivel { display: inline-block; align-self: center; padding: 4px 12px; border-radius: 99px; font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.ch-bau-nivel.nivel-comum { background: #3a3f46; color: #e3e7ec; }
+.ch-bau-nivel.nivel-bronze { background: #6b3d17; color: #ffd6a8; }
+.ch-bau-nivel.nivel-prata { background: #4b5563; color: #fff; }
+.ch-bau-nivel.nivel-ouro { background: #f0bf4c; color: #3d2a05; }
+.ch-bau-cena.nivel-ouro .ch-bau-luz { filter: saturate(1.4) brightness(1.15); }

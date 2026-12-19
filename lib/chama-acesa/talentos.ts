@@ -2,9 +2,15 @@
 // (brasa guardada, restaurar a chama e os extras). Valores num lugar só para ajustar sem caçar no código.
 import type { PlanoChama } from "./conta.ts";
 
-export const TALENTOS_GANHO = { dia: 5, meta: 20, estudo: 10, praticaPerfeita: 3, ligaSubiu: 20, ligaFicou: 5, convite: 10 } as const;
+// Economia apertada em 19/12 (todos acharam fácil): ~15 talentos/dia para quem faz tudo; o jogo puxa o gasto (poção, roupas, brasa).
+export const TALENTOS_GANHO = { dia: 3, meta: 10, estudo: 10, praticaPerfeita: 1, ligaSubiu: 10, ligaFicou: 3, convite: 10 } as const;
 
-export const PRECO = { brasa: 50, restaurar: 100, escudoDomingo: 30, voto: 25 } as const;
+export const PRECO = { brasa: 80, restaurar: 100, escudoDomingo: 30, voto: 25, pocao: 40 } as const;
+
+/** Poção de XP: XP em dobro por 15 minutos, 1 por dia, comprada com talentos. */
+export const POCAO_MS = 15 * 60 * 1000;
+/** Desafio da Palavra: só as primeiras rodadas do dia dão XP e talentos (depois é treino). */
+export const RODADAS_COM_XP = 2;
 
 /** Brasas guardadas: 2 no grátis e 3 no Premium (mensal, vitalício ou admin), na web e no Android. */
 export const MAX_BRASAS_VITALICIO = 3;

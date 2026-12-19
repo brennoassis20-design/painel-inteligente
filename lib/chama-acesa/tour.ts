@@ -46,7 +46,7 @@ export const PASSOS_TOUR: readonly PassoTour[] = [
   { id: "boas-vindas", aba: "hoje", alvo: [], titulo: "Sua chama com Deus 🔥", texto: "Cada dia que você faz mantém a sua chama acesa. Vamos dar uma volta rápida pelo app?" },
   { id: "chama", aba: "hoje", alvo: [".ch-chama-hero"], titulo: "A sua chama", texto: "Aqui estão os dias seguidos. Não deixe a chama apagar: um pouquinho por dia basta." },
   { id: "dia", aba: "hoje", alvo: [".ch-missao"], titulo: "Missão de hoje", texto: "Em uns 5 minutos: Palavra, oração e a missão do dia. Toque em Começar e o app te leva ao próximo passo. Na Palavra você também pode OUVIR o devocional." },
-  { id: "brasas", aba: "hoje", alvo: [".ch-tesouro-barra"], titulo: "Brasas e talentos", texto: "A brasa guarda a chama se você esquecer um dia (você ganha 1 a cada 7 dias). Os talentos compram brasas e salvam a chama no Tesouro." },
+  { id: "brasas", aba: "hoje", alvo: [".ch-tesouro-barra"], titulo: "Brasas e talentos", texto: "A brasa guarda a chama se você esquecer um dia (você ganha 1 a cada 14 dias). Os talentos compram brasas e salvam a chama no Tesouro." },
   { id: "metas", aba: "hoje", alvo: [".ch-meta-semana"], titulo: "Metas automáticas", texto: "As metas contam sozinhas: é só cumprir o dia. Ao chegar em 3, 7, 21, 30… dias, a meta acende e abre um estudo bíblico daquele número." },
   { id: "biblia", aba: "biblia", alvo: [navAba(2)], titulo: "Bíblia", texto: "Planos de leitura e a explicação dos versículos, tudo dentro do app." },
   { id: "irmaos", aba: "irmaos", alvo: [navAba(3)], titulo: "Comunidade", texto: "Veja as conquistas de todos, reaja com Aquecer e Amém e adicione irmãos. As conversas ficam em Bate-papo. Quem entra pelo seu convite vira seu amigo na hora e você ganha uma brasa." },

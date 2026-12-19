@@ -137,7 +137,7 @@ export function TesouroTela({ estado, max, vitalicio, hoje, onComprarBrasa, onRe
         <div className="ch-brasas grande" aria-label={`${estado.brasas} de ${max} brasas`}>
           {Array.from({ length: max }, (_, i) => <i key={i} className={i < estado.brasas ? "" : "vazia"} />)}
         </div>
-        <p className="ch-suave">Se você pular um dia, uma brasa é usada sozinha e a chama não apaga. Você guarda até {max}{vitalicio ? " (vantagem do vitalício)" : ""}. Ganha 1 a cada 7 dias de chama.</p>
+        <p className="ch-suave">Se você pular um dia, uma brasa é usada sozinha e a chama não apaga. Você guarda até {max}{vitalicio ? " (vantagem do vitalício)" : ""}. Ganha 1 a cada 14 dias de chama.</p>
         <button type="button" className="ch-btn" disabled={cheio || talentos < PRECO.brasa} onClick={onComprarBrasa}>
           {cheio ? "Brasas no máximo" : `Comprar 1 brasa por ${PRECO.brasa} talentos`}
         </button>

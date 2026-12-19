@@ -5,7 +5,8 @@ import { DIAS_METAS_PADRAO, ehMeta, idEstudo, idMeta, metaAlcancada, temMeta } f
 import { DIAS_PARA_RESTAURAR, PASSOS_VOLTA, PRECO, TALENTOS_GANHO, type PassoVolta } from "./talentos.ts";
 import { abrirBauPendente, concederBaus, type Bau, type PremioBau } from "./bau.ts";
 import { proximoMana, sortearMana, SORTEIOS_MANA, TALENTOS_NO_LUGAR_DA_BRASA, type PremioMana } from "./mana.ts";
-import { aoCompletarDia, comprarEscudo, darBrasa, diasCobertosPorExtras, fazerVoto, multiplicadorXp, quebrarVoto, semEscudoPassado, type AmigoChama, type Extras } from "./extras.ts";
+import { comprarItemAvatar, salvarAvatar } from "./avatar-loja.ts";
+import { aoCompletarDia, comprarEscudo, comprarPocao, rodadasComXpRestantes, darBrasa, diasCobertosPorExtras, fazerVoto, multiplicadorXp, quebrarVoto, semEscudoPassado, type AmigoChama, type Extras } from "./extras.ts";
 
 export const FUSO = "America/Sao_Paulo";
 /** Dias da jornada inicial (dias.json). Depois do 21 a chama continua: o dia vira Palavra + oração + missão (continuo.ts). */
@@ -14,7 +15,9 @@ export const TOTAL_DIAS = 21;
 export const MAX_DIA = 100_000;
 export const DIAS_GRATIS = 3;
 export const MAX_BRASAS = 2;
-export const DIAS_POR_BRASA = 7;
+export const DIAS_POR_BRASA = 14;
+/** Quantos números de sorteio o servidor manda (maná + baú do passo + abrir baú + nível dos baús). */
+export const SORTEIOS_TOTAL = SORTEIOS_MANA + 5;
 
 export type Check = "leu" | "orou" | "missao";
 export type Checks = Record<Check, boolean>;
@@ -275,6 +278,9 @@ export type Acao =
   | { tipo: "darBrasa"; para: string }
   | { tipo: "abrirMana" }
   | { tipo: "abrirBau"; id: string }
+| { tipo: "comprarPocao" }
+| { tipo: "comprarItem"; item: string }
+| { tipo: "salvarAvatar"; avatar: Record<string, string> }
   | { tipo: "visto"; tour?: number; novidades?: string[] };
 
 /** Contexto do servidor: instante atual (vigília) e limite de brasas do plano (vitalício = 3). */
@@ -325,7 +331,8 @@ export function aplicarAcao(entrada: Estado, acao: Acao, hoje: string, pago: boo
   if (!out.erro && acao.tipo === "check") {
     const metaDia = out.novasMedalhas.map((m) => /^meta(\d+)$/.exec(m)).find(Boolean);
     const sorteio = ctx.sorteio && ctx.sorteio.length > SORTEIOS_MANA ? ctx.sorteio[SORTEIOS_MANA] : Math.random();
-    const c = concederBaus(out.estado.extras, { hoje, completouDia: out.completouDia != null, passo: out.completouDia == null && r.xpGanho > 0, meta: metaDia ? Number(metaDia[1]) : null, sorteio });
+    const sn = ctx.sorteio && ctx.sorteio.length >= SORTEIOS_TOTAL ? ctx.sorteio.slice(SORTEIOS_MANA + 3, SORTEIOS_MANA + 5) : [Math.random(), Math.random()];
+    const c = concederBaus(out.estado.extras, { hoje, completouDia: out.completouDia != null, passo: out.completouDia == null && r.xpGanho > 0, meta: metaDia ? Number(metaDia[1]) : null, sorteio, sorteioNivel: [sn[0], sn[1]] });
     if (c.novos.length) out = { ...out, estado: { ...out.estado, extras: c.extras }, novosBaus: c.novos };
   }
   return out;
@@ -390,6 +397,9 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
     if ((base.talentos ?? 0) < PRECO.restaurar) return nada(`Faltam talentos: restaurar custa ${PRECO.restaurar}.`);
     return { ...nada(), estado: restaurarChama({ ...base, talentos: base.talentos - PRECO.restaurar }, hoje) };
   }
+  if (acao.tipo === "comprarPocao") { const x = comprarPocao(base, hoje, ctx.agora ?? Date.now()); return { ...nada(x.erro), estado: x.estado }; }
+  if (acao.tipo === "comprarItem") { const x = comprarItemAvatar(base, String(acao.item ?? "")); return { ...nada(x.erro), estado: x.estado }; }
+  if (acao.tipo === "salvarAvatar") { const x = salvarAvatar(base, acao.avatar); return { ...nada(x.erro), estado: x.estado }; }
   if (acao.tipo === "comprarEscudo") { const x = comprarEscudo(base, hoje); return { ...nada(x.erro), estado: x.estado }; }
   if (acao.tipo === "fazerVoto") { const x = fazerVoto(base, hoje); return { ...nada(x.erro), estado: x.estado }; }
   if (acao.tipo === "darBrasa") { const x = darBrasa(base, String(acao.para ?? ""), hoje, ctx.amigo); return { ...nada(x.erro), estado: x.estado }; }
@@ -400,12 +410,16 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
   if (acao.tipo === "pratica") {
     const n = acao.ids.length;
     if (n < 1 || n > 5 || !Number.isInteger(acao.acertos) || acao.acertos < 0 || acao.acertos > n) return nada("Prática inválida.");
-    const xp = acao.acertos * XP.acertoPratica + (n === 5 && acao.acertos === 5 ? XP.praticaPerfeita : 0);
+    // Só as primeiras RODADAS_COM_XP rodadas do dia dão XP e talentos (antes era ilimitado e virou farm de XP).
+    const comXp = rodadasComXpRestantes(base.extras, hoje) > 0;
+    const pd = base.extras?.praticaDia;
+    const praticaDia = { dia: hoje, n: (pd && pd.dia === hoje ? pd.n : 0) + 1 };
+    const xp = comXp ? acao.acertos * XP.acertoPratica + (n === 5 && acao.acertos === 5 ? XP.praticaPerfeita : 0) : 0;
     const praticas = { ...base.praticas };
     for (const id of acao.ids) praticas[id] = (praticas[id] ?? 0) + 1;
     // Desafio da Palavra: acertos por versículo (só ids da sessão, sem repetir, e batendo com o total de acertos).
     const certos = [...new Set((acao.certos ?? []).filter((id) => acao.ids.includes(id)))];
-    let extrasBase = base.extras ?? {};
+    let extrasBase: Extras = { ...(base.extras ?? {}), praticaDia };
     if (certos.length === acao.acertos && certos.length > 0) {
       const versos = { ...(extrasBase.versos ?? {}) };
       for (const id of certos) versos[id] = (versos[id] ?? 0) + 1;
@@ -413,7 +427,7 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
     }
     // Prática não completa o dia nem mexe na chama: só XP, talentos (se perfeita) e o contador de versículos vistos.
     let estado: Estado = { ...somarXp(base, xp, hoje), praticas, extras: extrasBase };
-    if (n === 5 && acao.acertos === 5) estado = ganharTalentos(estado, TALENTOS_GANHO.praticaPerfeita);
+    if (comXp && n === 5 && acao.acertos === 5) estado = ganharTalentos(estado, TALENTOS_GANHO.praticaPerfeita);
     // Prática completa (5 versículos) conta como passo da volta.
     if (n === 5) estado = marcarPassoVolta(estado, "pratica", hoje);
     return { ...nada(), estado, xpGanho: xp };

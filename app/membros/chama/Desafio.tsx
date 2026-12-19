@@ -4,14 +4,20 @@
 import { useState } from "react";
 import { ACERTOS_PARA_GUARDAR, montarSessao, sessaoDosErrados, versiculosGuardados, type Pergunta } from "@/lib/chama-acesa/pratica";
 import { XP } from "@/lib/chama-acesa/regras";
-import { TALENTOS_GANHO } from "@/lib/chama-acesa/talentos";
+import { RODADAS_COM_XP, TALENTOS_GANHO } from "@/lib/chama-acesa/talentos";
 import { Chama } from "./Chama";
 import { IconeCheck } from "./Icones";
 
 type Banco = Parameters<typeof montarSessao>[0];
 interface Resposta { id: string; referencia: string; texto: string; certo: boolean }
 
-export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo }: {
+export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo, valeXp: valeXpInicio = true, mult = 1, topo }: {
+  /** false = as rodadas com XP de hoje já acabaram: a rodada conta versículos, mas não dá XP nem talentos. */
+  valeXp?: boolean;
+  /** 2 = vigília ou poção ativa (XP em dobro). */
+  mult?: number;
+  /** Oferta mostrada antes da 1ª resposta (poção de XP). */
+  topo?: React.ReactNode;
   banco: Banco;
   vistos: Record<string, number>;
   /** Acertos por versículo antes desta sessão (para mostrar os guardados no coração). */
@@ -20,6 +26,8 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
   onSair: () => void;
   onAbrirVersiculo: (referencia: string) => void;
 }) {
+  // Fixado na entrada: depois de gravar a rodada o estado muda, mas esta rodada continua valendo (ou não) XP.
+  const [valeXp] = useState(valeXpInicio);
   const [rodada, setRodada] = useState<{ perguntas: Pergunta[]; treino: boolean }>(() => ({ perguntas: montarSessao(banco, vistos), treino: false }));
   const [i, setI] = useState(0);
   const [escolha, setEscolha] = useState<number | null>(null);
@@ -45,7 +53,7 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
 
   if (fim) {
     const perfeita = !treino && total === 5 && acertos === 5;
-    const xp = treino ? 0 : acertos * XP.acertoPratica + (perfeita ? XP.praticaPerfeita : 0);
+    const xp = treino || !valeXp ? 0 : (acertos * XP.acertoPratica + (perfeita ? XP.praticaPerfeita : 0)) * mult;
     const base = principal?.respostas ?? respostas;
     const errados = base.filter((r) => !r.certo).map((r) => r.id);
     const depois = { ...(versos ?? {}) };
@@ -56,12 +64,13 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
       <div className="ch-cheia ch-desafio-fim">
         <Chama dias={acertos >= Math.ceil(total * 0.6) ? 7 : 2} acendendo tamanho={92} />
         <h1>{treino ? "Treino concluído" : perfeita ? "Sessão perfeita!" : "Desafio concluído"}</h1>
-        {!treino && (
+        {!treino && valeXp && (
           <p className="ch-desafio-ganho">
-            <b>+{xp} XP</b>
-            {perfeita && <span> e +{TALENTOS_GANHO.praticaPerfeita} talentos</span>}
+            <b>+{xp} XP</b>{mult > 1 && <span> (em dobro)</span>}
+            {perfeita && <span> e +{TALENTOS_GANHO.praticaPerfeita} talento</span>}
           </p>
         )}
+        {!treino && !valeXp && <p className="ch-suave">Rodada de treino: o XP do Desafio vale nas {RODADAS_COM_XP} primeiras rodadas do dia. Amanhã tem mais.</p>}
         <p className="ch-suave">Você acertou {acertos} de {total}. Toque num versículo para ler o capítulo na Bíblia.</p>
 
         <ul className="ch-desafio-lista">
@@ -112,7 +121,7 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
   const acertou = escolha === p.correta;
   const ultima = i + 1 >= total;
   const tudoCertoAteAqui = acertos === i && !treino && total === 5;
-  const xpSessao = treino ? 0 : acertos * XP.acertoPratica;
+  const xpSessao = treino || !valeXp ? 0 : acertos * XP.acertoPratica * mult;
 
   const responder = (k: number) => {
     if (respondeu) return;
@@ -151,9 +160,10 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
         </span>
       </div>
       <p className="ch-desafio-status">
-        {treino ? "Treino: sem XP, só para fixar" : ultima && !respondeu ? (tudoCertoAteAqui ? "Última! Acerte e a sessão fica perfeita." : "Última pergunta.") : `${xpSessao} XP nesta sessão`}
+        {treino ? "Treino: sem XP, só para fixar" : !valeXp ? "Treino de hoje: sem XP (as rodadas com XP já foram)" : ultima && !respondeu ? (tudoCertoAteAqui ? "Última! Acerte e a sessão fica perfeita." : "Última pergunta.") : `${xpSessao} XP nesta sessão`}
       </p>
 
+      {topo && i === 0 && !respondeu && !treino && topo}
       <h2 className="ch-desafio-pergunta">{p.tipo === "lacuna" ? "Complete a palavra que falta" : "De onde é este versículo?"}</h2>
       <p className="ch-trecho">{p.trecho}</p>
       <div className="ch-opcoes">
@@ -167,7 +177,7 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
       {respondeu && (
         <>
           <div className={`ch-feedback ${acertou ? "certa" : "errada"}`} role="status">
-            <b>{acertou ? (seguidas >= 3 ? `${seguidas} seguidas!` : treino ? "Certo!" : `Certo! +${XP.acertoPratica} XP`) : `A resposta é: ${p.opcoes[p.correta]}`}</b>
+            <b>{acertou ? (seguidas >= 3 ? `${seguidas} seguidas!` : treino || !valeXp ? "Certo!" : `Certo! +${XP.acertoPratica * mult} XP`) : `A resposta é: ${p.opcoes[p.correta]}`}</b>
             <blockquote>{p.texto}</blockquote>
             <small>{p.referencia}</small>
           </div>

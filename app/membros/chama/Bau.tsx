@@ -4,7 +4,7 @@
 // no 3º abre com um clarão e sai o prêmio. O prêmio é decidido e gravado no servidor (ação abrirBau, idempotente).
 // Só transform/opacity; navigator.vibrate quando existe; com "reduzir movimento" não há tremida nem faíscas (só fade).
 import { useRef, useState } from "react";
-import { TOQUES_PARA_ABRIR, type PremioBau } from "@/lib/chama-acesa/bau";
+import { PREMIO_NIVEL, TOQUES_PARA_ABRIR, type NivelBau, type PremioBau } from "@/lib/chama-acesa/bau";
 import { Talento } from "./Tesouro";
 import "./bau.css";
 
@@ -15,8 +15,18 @@ const vibrar = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch
 
 const TITULO: Record<string, string> = { dia: "Um baú surpresa!", passo: "Olha o que apareceu!", meta: "Baú da meta!", juntos: "Baú da dupla!" };
 
+/** Cores do baú por nível: madeira (corpo) e faixas. */
+const CORES: Record<NivelBau, { mad: [string, string]; faixa: [string, string]; borda: string }> = {
+  comum: { mad: ["#9AA0A8", "#5E646D"], faixa: ["#D5DAE0", "#9097A0"], borda: "#3A3F46" },
+  bronze: { mad: ["#B9722F", "#7A4318"], faixa: ["#F0B070", "#B06A2A"], borda: "#4A260C" },
+  prata: { mad: ["#C4CDD8", "#6F7A88"], faixa: ["#FFFFFF", "#B8C2CE"], borda: "#3E4652" },
+  ouro: { mad: ["#F5C94E", "#B7851A"], faixa: ["#FFF3B8", "#E8A020"], borda: "#6E4A08" },
+};
+
 /** Uma cena por baú; o pai troca o `key` quando passa ao próximo. */
-function BauUm({ origem, rotulo, onAbrir, onColetar }: { origem: string; rotulo: string; onAbrir: () => Promise<PremioBau | null>; onColetar: () => void }) {
+function BauUm({ origem, rotulo, nivel, onAbrir, onColetar }: { origem: string; rotulo: string; nivel: NivelBau; onAbrir: () => Promise<PremioBau | null>; onColetar: () => void }) {
+  const cor = CORES[nivel] ?? CORES.comum;
+  const nomeNivel = PREMIO_NIVEL[nivel]?.nome ?? "Comum";
   const [toques, setToques] = useState(0);
   const [sacode, setSacode] = useState(0);
   const [premio, setPremio] = useState<PremioBau | null>(null);
@@ -56,7 +66,8 @@ function BauUm({ origem, rotulo, onAbrir, onColetar }: { origem: string; rotulo:
   };
 
   return (
-    <div className={`ch-cheia ch-bau-cena${aberto ? " aberto" : ""}${reduzido ? " reduzido" : ""}`} data-toques={toques}>
+    <div className={`ch-cheia ch-bau-cena nivel-${nivel}${aberto ? " aberto" : ""}${reduzido ? " reduzido" : ""}`} data-toques={toques}>
+      <span className={`ch-bau-nivel nivel-${nivel}`}>Baú {nomeNivel}</span>
       <h1>{aberto ? (premio ? "Você ganhou!" : "Abrindo…") : TITULO[origem] ?? TITULO.dia}</h1>
       <p className="ch-suave">{aberto ? (premio ? "Uma recompensa pela sua fidelidade." : erro || "Só um instante…") : toques === 0 ? `${rotulo} Toque no baú ${TOQUES_PARA_ABRIR} vezes para abrir.` : `Mais ${TOQUES_PARA_ABRIR - toques} ${TOQUES_PARA_ABRIR - toques === 1 ? "toque" : "toques"}!`}</p>
 
@@ -67,13 +78,13 @@ function BauUm({ origem, rotulo, onAbrir, onColetar }: { origem: string; rotulo:
             <span key={sacode} className={`ch-bau-corpo${sacode > 0 && !aberto ? " sacode" : ""}`}>
               <svg viewBox="0 0 160 140" width="190" height="166" aria-hidden="true" focusable="false">
                 <defs>
-                  <linearGradient id="bauMad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B9722F" /><stop offset="1" stopColor="#7A4318" /></linearGradient>
-                  <linearGradient id="bauOuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE08A" /><stop offset="1" stopColor="#E8A020" /></linearGradient>
+                  <linearGradient id="bauMad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cor.mad[0]} /><stop offset="1" stopColor={cor.mad[1]} /></linearGradient>
+                  <linearGradient id="bauOuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cor.faixa[0]} /><stop offset="1" stopColor={cor.faixa[1]} /></linearGradient>
                 </defs>
-                <rect x="14" y="62" width="132" height="66" rx="10" fill="url(#bauMad)" stroke="#4A260C" strokeWidth="3" />
+                <rect x="14" y="62" width="132" height="66" rx="10" fill="url(#bauMad)" stroke={cor.borda} strokeWidth="3" />
                 <rect x="14" y="80" width="132" height="8" fill="url(#bauOuro)" opacity="0.9" />
                 <g className="ch-bau-tampa">
-                  <path d="M14 66V50a36 36 0 0 1 36-36h60a36 36 0 0 1 36 36v16z" fill="url(#bauMad)" stroke="#4A260C" strokeWidth="3" />
+                  <path d="M14 66V50a36 36 0 0 1 36-36h60a36 36 0 0 1 36 36v16z" fill="url(#bauMad)" stroke={cor.borda} strokeWidth="3" />
                   <rect x="14" y="52" width="132" height="10" fill="url(#bauOuro)" />
                 </g>
                 <rect x="68" y="58" width="24" height="26" rx="5" fill="url(#bauOuro)" stroke="#8A5A10" strokeWidth="2.5" />
@@ -112,7 +123,7 @@ function BauUm({ origem, rotulo, onAbrir, onColetar }: { origem: string; rotulo:
 }
 
 /** Mostra os baús da lista, um depois do outro. `onAbrir(id)` pede ao servidor e devolve o prêmio. */
-export function BauTela({ baus, onAbrir, onFim }: { baus: { id: string; origem: string }[]; onAbrir: (id: string) => Promise<PremioBau | null>; onFim: () => void }) {
+export function BauTela({ baus, onAbrir, onFim }: { baus: { id: string; origem: string; nivel?: NivelBau }[]; onAbrir: (id: string) => Promise<PremioBau | null>; onFim: () => void }) {
   const [i, setI] = useState(0);
   const b = baus[i];
   if (!b) return null;
@@ -121,6 +132,7 @@ export function BauTela({ baus, onAbrir, onFim }: { baus: { id: string; origem: 
     <BauUm
       key={b.id}
       origem={b.origem}
+      nivel={b.nivel ?? "comum"}
       rotulo={textoOrigem}
       onAbrir={() => onAbrir(b.id)}
       onColetar={() => (i + 1 < baus.length ? setI(i + 1) : onFim())}

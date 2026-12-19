@@ -1,4 +1,4 @@
-import { PRECO } from "./talentos.ts";
+import { POCAO_MS, PRECO, RODADAS_COM_XP } from "./talentos.ts";
 import type { Aviso, Estado } from "./regras.ts";
 import type { EstadoBaus } from "./bau.ts";
 
@@ -32,6 +32,13 @@ export interface Extras {
   plataforma?: "android";
   /** Baús surpresa (bau.ts): pendentes, abertos e histórico para idempotência. */
   baus?: EstadoBaus;
+  /** Desafio da Palavra: rodadas feitas hoje (só as primeiras RODADAS_COM_XP dão XP). */
+  praticaDia?: { dia: string; n: number } | null;
+  /** Dia (AAAA-MM-DD) em que comprou a poção de XP (1 por dia). */
+  pocaoDia?: string | null;
+  /** Avatar (avatar.ts): peças escolhidas e itens comprados. */
+  avatar?: Record<string, string> | null;
+  guardaRoupa?: string[];
 }
 
 export const VIGILIA_MS = 15 * 60 * 1000;
@@ -98,6 +105,29 @@ export function segundosDeVigilia(extras: Extras, agora: number): number {
   return extras.vigiliaAte != null && agora < extras.vigiliaAte ? Math.ceil((extras.vigiliaAte - agora) / 1000) : 0;
 }
 
+// ------------------------------------------------------------------ Poção de XP (19/12): gasto de talentos que vale a pena
+
+/** Pode comprar a poção agora? Devolve o motivo quando não pode. */
+export function motivoSemPocao(e: Estado, hoje: string): string | null {
+  if (ex(e).pocaoDia === hoje) return "Você já usou a poção de hoje. Amanhã tem outra.";
+  if ((e.talentos ?? 0) < PRECO.pocao) return `Faltam ${PRECO.pocao - (e.talentos ?? 0)} talentos: a poção custa ${PRECO.pocao}.`;
+  return null;
+}
+
+/** Compra a poção: XP em dobro por 15 min (soma com a vigília que já estiver correndo). */
+export function comprarPocao(e: Estado, hoje: string, agora: number): Res {
+  const m = motivoSemPocao(e, hoje);
+  if (m) return erro(e, m);
+  const x = ex(e);
+  return { estado: { ...e, talentos: e.talentos - PRECO.pocao, extras: { ...x, pocaoDia: hoje, vigiliaAte: Math.max(x.vigiliaAte ?? 0, agora) + POCAO_MS } } };
+}
+
+/** Rodadas do Desafio que ainda dão XP hoje. */
+export function rodadasComXpRestantes(extras: Extras | undefined | null, hoje: string): number {
+  const p = extras?.praticaDia;
+  return Math.max(0, RODADAS_COM_XP - (p && p.dia === hoje ? p.n : 0));
+}
+
 // ------------------------------------------------------------------ 6. Voto de 7 dias
 
 export function fazerVoto(e: Estado, hoje: string): Res {
@@ -116,7 +146,7 @@ export function quebrarVoto(extras: Extras, avisos: Aviso[]): { extras: Extras; 
 export function aoCompletarDia(e: Estado, hoje: string, agora: number): Estado {
   let extras = ex(e);
   let estado = e;
-  if (extras.vigiliaDia !== hoje) extras = { ...extras, vigiliaDia: hoje, vigiliaAte: agora + VIGILIA_MS };
+  if (extras.vigiliaDia !== hoje) extras = { ...extras, vigiliaDia: hoje, vigiliaAte: Math.max(extras.vigiliaAte ?? 0, agora) + VIGILIA_MS };
   const v = extras.voto;
   if (v && e.chama >= v.chamaInicio + DIAS_DO_VOTO) {
     extras = { ...extras, voto: null };

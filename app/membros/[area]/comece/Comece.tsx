@@ -50,7 +50,7 @@ const RECURSOS: [string, string][] = [
 const PERGUNTAS: [string, string][] = [
   ["Funciona no iPhone e no Android?", "Sim. Você instala pela tela inicial do celular, direto do navegador, sem loja de aplicativos. O app mostra o passo a passo na hora."],
   ["Preciso de cartão para começar?", "Não. O cadastro é grátis, só com e-mail, e os 3 primeiros dias não pedem cartão nem pagamento."],
-  ["E se eu perder um dia?", "Cada dia do app abre uma vez por dia de calendário. Se você pular um dia, o app usa uma brasa guardada para manter a chama acesa. Você ganha uma brasa a cada 7 dias seguidos (guarda até 2) e mais uma quando um amigo convidado completa o dia 1. Sem brasa, a chama volta a zero, mas os dias que você já fez continuam feitos e você retoma de onde parou."],
+  ["E se eu perder um dia?", "Cada dia do app abre uma vez por dia de calendário. Se você pular um dia, o app usa uma brasa guardada para manter a chama acesa. Você ganha uma brasa a cada 14 dias seguidos (guarda até 2) e mais uma quando um amigo convidado completa o dia 1. Sem brasa, a chama volta a zero, mas os dias que você já fez continuam feitos e você retoma de onde parou."],
   ["Quanto tempo por dia?", "Cerca de 5 minutos: ler o versículo, fazer a oração e cumprir a missão do dia."],
   ["A Bíblia é paga?", "Não. A Bíblia dentro do app é grátis para sempre, mesmo sem assinar ou comprar."],
   ["Posso cancelar?", "Sim. No plano mensal você cancela quando quiser, sem multa. O vitalício é um pagamento único."],

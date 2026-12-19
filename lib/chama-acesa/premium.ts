@@ -34,7 +34,7 @@ export function podeMostrarAnuncio(o: { premium: boolean; tela: string; modo: Mo
 
 // ---- "Assista e ganhe" (recompensado): 1 por dia, +1 brasa ou +20 talentos ----
 export const ASSISTA_MAX_POR_DIA = 1;
-export const ASSISTA_TALENTOS = 20;
+export const ASSISTA_TALENTOS = 5;
 export type RecompensaAssista = "brasa" | "talentos";
 export function podeAssistirEGanhar(ultimaData: string | null | undefined, hoje: string): boolean {
   return ultimaData !== hoje;

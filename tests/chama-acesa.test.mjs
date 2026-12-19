@@ -94,20 +94,20 @@ test("pular um dia com brasa guardada salva a chama e avisa", () => {
   assert.equal(dois.brasas, 1);
 });
 
-test("ganha 1 brasa no 7º dia de chama; limite de 2 guardadas", () => {
+test("ganha 1 brasa no 14º dia de chama; limite de 2 guardadas", () => {
   let e = estadoVazio();
   let ganhou = [];
-  for (let d = 1; d <= 14; d += 1) {
+  for (let d = 1; d <= 28; d += 1) {
     const r = completar(e, d, somarDias(D0, d - 1));
     e = r.estado;
     if (r.ganhouBrasa) ganhou.push(d);
-    if (d === 6) assert.equal(e.brasas, 0);
-    if (d === 7) assert.equal(e.brasas, 1);
+    if (d === 13) assert.equal(e.brasas, 0);
+    if (d === 14) assert.equal(e.brasas, 1);
   }
-  assert.deepEqual(ganhou, [7, 14]);
+  assert.deepEqual(ganhou, [14, 28]);
   assert.equal(e.brasas, 2);
-  // já com 2: o 21º dia não passa de 2
-  for (let d = 15; d <= 21; d += 1) e = completar(e, d, somarDias(D0, d - 1)).estado;
+  // já com 2: o 42º dia não passa de 2
+  for (let d = 29; d <= 42; d += 1) e = completar(e, d, somarDias(D0, d - 1)).estado;
   assert.equal(e.brasas, 2);
 });
 

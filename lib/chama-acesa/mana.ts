@@ -13,13 +13,13 @@ export interface EstadoMana { dia: string | null; seq: number }
 /** De quantos em quantos dias seguidos vem o maná de sábado. */
 export const DIAS_SABADO = 7;
 /** Brasa sorteada com as brasas cheias vira talentos. */
-export const TALENTOS_NO_LUGAR_DA_BRASA = 20;
+export const TALENTOS_NO_LUGAR_DA_BRASA = 10;
 /** Quantos números de sorteio o servidor manda. */
 export const SORTEIOS_MANA = 6;
 
 type Faixa = { tipo: "xp" | "talentos" | "vigilia" | "brasa" | "dobrado"; peso: number };
-const NORMAL: Faixa[] = [{ tipo: "xp", peso: 40 }, { tipo: "talentos", peso: 30 }, { tipo: "vigilia", peso: 18 }, { tipo: "brasa", peso: 10 }, { tipo: "dobrado", peso: 2 }];
-const SABADO: Faixa[] = [{ tipo: "xp", peso: 25 }, { tipo: "talentos", peso: 30 }, { tipo: "vigilia", peso: 20 }, { tipo: "brasa", peso: 20 }, { tipo: "dobrado", peso: 5 }];
+const NORMAL: Faixa[] = [{ tipo: "xp", peso: 46 }, { tipo: "talentos", peso: 30 }, { tipo: "vigilia", peso: 18 }, { tipo: "brasa", peso: 4 }, { tipo: "dobrado", peso: 2 }];
+const SABADO: Faixa[] = [{ tipo: "xp", peso: 37 }, { tipo: "talentos", peso: 30 }, { tipo: "vigilia", peso: 20 }, { tipo: "brasa", peso: 8 }, { tipo: "dobrado", peso: 5 }];
 
 const entre = (r: number, min: number, max: number) => min + Math.floor(Math.min(0.999999, Math.max(0, r)) * (max - min + 1));
 
@@ -35,7 +35,7 @@ function escolher(faixas: Faixa[], r: number): Faixa["tipo"] {
 
 function premio(tipo: Exclude<Faixa["tipo"], "dobrado">, r: number, sabado: boolean): PremioMana {
   if (tipo === "xp") return { tipo, n: sabado ? entre(r, 25, 40) : entre(r, 10, 20) };
-  if (tipo === "talentos") return { tipo, n: sabado ? entre(r, 15, 25) : entre(r, 5, 10) };
+  if (tipo === "talentos") return { tipo, n: sabado ? entre(r, 6, 10) : entre(r, 2, 4) };
   if (tipo === "vigilia") return { tipo, minutos: sabado ? 20 : 10 };
   return { tipo: "brasa" };
 }

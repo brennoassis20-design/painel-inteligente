@@ -11,13 +11,12 @@ import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { plataformaDoRequest, type Plataforma } from "@/lib/chama-acesa/plataforma";
-import { SORTEIOS_MANA } from "@/lib/chama-acesa/mana";
 import { eventoDia, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
 import { contarPedidos, registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
 import { completarAoConcluir, paresCompletosRecentes } from "@/lib/chama-acesa/juntos-servidor";
 import { idBauJuntos } from "@/lib/chama-acesa/juntos";
 import { concederBauAvulso, type Bau } from "@/lib/chama-acesa/bau";
-import { aplicarAcao, atualizarParaHoje, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
+import { aplicarAcao, atualizarParaHoje, SORTEIOS_TOTAL, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
 // Jornada do Chama Acesa na conta de cada pessoa. As regras (chama, brasa, um dia por dia, dia 4 só com compra, XP, liga)
 // rodam AQUI, no servidor, com o relógio de São Paulo; a tela só mostra. RLS: supabase/migrations/20261123_chama_acesa.sql.
@@ -130,7 +129,7 @@ const CHECKS: Check[] = ["leu", "orou", "missao"];
 
 export async function POST(request: Request) {
   const plataforma = plataformaDoRequest(request);
-  const body = (await request.json().catch(() => ({}))) as { id?: string; acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string; tour?: number; novidades?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { id?: string; acao?: string; dia?: number; check?: string; valor?: boolean; horario?: string | null; acertos?: number; ids?: unknown; certos?: unknown; para?: string; tour?: number; novidades?: unknown; item?: string; avatar?: unknown };
   return withUser(request, async (user, area) => {
     const acesso = await exigir(user, area, plataforma);
     let acao: Acao;
@@ -149,6 +148,9 @@ export async function POST(request: Request) {
     else if (body.acao === "darBrasa") acao = { tipo: "darBrasa", para: String(body.para ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) };
     else if (body.acao === "abrirMana") acao = { tipo: "abrirMana" };
     else if (body.acao === "abrirBau") acao = { tipo: "abrirBau", id: String(body.id ?? "").slice(0, 40) };
+    else if (body.acao === "comprarPocao") acao = { tipo: "comprarPocao" };
+    else if (body.acao === "comprarItem") acao = { tipo: "comprarItem", item: String(body.item ?? "").slice(0, 40) };
+    else if (body.acao === "salvarAvatar" && body.avatar && typeof body.avatar === "object" && !Array.isArray(body.avatar)) acao = { tipo: "salvarAvatar", avatar: Object.fromEntries(Object.entries(body.avatar as Record<string, unknown>).slice(0, 15).map(([k, v]) => [String(k).slice(0, 20), String(v).slice(0, 20)])) };
     else if (body.acao === "visto") acao = { tipo: "visto", tour: Number.isInteger(body.tour) ? Number(body.tour) : undefined, novidades: Array.isArray(body.novidades) ? body.novidades.map((x) => String(x).slice(0, 60)).slice(0, 50) : undefined };
     else throw new OpError("Ação desconhecida.");
     const hoje = dataSP();
@@ -161,7 +163,7 @@ export async function POST(request: Request) {
     // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
     const amigo = acao.tipo === "darBrasa" ? ((amigos ?? []).find((a) => a.codigo === acao.para) ?? null) : undefined;
     const antes = await emDia(salvo, hoje, user, area, conta);
-    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_MANA + 3 }, () => Math.random()) });
+    const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_TOTAL }, () => Math.random()) });
     if (r.erro) throw new OpError(r.erro);
     // Devocional juntos: dia concluído agora fecha os pares de hoje; baús de pares completos entram no estado antes de gravar.
     const juntos = await comBausJuntos(r.estado, user.id, area, hoje, r.completouDia != null);

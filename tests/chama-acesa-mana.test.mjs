@@ -13,7 +13,7 @@ function completar(e, dia, hoje) {
 }
 const abrir = (e, hoje, sorteio, ctx = {}) => aplicarAcao(e, { tipo: "abrirMana" }, hoje, true, undefined, { agora: AGORA, sorteio, ...ctx });
 const XP_ = [0.1, 0.5, 0, 0, 0, 0]; // cai em XP
-const BRASA = [0.9, 0, 0, 0, 0, 0]; // cai em brasa (88–98)
+const BRASA = [0.95, 0, 0, 0, 0, 0]; // cai em brasa (94–98)
 const DOBRADO = [0.995, 0, 0.1, 0.5, 0.5, 0.5]; // dobrado: XP + talentos
 
 test("maná: só depois de fazer o dia, e uma vez por dia", () => {

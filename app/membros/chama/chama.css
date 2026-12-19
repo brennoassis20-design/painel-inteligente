@@ -918,3 +918,35 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-juntos-cab { display: grid; gap: 4px; }
 .ch-juntos-cab .ch-suave { margin: 0; font-size: calc(15px * var(--ch-k, 1)); }
 .ch-juntos .ch-am-lista { margin: 0; }
+
+/* Poção de XP (19/12) */
+.ch-pocao { display: grid; gap: 10px; }
+.ch-pocao-linha { display: flex; gap: 12px; align-items: center; }
+.ch-pocao-linha > div { display: grid; gap: 2px; }
+.ch-pocao-linha small { font-size: calc(14px * var(--ch-k, 1)); }
+.ch-pocao-frasco { font-size: 30px; line-height: 1; }
+.ch-pocao.compacto { padding: 12px 14px; margin-bottom: 8px; }
+.ch-pocao.compacto .ch-pocao-frasco { font-size: 24px; }
+
+/* Meu personagem (19/12) */
+.ch-personagem { gap: 12px; justify-items: stretch; padding-bottom: 150px; }
+.ch-pers-abas, .ch-pers-grade { width: 100%; }
+.ch-pers-topo { display: flex; justify-content: space-between; align-items: center; }
+.ch-pers-saldo { display: inline-flex; align-items: center; gap: 6px; background: var(--ch-cartao, #1b2030); border: 1px solid var(--ch-linha); border-radius: 99px; padding: 6px 12px; font-weight: 800; color: inherit; }
+.ch-pers-palco { display: grid; justify-items: center; gap: 6px; }
+.ch-pers-svg { display: inline-block; line-height: 0; }
+.ch-pers-svg svg { width: 100%; height: 100%; }
+.ch-pers-abas { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ch-pers-abas button { flex: none; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--ch-linha); background: transparent; color: inherit; font-weight: 700; font-size: 14px; }
+.ch-pers-abas button.on { background: var(--ch-btn-bg); color: var(--ch-btn-tx, #1a0f05); border-color: transparent; }
+.ch-pers-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.ch-pers-op { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 16px; border: 2px solid var(--ch-linha); background: transparent; color: inherit; font-size: 12px; font-weight: 700; }
+.ch-pers-op.on { border-color: var(--ch-btn-bg); }
+.ch-pers-op.r-bronze small { color: #e09a5a; } .ch-pers-op.r-prata small { color: #c9d3de; } .ch-pers-op.r-ouro small { color: #f0bf4c; }
+.ch-pers-op small { display: inline-flex; align-items: center; gap: 3px; }
+.ch-pers-cadeado { position: absolute; top: 4px; right: 6px; font-size: 12px; }
+.ch-pers-cor { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ch-linha); margin: 10px 0; }
+.ch-pers-rodape { display: grid; gap: 8px; }
+.ch-perfil-avatar-btn { position: relative; border: 0; background: none; padding: 0; border-radius: 50%; }
+.ch-perfil-avatar-btn .lapis { position: absolute; right: -2px; bottom: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--ch-btn-bg); color: var(--ch-btn-tx, #1a0f05); display: grid; place-items: center; font-size: 15px; }
+.ch-loja-pers-linha { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }

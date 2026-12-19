@@ -62,9 +62,9 @@ test("limite por plano: Premium (mensal, vitalício) e admin guardam 3", () => {
   assert.equal(maxBrasasDoPlano("mensal"), 3);
   assert.equal(maxBrasasDoPlano("vitalicio"), 3);
   assert.equal(maxBrasasDoPlano("admin"), 3);
-  // vitalício ganha a 3ª brasa no 21º dia
-  assert.equal(chamaDe(21).brasas, 2);
-  assert.equal(chamaDe(21, { maxBrasas: 3 }).brasas, 3);
+  // vitalício ganha a 3ª brasa no 42º dia (1 a cada 14)
+  assert.equal(chamaDe(42).brasas, 2);
+  assert.equal(chamaDe(42, { maxBrasas: 3 }).brasas, 3);
 });
 
 test("chama apagou: fica restaurável até 48 h depois do dia perdido; depois some", () => {

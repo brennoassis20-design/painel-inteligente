@@ -38,19 +38,24 @@ test("baú: meta (7, 30, 100...) concede um extra, junto com o do dia", () => {
 });
 
 test("baú: abrir paga UMA vez; repetir devolve o mesmo prêmio sem pagar; id inexistente falha", () => {
-  const c = concederBaus({}, { hoje: H, completouDia: true });
+  const c = concederBaus({}, { hoje: H, completouDia: true, sorteioNivel: [0.5, 0.5] });
+  assert.equal(c.novos[0].nivel, "comum");
   const a = abrirBauPendente(c.extras, `dia:${H}`, [0.5, 0.9], false);
   assert.equal(a.repetido, false);
-  assert.deepEqual(a.premio, { talentos: 20, brasa: false });
+  assert.deepEqual(a.premio, { talentos: 5, brasa: false, nivel: "comum" });
   const b = abrirBauPendente(a.extras, `dia:${H}`, [0.99, 0.0], false);
   assert.equal(b.repetido, true);
   assert.deepEqual(b.premio, a.premio);
   assert.equal(abrirBauPendente(a.extras, "x:1", [0.5, 0.5], false).erro, "Este baú não existe mais.");
   assert.equal(baus(a.extras).pendentes.length, 0);
-  // brasa: 1 em 5; com brasas cheias vira +20 talentos
-  assert.deepEqual(sortearPremioBau([0, 0.1], false), { talentos: 10, brasa: true });
-  assert.deepEqual(sortearPremioBau([0, 0.1], true), { talentos: 30, brasa: false });
-  assert.equal(sortearPremioBau([0.999, 0.9]).talentos, 30);
+  // brasa só no Prata (30%) e no Ouro (sempre); com brasas cheias vira +10 talentos
+  assert.deepEqual(sortearPremioBau([0, 0.1], false), { talentos: 3, brasa: false, nivel: "comum" });
+  assert.deepEqual(sortearPremioBau([0, 0.1], false, "prata"), { talentos: 15, brasa: true, nivel: "prata" });
+  assert.deepEqual(sortearPremioBau([0, 0.1], true, "prata"), { talentos: 25, brasa: false, nivel: "prata" });
+  assert.equal(sortearPremioBau([0, 0.5], false, "prata").brasa, false);
+  assert.deepEqual(sortearPremioBau([0.999, 0.999], false, "ouro"), { talentos: 60, brasa: true, nivel: "ouro" });
+  assert.equal(sortearPremioBau([0.999, 0.9]).talentos, 6);
+  assert.equal(sortearPremioBau([0.999, 0.9], false, "bronze").talentos, 12);
 });
 
 test("baú no servidor (regras): dia completo gera baú; abrirBau credita talentos uma vez só", () => {
