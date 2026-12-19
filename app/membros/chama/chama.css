@@ -956,3 +956,8 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-pers-sexo-op button { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: 20px; border: 2px solid var(--ch-linha); background: transparent; color: inherit; font-size: 18px; }
 .ch-pers-sexo-op button.on { border-color: var(--ch-btn-bg); background: color-mix(in srgb, var(--ch-btn-bg) 12%, transparent); }
 .ch-perfil-editar { width: 100%; max-width: 320px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Avisos e novidades: barra de voltar fixa no topo (19/12) */
+.ch-sheet-topo { position: sticky; top: -20px; z-index: 2; margin: -20px 0 0; padding: 20px 0 8px; background: var(--ch-card); display: flex; }
+.ch-sheet-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 99px; border: 1px solid var(--ch-linha); background: transparent; color: inherit; font-weight: 700; font-size: 15px; }
+.ch-sheet-voltar svg { width: 20px; height: 20px; }

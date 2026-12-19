@@ -1543,8 +1543,12 @@ function PopupAvisos({ ativo, chama, horario, instalarForcar, onAtivar, onFechar
   const [erro, setErro] = useState("");
   const negado = pushPermission() === "denied";
   return (
-    <div className="ch-sheet" role="dialog" aria-modal="true" aria-label="Avisos e novidades">
+    <div className="ch-sheet" role="dialog" aria-modal="true" aria-label="Avisos e novidades" onClick={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div className="ch-sheet-rolagem">
+        {/* Voltar sempre à mão: antes só havia o "Fechar" lá no fim da lista. */}
+        <div className="ch-sheet-topo">
+          <button type="button" className="ch-sheet-voltar" onClick={onFechar} aria-label="Voltar"><IconeVoltar /> Voltar</button>
+        </div>
         {novidades}
         <div className="ch-mascote"><Chama dias={Math.max(chama, 1)} tamanho={64} /><small>A Brasinha</small></div>
         <h2>{ativo ? "Seus avisos estão ligados ✅" : "Deixa a chama te chamar"}</h2>
