@@ -2,7 +2,8 @@ import { OpError, areaUrl } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
 import { carregarDias, carregarLigas, carregarMarcos, carregarMissoes, carregarVersiculos } from "@/lib/chama-acesa/conteudo-servidor";
-import { codigoDe, carregarEstado, darBrasaAoAmigo, listarAmigos, premiarConvidador, salvarEstado } from "@/lib/chama-acesa/persistencia";
+import { amigosBrasaParaTela, amigosParaBrasa, codigoDe, carregarEstado, darBrasaAoAmigo, listarAmigos, premiarConvidador, salvarEstado } from "@/lib/chama-acesa/persistencia";
+import { pushParaUsuarios } from "@/lib/membros-avisos";
 import { diasLiberados, type Painel } from "@/lib/chama-acesa/painel";
 import { atualizarLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { carregarConta, membrosAtivos, salvarFotoAvatar, tirarFotoDoPerfil, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
@@ -130,7 +131,7 @@ export async function GET(request: Request) {
       // Feed dos amigos: virou a semana e a pessoa subiu de liga.
       await registrarEventos(user.id, eventosDaTransicao(salvo, estado, [], nomeDaLiga).filter((e) => e.tipo === "liga"));
     }
-    return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), pedidosAmizade: await contarPedidos(user.id).catch(() => 0) };
+    return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), amigosBrasa: amigosBrasaParaTela(await amigosParaBrasa(user.id).catch(() => [])), pedidosAmizade: await contarPedidos(user.id).catch(() => 0) };
   });
 }
 
@@ -170,10 +171,10 @@ export async function POST(request: Request) {
     const [contaLida, salvo, amigos] = await Promise.all([
       carregarConta(user.id),
       carregarEstado(user.id),
-      acao.tipo === "darBrasa" ? listarAmigos(user.id) : Promise.resolve(null),
+      acao.tipo === "darBrasa" ? amigosParaBrasa(user.id) : Promise.resolve(null),
     ]);
     let conta = contaLida;
-    // Brasa de irmão: só para quem a pessoa convidou (o servidor confere; a regra pura decide se pode).
+    // Brasa de irmão: só para amigo aceito ou convidado (o servidor confere; a regra pura decide se pode).
     const amigo = acao.tipo === "darBrasa" ? ((amigos ?? []).find((a) => a.codigo === acao.para) ?? null) : undefined;
     const antes = await emDia(salvo, hoje, user, area, conta);
     const r = aplicarAcao(antes, acao, hoje, acesso.pago, diasDasMetas(carregarMarcos()), { agora: Date.now(), maxBrasas: maxBrasasDoPlano(acesso.plano, 2, plataforma), plataforma, amigo, sorteio: Array.from({ length: SORTEIOS_TOTAL }, () => Math.random()) });
@@ -182,21 +183,28 @@ export async function POST(request: Request) {
     const juntos = await comBausJuntos(r.estado, user.id, area, hoje, r.completouDia != null);
     if (juntos.novos.length) { r.estado = juntos.estado; r.novosBaus = [...(r.novosBaus ?? []), ...juntos.novos]; }
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
-    if (acao.tipo === "darBrasa" && !(await darBrasaAoAmigo(user.id, acao.para))) throw new OpError("Seu amigo já está com as brasas cheias.");
+    if (acao.tipo === "darBrasa" && !(amigo && (await darBrasaAoAmigo(amigo.userId)))) throw new OpError("Seu amigo já está com as brasas cheias.");
     await salvarEstado(user.id, area.id, marcarAndroid(r.estado, plataforma), user.name);
+    // Brasa de irmão: avisa no celular de quem recebeu (falha no aviso não desfaz a brasa).
+    if (acao.tipo === "darBrasa" && amigo) {
+      const pn = primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name);
+      const meu = pn === "Membro" ? "Um amigo" : pn;
+      await pushParaUsuarios(area.id, [amigo.userId], { title: "Você ganhou uma brasa 🔥", body: `${meu} te deu uma brasa. Se um dia faltar, ela segura a sua chama.`, url: `${areaUrl(area)}/?app=1`, tag: `chama-brasa-${user.id}` }).catch((e) => console.error("chama-brasa-push", e instanceof Error ? e.message.slice(0, 200) : e));
+    }
     // Personagem salvo: vira a foto de perfil (gerada aqui, então ninguém troca por outra imagem sem ser Premium).
     if (acao.tipo === "salvarAvatar" && r.estado.extras?.avatar) {
       try { conta = { ...conta, foto: await salvarFotoAvatar(user.id, area.id, avatarSVG(r.estado.extras.avatar, 256)) }; } catch (e) { console.error("chama-avatar-foto", e instanceof Error ? e.message.slice(0, 200) : e); }
     }
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
     // Depois de gravar, o que não depende um do outro roda junto: feed, prêmio do convite, ranking e lista de amigos.
-    const [, , ranking, amigosLista] = await Promise.all([
+    const [, , ranking, amigosLista, amigosBrasa] = await Promise.all([
       registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta").concat(eventoDia(hoje, r.estado.chama, r.completouDia) ?? [])),
       // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
       r.completouDia === 1 ? premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e)) : Promise.resolve(false),
       rankingAtual(r.estado, hoje, user, area, conta),
       listarAmigos(user.id).catch(() => []),
+      amigosParaBrasa(user.id).then(amigosBrasaParaTela).catch(() => []),
     ]);
-    return { ...painel(r.estado, hoje, user, area, acesso, conta, ranking, plataforma), amigosLista, completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
+    return { ...painel(r.estado, hoje, user, area, acesso, conta, ranking, plataforma), amigosLista, amigosBrasa, completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
   });
 }

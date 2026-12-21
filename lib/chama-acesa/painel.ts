@@ -51,6 +51,8 @@ export interface Painel {
   exemplo: boolean;
   /** Amigos convidados pela pessoa (Brasa de irmão). Só o servidor preenche; opcional p/ painéis antigos e a bancada. */
   amigosLista?: AmigoChama[];
+  /** Brasa de irmão (21/12): amigos aceitos + convidados, com nome completo e foto. */
+  amigosBrasa?: AmigoChama[];
 }
 
 /** Todos os 21 dias são grátis em todas as plataformas (o Premium não trava conteúdo). Parâmetros mantidos por compatibilidade. */

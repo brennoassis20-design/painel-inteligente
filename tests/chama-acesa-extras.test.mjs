@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aplicarAcao, atualizarParaHoje, estadoVazio, somarDias } from "../lib/chama-acesa/regras.ts";
-import { diasCobertosPorExtras, multiplicadorXp, segundosDeVigilia, domingoDoEscudo, VIGILIA_MS } from "../lib/chama-acesa/extras.ts";
+import { amigosQuePrecisam, brasaDaSemana, filtrarAmigos, diasCobertosPorExtras, multiplicadorXp, segundosDeVigilia, domingoDoEscudo, VIGILIA_MS } from "../lib/chama-acesa/extras.ts";
 import { normalizarLigas } from "../lib/chama-acesa/ligas.ts";
 import { PRECO } from "../lib/chama-acesa/talentos.ts";
 import { criarArmazemLocal } from "../lib/chama-acesa/armazem.ts";
@@ -137,7 +137,7 @@ test("darBrasa: gasta 1 brasa, marca a semana e limita 1 por semana", () => {
   assert.equal(r.erro, undefined);
   assert.equal(r.estado.brasas, 1);
   const outra = aplicarAcao(r.estado, { tipo: "darBrasa", para: AMIGO.codigo }, DOM, true, undefined, { amigo: AMIGO });
-  assert.match(outra.erro, /já deu uma brasa/);
+  assert.match(outra.erro, /já deu a brasa desta semana para Ana/);
   // semana seguinte libera (segunda)
   const prox = aplicarAcao({ ...r.estado, ultimaData: DOM }, { tipo: "darBrasa", para: AMIGO.codigo }, somarDias(SEG, 0), true, undefined, { amigo: AMIGO });
   assert.equal(prox.erro, undefined);
@@ -163,4 +163,26 @@ test("armazém local: escudo e voto funcionam; darBrasa avisa que não há amigo
   await assert.rejects(() => a.agir({ tipo: "darBrasa", para: "abc" }), /Amigo não encontrado/);
   const p = await a.carregar();
   assert.equal(p.amigosLista, undefined);
+});
+
+test("brasa de irmão: guarda para quem foi; perfil antigo (true) segue bloqueando", () => {
+  const r = aplicarAcao(estadoCom(1, SAB, { brasas: 2 }), { tipo: "darBrasa", para: AMIGO.codigo }, SAB, true, undefined, { amigo: AMIGO });
+  assert.equal(brasaDaSemana(r.estado, SAB), "Ana");
+  const antigo = { ...r.estado, extras: { ...r.estado.extras, presentes: { [Object.keys(r.estado.extras.presentes)[0]]: true } } };
+  assert.equal(brasaDaSemana(antigo, SAB), "");
+  assert.match(aplicarAcao(antigo, { tipo: "darBrasa", para: AMIGO.codigo }, SAB, true, undefined, { amigo: AMIGO }).erro, /já deu uma brasa esta semana/);
+});
+
+test("brasa de irmão: só quem precisa, ordem e busca por nome sem acento", () => {
+  const l = [
+    { codigo: "a1", nome: "João Pedro", chama: 9, brasas: 1, acendeuHoje: false },
+    { codigo: "b2", nome: "Maria", chama: 3, brasas: 2, acendeuHoje: false },
+    { codigo: "c3", nome: "Lúcia", chama: 1, brasas: 0, acendeuHoje: true },
+    { codigo: "d4", nome: "Ana", chama: 5, brasas: 0, acendeuHoje: false },
+    { codigo: "e5", nome: "Sem nome (e5)", chama: 0, brasas: 0, acendeuHoje: false, semNome: true },
+  ];
+  assert.deepEqual(amigosQuePrecisam(l).map((a) => a.codigo), ["d4", "c3", "a1", "e5"]);
+  assert.deepEqual(filtrarAmigos(amigosQuePrecisam(l), "joao").map((a) => a.codigo), ["a1"]);
+  assert.deepEqual(filtrarAmigos(amigosQuePrecisam(l), "luc").map((a) => a.codigo), ["c3"]);
+  assert.equal(filtrarAmigos(l, "").length, 5);
 });

@@ -184,16 +184,52 @@ export async function listarAmigos(userId: string): Promise<AmigoChama[]> {
   return l.filter((x) => x.codigo).map((x) => ({ codigo: x.codigo as string, nome: (x.nome || "Amigo").split(" ")[0], chama: x.chama_atual ?? 0, brasas: x.brasas ?? 0, inicio: x.inicio }));
 }
 
-/** Dá 1 brasa ao amigo (máximo 2). Só grava se a brasa dele não mudou desde a leitura. Devolve false se não deu. */
-export async function darBrasaAoAmigo(userId: string, codigoAmigo: string): Promise<boolean> {
-  const l = await supabaseRest<{ user_id: string; brasas: number | null }[]>(
-    `/chama_perfil?convidado_por=eq.${userId}&codigo=eq.${enc(codigoAmigo)}&select=user_id,brasas&limit=1`,
+/** Amigo para a brasa, com o user_id (só no servidor; a tela recebe sem ele). */
+export interface AmigoBrasaServidor extends AmigoChama { userId: string }
+
+/**
+ * Brasa de irmão (21/12): amigos de verdade (amizade aceita = um segue o outro) + quem a pessoa convidou, sem bloqueio.
+ * Antes eram só os convidados, com o primeiro nome cru (aparecia "Amigo" repetido e não dava para saber quem era).
+ */
+export async function amigosParaBrasa(userId: string): Promise<AmigoBrasaServidor[]> {
+  const [seg, segue, bl, blPor, conv] = await Promise.all([
+    supabaseRest<{ seguido: string }[]>(`/chama_seguindo?seguidor=eq.${userId}&select=seguido&limit=2000`),
+    supabaseRest<{ seguidor: string }[]>(`/chama_seguindo?seguido=eq.${userId}&select=seguidor&limit=2000`),
+    supabaseRest<{ bloqueado: string }[]>(`/chama_bloqueios?quem=eq.${userId}&select=bloqueado&limit=2000`),
+    supabaseRest<{ quem: string }[]>(`/chama_bloqueios?bloqueado=eq.${userId}&select=quem&limit=2000`),
+    supabaseRest<{ user_id: string }[]>(`/chama_perfil?convidado_por=eq.${userId}&select=user_id&limit=200`),
+  ]);
+  const meSegue = new Set(segue.map((x) => x.seguidor));
+  const fora = new Set([...bl.map((x) => x.bloqueado), ...blPor.map((x) => x.quem), userId]);
+  const ids = [...new Set([...seg.map((x) => x.seguido).filter((i) => meSegue.has(i)), ...conv.map((x) => x.user_id)])].filter((i) => /^[0-9a-f-]{36}$/i.test(i) && !fora.has(i)).slice(0, 300);
+  if (!ids.length) return [];
+  const l = await supabaseRest<{ user_id: string; codigo: string | null; nome: string | null; nome_exibicao: string | null; foto_url: string | null; chama_atual: number | null; brasas: number | null; ultima_data: string | null; inicio: string | null }[]>(
+    `/chama_perfil?user_id=in.(${ids.join(",")})&select=user_id,codigo,nome,nome_exibicao,foto_url,chama_atual,brasas,ultima_data,inicio`,
   );
-  const a = l[0];
-  if (!a) return false;
-  const atual = a.brasas ?? 0;
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  return l.filter((x) => x.codigo).map((x) => ({
+    userId: x.user_id,
+    codigo: x.codigo as string,
+    nome: ((x.nome_exibicao || x.nome || "").trim().replace(/\s+/g, " ").slice(0, 30)) || `Sem nome (${x.codigo})`,
+    foto: x.foto_url ?? null,
+    chama: x.chama_atual ?? 0,
+    brasas: x.brasas ?? 0,
+    acendeuHoje: x.ultima_data === hoje,
+    semNome: !(x.nome_exibicao || x.nome || "").trim(),
+    inicio: x.inicio,
+  }));
+}
+
+/** Tira o user_id antes de mandar para a tela. */
+export const amigosBrasaParaTela = (l: AmigoBrasaServidor[]): AmigoChama[] => l.map((x) => ({ codigo: x.codigo, nome: x.nome, foto: x.foto, chama: x.chama, brasas: x.brasas, acendeuHoje: x.acendeuHoje, semNome: x.semNome, inicio: x.inicio }));
+
+/** Dá 1 brasa ao amigo (máximo 2). Só grava se a brasa dele não mudou desde a leitura. Devolve false se não deu. */
+export async function darBrasaAoAmigo(amigoUserId: string): Promise<boolean> {
+  const l = await supabaseRest<{ brasas: number | null }[]>(`/chama_perfil?user_id=eq.${amigoUserId}&select=brasas&limit=1`);
+  if (!l[0]) return false;
+  const atual = l[0].brasas ?? 0;
   if (atual >= MAX_BRASAS_AMIGO) return false;
-  const r = await supabaseRest<{ user_id: string }[]>(`/chama_perfil?user_id=eq.${a.user_id}&brasas=eq.${atual}`, {
+  const r = await supabaseRest<{ user_id: string }[]>(`/chama_perfil?user_id=eq.${amigoUserId}&brasas=eq.${atual}`, {
     method: "PATCH",
     headers: { Prefer: "return=representation" },
     body: JSON.stringify({ brasas: atual + 1 }),

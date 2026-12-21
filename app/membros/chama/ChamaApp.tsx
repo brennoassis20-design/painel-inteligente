@@ -901,7 +901,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         vitalicio={maxBrasas > 2}
         hoje={hoje}
         onVoltar={voltar}
-        extras={<><PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} /><LojaPersonagemCard estado={estado} onAbrir={() => { voltarRef.current = { v: "tesouro" }; irPara({ v: "personagem" }); }} /><ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosLista} onPraticar={() => irPara({ v: "pratica" })} /></>}
+        extras={<><PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} /><LojaPersonagemCard estado={estado} onAbrir={() => { voltarRef.current = { v: "tesouro" }; irPara({ v: "personagem" }); }} /><ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosBrasa} onPraticar={() => irPara({ v: "pratica" })} /></>}
         onComprarBrasa={() => { if (!agirOtimista({ tipo: "comprarBrasa" }).erro) toast("Brasa guardada. Sua chama está mais protegida."); }}
         baus={contarBaus(estado.extras)}
         onAbrirBaus={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel })), depois: { v: "tesouro" } })}

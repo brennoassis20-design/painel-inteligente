@@ -16,8 +16,8 @@ export interface Extras {
   vigiliaDia?: string | null;
   /** Voto de 7 dias em andamento. */
   voto?: { inicio: string; chamaInicio: number; aposta: number } | null;
-  /** semana (segunda) -> já deu brasa a um irmão nesta semana. */
-  presentes?: Record<string, boolean>;
+  /** semana (segunda) -> já deu brasa a um irmão nesta semana (desde 21/12 guarda o nome de quem recebeu; antes era true). */
+  presentes?: Record<string, boolean | string>;
   /** Desafio da Palavra: id do versículo -> quantas vezes a pessoa acertou (3+ = guardado no coração). */
   versos?: Record<string, number>;
   /** Maná do dia: último dia recolhido e quantos dias seguidos. */
@@ -47,7 +47,27 @@ export const DIAS_DO_VOTO = 7;
 export const MAX_BRASAS_AMIGO = 2;
 
 /** Amigo (quem a pessoa convidou) como a tela vê. */
-export interface AmigoChama { codigo: string; nome: string; chama: number; brasas: number; /** Dia (AAAA-MM-DD) em que o convidado começou; serve para o aviso "aceitou seu convite". */ inicio?: string | null }
+export interface AmigoChama { codigo: string; nome: string; chama: number; brasas: number; /** Dia (AAAA-MM-DD) em que o convidado começou; serve para o aviso "aceitou seu convite". */ inicio?: string | null; /** Brasa de irmão (21/12): foto, se já acendeu hoje e se nunca pôs nome (vai para o fim). */ foto?: string | null; acendeuHoje?: boolean; semNome?: boolean }
+
+/** Quem recebeu a brasa desta semana (null = ainda não deu; "" = deu antes de guardarmos o nome). */
+export function brasaDaSemana(e: Estado, hoje: string): string | null {
+  const v = ex(e).presentes?.[semanaDe(hoje)];
+  if (!v) return null;
+  return typeof v === "string" ? v : "";
+}
+
+/** Brasa de irmão: só quem ainda cabe brasa; sem nome vai para o fim; primeiro quem tem menos, depois quem ainda não acendeu hoje, depois a maior chama. */
+export function amigosQuePrecisam(l: AmigoChama[]): AmigoChama[] {
+  return l.filter((a) => a.brasas < MAX_BRASAS_AMIGO).sort((a, b) => Number(Boolean(a.semNome)) - Number(Boolean(b.semNome)) || a.brasas - b.brasas || Number(Boolean(a.acendeuHoje)) - Number(Boolean(b.acendeuHoje)) || b.chama - a.chama || a.nome.localeCompare(b.nome));
+}
+
+/** Filtra pelo que a pessoa digitou (nome sem acento, ou código). */
+export function filtrarAmigos(l: AmigoChama[], q: string): AmigoChama[] {
+  const n = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const b = n(q);
+  if (!b) return l;
+  return l.filter((a) => n(a.nome).includes(b) || a.codigo.toLowerCase().startsWith(b));
+}
 
 // Datas locais (evita import circular com regras.ts).
 const utc = (d: string) => { const [a, m, x] = d.split("-").map(Number); return Date.UTC(a, m - 1, x); };
@@ -158,17 +178,18 @@ export function aoCompletarDia(e: Estado, hoje: string, agora: number): Estado {
 // ------------------------------------------------------------------ 7. Brasa de irmão
 
 export function podeDarBrasa(e: Estado, hoje: string): string | null {
-  if (ex(e).presentes?.[semanaDe(hoje)]) return "Você já deu uma brasa esta semana. Na segunda pode dar outra.";
+  const quem = brasaDaSemana(e, hoje);
+  if (quem != null) return quem ? `Você já deu a brasa desta semana para ${quem}. Na segunda pode dar outra.` : "Você já deu uma brasa esta semana. Na segunda pode dar outra.";
   if (e.brasas < 1) return "Você precisa ter uma brasa guardada para dar.";
   return null;
 }
 
 /** Lado de quem dá: gasta 1 brasa e marca a semana. `amigo` vem do servidor (null = não é amigo). */
 export function darBrasa(e: Estado, para: string, hoje: string, amigo: AmigoChama | null | undefined): Res {
-  if (!amigo || amigo.codigo !== para) return erro(e, "Amigo não encontrado. Só dá para presentear quem você convidou.");
+  if (!amigo || amigo.codigo !== para) return erro(e, "Amigo não encontrado. Só dá para presentear seus amigos (amizade aceita) ou quem você convidou.");
   const m = podeDarBrasa(e, hoje);
   if (m) return erro(e, m);
   if (amigo.brasas >= MAX_BRASAS_AMIGO) return erro(e, "Seu amigo já está com as brasas cheias.");
   const sem = semanaDe(hoje);
-  return { estado: { ...e, brasas: e.brasas - 1, extras: { ...ex(e), presentes: { [sem]: true } } } };
+  return { estado: { ...e, brasas: e.brasas - 1, extras: { ...ex(e), presentes: { [sem]: amigo.nome || true } } } };
 }
