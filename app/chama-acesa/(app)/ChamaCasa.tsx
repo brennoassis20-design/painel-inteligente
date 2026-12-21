@@ -192,6 +192,22 @@ export function ChamaCasa() {
       }
     };
     document.addEventListener("visibilitychange", aoMudar);
+    // Ao abrir (21/12): o iPhone às vezes reabre o app com a versão antiga guardada; confere uma vez e recarrega (no máximo 1x a cada 10 min, sem laço).
+    void (async () => {
+      try {
+        if (VERSAO_DO_APP === "dev") return;
+        const ult = Number(window.sessionStorage.getItem("chama-recarregou") || 0);
+        if (Date.now() - ult < 600_000) return;
+        const r = await fetch("/api/chama-versao", { cache: "no-store" });
+        const { versao } = (await r.json()) as { versao?: string };
+        if (versao && versao !== VERSAO_DO_APP) {
+          window.sessionStorage.setItem("chama-recarregou", String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        /* sem internet: segue na versão aberta */
+      }
+    })();
     return () => document.removeEventListener("visibilitychange", aoMudar);
   }, []);
 

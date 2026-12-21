@@ -207,7 +207,8 @@ export async function amigosParaBrasa(userId: string): Promise<AmigoBrasaServido
     `/chama_perfil?user_id=in.(${ids.join(",")})&select=user_id,codigo,nome,nome_exibicao,foto_url,chama_atual,brasas,ultima_data,inicio`,
   );
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  return l.filter((x) => x.codigo).map((x) => ({
+  // Sem nome fica de fora (21/12): não dá para saber quem é; a brasa iria para um "Sem nome" desconhecido.
+  return l.filter((x) => x.codigo && (x.nome_exibicao || x.nome || "").trim()).map((x) => ({
     userId: x.user_id,
     codigo: x.codigo as string,
     nome: ((x.nome_exibicao || x.nome || "").trim().replace(/\s+/g, " ").slice(0, 30)) || `Sem nome (${x.codigo})`,
