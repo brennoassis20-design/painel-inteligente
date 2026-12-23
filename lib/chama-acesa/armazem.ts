@@ -224,7 +224,7 @@ export function criarArmazemLocal(
   const ofensivas: ArmazemOfensivas = {
     painel: painelOfensLocal,
     async convidar(codigo) {
-      const p = (await amigos.lista()).seguindo.find((x) => x.codigo === codigo && x.relacao === "amigos");
+      const p = (await amigos.lista()).seguindo.find((x) => x.codigo === codigo && (x.relacao === "amigos" || x.relacao === "seguindo")); // bancada: quem você segue já conta
       if (!p) throw new Error("Só dá para chamar quem já é seu amigo.");
       if (ofensLocais.some((x) => x.com.codigo === codigo)) throw new Error("Vocês já têm uma ofensiva juntos.");
       if (ofensLocais.length >= MAX_OFENSIVAS) throw new Error(`Você já tem ${MAX_OFENSIVAS} ofensivas com amigos.`);

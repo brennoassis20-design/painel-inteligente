@@ -57,7 +57,7 @@ import { AmigosTela, PerfilAmigoTela, type AbaAmigos } from "./Amigos";
 import { OfensivaAmigos } from "./OfensivaAmigos";
 import { ExtrasCard, FaixaVigilia, PocaoCard } from "./Extras";
 import { LojaPersonagemCard, PersonagemTela } from "./Personagem";
-import { multiplicadorXp, rodadasComXpRestantes } from "@/lib/chama-acesa/extras";
+import { multiplicadorXp, rodadasComXpRestantes, type AmigoChama } from "@/lib/chama-acesa/extras";
 import { IconeAba, IconeCheck, IconeVoltar, MiniChama, type IdAba } from "./Icones";
 import "./chama.css";
 import { guardarPainel, lerPainelGuardado } from "@/lib/chama-acesa/guardado";
@@ -398,7 +398,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   useEffect(() => {
     if (!noPerfil || !amigosArmazem) return;
     let vivo = true;
-    amigosArmazem.lista().then((l) => vivo && setAmigosN(l.seguindo.filter((p) => p.relacao === "amigos").length)).catch(() => undefined);
+    amigosArmazem.lista().then((l) => vivo && setAmigosN(l.seguindo.filter((p) => p.relacao === "amigos" || p.relacao === "seguindo").length)).catch(() => undefined);
     return () => { vivo = false; };
   }, [noPerfil, amigosArmazem]);
   const totalVersos = painel && lidosBiblia ? versosLidosDe(painel, lidosBiblia) : null;
@@ -496,6 +496,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     }
   };
 
+  // Bancada (/membros/chama-dev): amigos de exemplo para testar a ofensiva com amigos.
+  const [amigosBancada, setAmigosBancada] = useState<AmigoChama[] | undefined>(undefined);
+  useEffect(() => {
+    if (armazem.tipo !== "local" || !armazem.amigos) return;
+    armazem.amigos.lista().then((l) => setAmigosBancada(l.seguindo.filter((p) => p.relacao === "amigos" || p.relacao === "seguindo").map((p) => ({ codigo: p.codigo, nome: p.nome, foto: p.foto, chama: p.chama, brasas: 0 })))).catch(() => {});
+  }, [armazem]);
   // Telas abertas a partir do Perfil voltam para o Perfil; as demais voltam para as abas.
   const voltarRef = useRef<Vista>({ v: "abas" });
   const irPara = (v: Vista) => {
@@ -1127,7 +1133,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             <button type="button" className="ch-btn ch-btn-claro ch-bau-aviso" onClick={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel })), depois: { v: "abas" } })}>🎁 {textoBausParaAbrir(contarBaus(estado.extras))}</button>
           )}
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
-          {armazem.ofensivas && <OfensivaAmigos ofensivas={armazem.ofensivas} amigos={painel.amigosBrasa} vez={Object.keys(estado.concluidos).length} onComunidade={() => irAba("comunidade")} />}
+          {armazem.ofensivas && <OfensivaAmigos ofensivas={armazem.ofensivas} amigos={painel.amigosBrasa?.length ? painel.amigosBrasa : amigosBancada} vez={Object.keys(estado.concluidos).length} onComunidade={() => irAba("comunidade")} />}
           <FaixaVigilia estado={estado} />
           <PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} />
 
