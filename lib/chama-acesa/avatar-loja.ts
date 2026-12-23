@@ -1,6 +1,7 @@
 // Loja do avatar (19/12): peças pagas com talentos e o guarda-roupa de cada pessoa. Regras puras (servidor, cliente e testes).
 // Rosto, pele, idade, cabelo, sobrancelha e barba são grátis; roupas, chapéus e óculos têm raridade e preço.
-import { normalizarAvatar, permitido, ROUPAS, CHAPEUS, OCULOS, RARIDADE, type Escolhas, type Raridade, type Sexo } from "./avatar.ts";
+import { normalizarAvatar3, serializarAvatar3 } from "./avatar3d.ts";
+import { permitido, ROUPAS, CHAPEUS, OCULOS, RARIDADE, type Raridade, type Sexo } from "./avatar.ts";
 import type { Estado } from "./regras.ts";
 
 /** Preço em talentos por raridade (aprovado pelo Brenno em 19/12: ~4 dias, ~2 semanas, ~5 semanas, ~3,5 meses). */
@@ -24,8 +25,9 @@ export const ITENS_LOJA: ItemLoja[] = [
   ...Object.entries(RARIDADE_OCULOS).map(([k, r]) => ({ id: idItem("oculos", k), tipo: "oculos" as const, peca: k, nome: `Óculos ${OCULOS[k].toLowerCase()}`, raridade: r, preco: PRECO_RARIDADE[r] })),
 ].sort((a, b) => a.preco - b.preco);
 
-/** Peças à venda para um sexo (o outro sexo não vê nem compra as dele). */
-export const itensDoSexo = (sexo: Sexo): ItemLoja[] => ITENS_LOJA.filter((i) => permitido(sexo, i.tipo, i.peca));
+/** Peças à venda para um sexo (o outro sexo não vê nem compra as dele). Desde o avatar 3D (22/12) só roupas;
+ * chapéus e óculos já comprados continuam no guarda-roupa e voltam como acessórios. */
+export const itensDoSexo = (sexo: Sexo): ItemLoja[] => ITENS_LOJA.filter((i) => i.tipo === "roupa" && permitido(sexo, i.tipo, i.peca));
 /** Sexo travado do personagem salvo (null = ainda não escolheu). */
 export const sexoTravado = (e: Estado): Sexo | null => (e.extras?.avatar?.sexo === "f" ? "f" : e.extras?.avatar?.sexo === "m" ? "m" : null);
 
@@ -38,8 +40,8 @@ export const guardaRoupa = (e: Estado): string[] => e.extras?.guardaRoupa ?? [];
 export const temItem = (e: Estado, id: string): boolean => !itemDaLoja(id) || guardaRoupa(e).includes(id);
 
 /** Peças pagas usadas no avatar que a pessoa ainda não comprou. */
-export function itensFaltando(e: Estado, a: Escolhas): ItemLoja[] {
-  const usados = [itemDaPeca("roupa", a.roupa), itemDaPeca("chapeu", a.chapeu), itemDaPeca("oculos", a.oculos)].filter((x): x is ItemLoja => Boolean(x));
+export function itensFaltando(e: Estado, a: { roupa: string; chapeu?: string; oculos?: string }): ItemLoja[] {
+  const usados = [itemDaPeca("roupa", a.roupa), a.chapeu ? itemDaPeca("chapeu", a.chapeu) : undefined, a.oculos ? itemDaPeca("oculos", a.oculos) : undefined].filter((x): x is ItemLoja => Boolean(x));
   return usados.filter((i) => !guardaRoupa(e).includes(i.id));
 }
 
@@ -59,14 +61,13 @@ export function comprarItemAvatar(e: Estado, id: string): Res {
 /** Grava o avatar. Só aceita peças grátis ou já compradas. */
 export function salvarAvatar(e: Estado, escolhas: unknown): Res {
   if (!escolhas || typeof escolhas !== "object") return { estado: e, erro: "Avatar inválido." };
-  const a = normalizarAvatar(escolhas as Record<string, unknown>);
+  const a = normalizarAvatar3(escolhas); // avatar 3D (22/12); o antigo é migrado sem perder a roupa
   // Homem ou mulher: escolhido uma vez só (decisão do Brenno, 19/12).
   const sx = sexoTravado(e);
   if (sx && a.sexo !== sx) return { estado: e, erro: "Homem ou mulher se escolhe uma vez só." };
   const falta = itensFaltando(e, a);
   if (falta.length) return { estado: e, erro: `Compre antes: ${falta.map((i) => i.nome).join(", ")}.` };
-  const { fundo: _f, ...pecas } = a; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return { estado: { ...e, extras: { ...(e.extras ?? {}), avatar: pecas as Record<string, string> } } };
+  return { estado: { ...e, extras: { ...(e.extras ?? {}), avatar: serializarAvatar3(a) } } };
 }
 
 /** Item mais barato que ainda não tem (para "faltam X talentos" e "você já pode comprar"). */

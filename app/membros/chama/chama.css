@@ -955,6 +955,17 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-pers-sexo-op { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ch-pers-sexo-op button { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: 20px; border: 2px solid var(--ch-linha); background: transparent; color: inherit; font-size: 18px; }
 .ch-pers-sexo-op button.on { border-color: var(--ch-btn-bg); background: color-mix(in srgb, var(--ch-btn-bg) 12%, transparent); }
+/* Avatar 3D (22/12): personagem em camadas, corpo inteiro no palco */
+.ch-boneco3 { display: inline-block; line-height: 0; position: relative; }
+.ch-boneco3 img { width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.ch-boneco3-carregando { position: absolute; inset: 18% 28%; border-radius: 40% 40% 30% 30%; background: color-mix(in srgb, var(--ch-linha) 60%, transparent); animation: chBonecoPulso 1.2s ease-in-out infinite; }
+@keyframes chBonecoPulso { 50% { opacity: .45; } }
+.ch-pers-palco.v3 { position: relative; padding: 10px 0 4px; border-radius: 24px; background: radial-gradient(120% 70% at 50% 100%, color-mix(in srgb, var(--ch-btn-bg) 22%, transparent) 0%, transparent 60%), radial-gradient(60% 40% at 50% 30%, rgba(255,255,255,.06), transparent 70%); }
+.ch-pers-palco.v3::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 34px; height: 14px; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(6px); z-index: 0; }
+.ch-pers-palco.v3 .ch-boneco3 { z-index: 1; }
+.ch-pers-abas.v3 { grid-template-columns: repeat(3, 1fr); }
+.ch-pers-op .ch-boneco3 { border-radius: 12px; overflow: hidden; }
+.ch-pers-op.rosto .ch-boneco3 { background: color-mix(in srgb, var(--ch-linha) 35%, transparent); border-radius: 50%; }
 .ch-perfil-editar { width: 100%; max-width: 320px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* Avisos e novidades: barra de voltar fixa no topo (19/12) */

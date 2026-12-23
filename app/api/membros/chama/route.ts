@@ -7,9 +7,10 @@ import { pushParaUsuarios } from "@/lib/membros-avisos";
 import { diasLiberados, type Painel } from "@/lib/chama-acesa/painel";
 import { atualizarLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { carregarConta, membrosAtivos, salvarFotoAvatar, tirarFotoDoPerfil, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
-import { deveTirarFoto } from "@/lib/chama-acesa/conta";
+import { deveTirarFoto, ehFotoDoPersonagem } from "@/lib/chama-acesa/conta";
 import { ehPremium } from "@/lib/chama-acesa/premium";
-import { avatarSVG } from "@/lib/chama-acesa/avatar";
+import { ehAvatar3, normalizarAvatar3, serializarAvatar3 } from "@/lib/chama-acesa/avatar3d";
+import { fotoAvatar3 } from "@/lib/chama-acesa/avatar3d-foto";
 import { ligaRealMinimo, outrosReais, rankingReal, type MembroRanking } from "@/lib/chama-acesa/ranking";
 import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
@@ -130,13 +131,23 @@ export async function GET(request: Request) {
   return withUser(request, async (user, area) => {
     const acesso = await exigir(user, area, plataforma);
     const hoje = dataSP();
-    const [salvo, contaLida] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
-    // Foto do celular é só Premium (decisão do Brenno, 19/12): quem não é fica com o personagem (ou a inicial).
+    const [lido, contaLida] = await Promise.all([carregarEstado(user.id), carregarConta(user.id)]);
+    // Avatar antigo (SVG) → 3D (22/12): mesma roupa (compras valem igual); a foto do personagem é refeita.
+    let salvo = lido;
     let conta = contaLida;
+    if (lido?.extras?.avatar && !ehAvatar3(lido.extras.avatar)) {
+      salvo = { ...lido, extras: { ...lido.extras, avatar: serializarAvatar3(normalizarAvatar3(lido.extras.avatar)) } };
+      await salvarEstado(user.id, area.id, salvo, user.name);
+      if (!conta.foto || ehFotoDoPersonagem(conta.foto)) {
+        const f = await fotoAvatar3(normalizarAvatar3(salvo.extras!.avatar), new URL(request.url).origin).then((b) => salvarFotoAvatar(user.id, area.id, b)).catch((e) => { console.error("chama-avatar3-migrar", e instanceof Error ? e.message.slice(0, 200) : e); return null; });
+        if (f) conta = { ...conta, foto: f };
+      }
+    }
+    // Foto do celular é só Premium (decisão do Brenno, 19/12): quem não é fica com o personagem (ou a inicial).
     if (deveTirarFoto(conta.foto, ehPremium(acesso.plano))) {
       // Quem já tem personagem (salvo antes da marca "p=1") ganha a foto do personagem de novo; quem não tem fica com a inicial.
       const av = salvo?.extras?.avatar;
-      const nova = av ? await salvarFotoAvatar(user.id, area.id, avatarSVG(av, 256)).catch(() => null) : null;
+      const nova = av ? await fotoAvatar3(normalizarAvatar3(av), new URL(request.url).origin).then((b) => salvarFotoAvatar(user.id, area.id, b)).catch(() => null) : null;
       if (!nova) await tirarFotoDoPerfil(user.id, area.id).catch((e) => console.error("chama-tirar-foto", e));
       conta = { ...conta, foto: nova };
     }
@@ -210,7 +221,7 @@ export async function POST(request: Request) {
     }
     // Personagem salvo: vira a foto de perfil (gerada aqui, então ninguém troca por outra imagem sem ser Premium).
     if (acao.tipo === "salvarAvatar" && r.estado.extras?.avatar) {
-      try { conta = { ...conta, foto: await salvarFotoAvatar(user.id, area.id, avatarSVG(r.estado.extras.avatar, 256)) }; } catch (e) { console.error("chama-avatar-foto", e instanceof Error ? e.message.slice(0, 200) : e); }
+      try { conta = { ...conta, foto: await salvarFotoAvatar(user.id, area.id, await fotoAvatar3(normalizarAvatar3(r.estado.extras.avatar), new URL(request.url).origin)) }; } catch (e) { console.error("chama-avatar-foto", e instanceof Error ? e.message.slice(0, 200) : e); }
     }
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
     // Depois de gravar, o que não depende um do outro roda junto: feed, prêmio do convite, ranking e lista de amigos.
