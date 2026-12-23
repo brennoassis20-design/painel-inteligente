@@ -11,6 +11,7 @@ import { deveTirarFoto, ehFotoDoPersonagem } from "@/lib/chama-acesa/conta";
 import { ehPremium } from "@/lib/chama-acesa/premium";
 import { ehAvatar3, normalizarAvatar3, serializarAvatar3 } from "@/lib/chama-acesa/avatar3d";
 import { fotoAvatar3 } from "@/lib/chama-acesa/avatar3d-foto";
+import { migrarAvataresPendentes } from "@/lib/chama-acesa/avatar3d-migrar";
 import { ligaRealMinimo, outrosReais, rankingReal, type MembroRanking } from "@/lib/chama-acesa/ranking";
 import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
@@ -143,6 +144,8 @@ export async function GET(request: Request) {
         if (f) conta = { ...conta, foto: f };
       }
     }
+    // Os outros perfis com avatar antigo também viram 3D (fotos na Liga e nos amigos), sem esperar cada um abrir.
+    await migrarAvataresPendentes(new URL(request.url).origin).catch((e) => console.error("chama-avatar3-lote", e instanceof Error ? e.message.slice(0, 200) : e));
     // Foto do celular é só Premium (decisão do Brenno, 19/12): quem não é fica com o personagem (ou a inicial).
     if (deveTirarFoto(conta.foto, ehPremium(acesso.plano))) {
       // Quem já tem personagem (salvo antes da marca "p=1") ganha a foto do personagem de novo; quem não tem fica com a inicial.
