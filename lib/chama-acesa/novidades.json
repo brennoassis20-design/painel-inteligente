@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-23-avatar-3d",
+    "data": "2026-12-23",
+    "titulo": "Seu personagem agora é 3D ✨",
+    "texto": "Os personagens ganharam corpo inteiro em 3D, e a roupa aparece no corpo enquanto você escolhe. Troque rosto, tom de pele, cabelo, cor do cabelo e barba quantas vezes quiser. Quem já tinha personagem não perdeu nada: as roupas compradas continuam suas. Junte talentos para as roupas raras, como o manto de Ester e a veste do sumo sacerdote.",
+    "acao": {
+      "rotulo": "Ver meu personagem",
+      "destino": "perfil"
+    }
+  },
+  {
     "id": "2026-12-19-personagem",
     "data": "2026-12-19",
     "titulo": "Seu personagem do tempo de Jesus 🧔🏽",
