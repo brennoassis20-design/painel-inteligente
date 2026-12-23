@@ -39,6 +39,8 @@ export interface Extras {
   /** Avatar (avatar.ts): peças escolhidas e itens comprados. */
   avatar?: Record<string, string> | null;
   guardaRoupa?: string[];
+  /** Ofensiva com amigos: marcos já pagos ("<idOfensiva>:<marco>"), para não pagar duas vezes. */
+  marcosAmigos?: string[];
 }
 
 export const VIGILIA_MS = 15 * 60 * 1000;

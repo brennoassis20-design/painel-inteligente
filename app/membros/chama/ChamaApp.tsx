@@ -54,7 +54,7 @@ import { ehPremium, podeConvidarPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import { ContaTela } from "./Conta";
 import { AmigosTela, PerfilAmigoTela, type AbaAmigos } from "./Amigos";
-import { DevocionalJuntos } from "./Juntos";
+import { OfensivaAmigos } from "./OfensivaAmigos";
 import { ExtrasCard, FaixaVigilia, PocaoCard } from "./Extras";
 import { LojaPersonagemCard, PersonagemTela } from "./Personagem";
 import { multiplicadorXp, rodadasComXpRestantes } from "@/lib/chama-acesa/extras";
@@ -1127,7 +1127,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             <button type="button" className="ch-btn ch-btn-claro ch-bau-aviso" onClick={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel })), depois: { v: "abas" } })}>🎁 {textoBausParaAbrir(contarBaus(estado.extras))}</button>
           )}
           {manaPendente && <ManaPronto onAbrir={() => irPara({ v: "mana" })} />}
-          {armazem.juntos && <DevocionalJuntos juntos={armazem.juntos} amigos={armazem.amigos} vez={Object.keys(estado.concluidos).length} onComunidade={() => irAba("comunidade")} />}
+          {armazem.ofensivas && <OfensivaAmigos ofensivas={armazem.ofensivas} amigos={painel.amigosBrasa} vez={Object.keys(estado.concluidos).length} onComunidade={() => irAba("comunidade")} />}
           <FaixaVigilia estado={estado} />
           <PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} />
 

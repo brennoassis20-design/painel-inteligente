@@ -5,6 +5,7 @@ import type { Dia } from "./dias.ts";
 import { criarAmigosLocal, criarAmigosRemoto } from "./armazem-amigos.ts";
 import { criarJuntosRemoto, MAX_CONVITES_DIA, type ArmazemJuntos, type PainelJuntos } from "./juntos.ts";
 import { criarChatLocal, criarChatRemoto } from "./armazem-chat.ts";
+import { cartao, criarOfensivasRemoto, MAX_OFENSIVAS, type ArmazemOfensivas, type OfensivaAmigos, type PainelOfensivas } from "./ofensiva-amigos.ts";
 import type { ArmazemChat } from "./chat.ts";
 import type { ArmazemAmigos } from "./amigos.ts";
 import { criarBibliaLocal, criarBibliaRemoto, type ArmazemBiblia, type ArmazemBibliaLocal } from "./armazem-biblia.ts";
@@ -61,6 +62,8 @@ export interface Armazem {
   chat?: ArmazemChat;
   /** Devocional juntos (chamar um amigo para o devocional de hoje). */
   juntos?: ArmazemJuntos;
+  /** Ofensiva com amigos (Friend Streak do Duolingo): dias seguidos fazendo o devocional juntos. */
+  ofensivas?: ArmazemOfensivas;
   /** Android (Google Play): o servidor valida a compra no Google e libera o Premium. */
   googlePlay?: { validar(sku: string, purchaseToken: string): Promise<{ ok: boolean; erro?: string }> };
 }
@@ -74,6 +77,7 @@ export function criarArmazemRemoto(chamar: Chamada): Armazem {
     amigos: criarAmigosRemoto(chamar),
     chat: criarChatRemoto(chamar),
     juntos: criarJuntosRemoto(chamar),
+    ofensivas: criarOfensivasRemoto(chamar),
     googlePlay: {
       validar: async (sku, purchaseToken) => {
         try {
@@ -204,6 +208,33 @@ export function criarArmazemLocal(
     },
     async lembrar(id) { const x = paresLocais.find((y) => y.id === id); if (x) x.lembrou = true; return painelJuntosLocal(); },
   };
+  // Ofensiva com amigos na bancada: só na memória; o amigo aceita na hora e "faz" o devocional 1 minuto depois do convite.
+  const ofensLocais: (OfensivaAmigos & { com: { codigo: string; nome: string; foto: string | null }; criadoMs: number })[] = [];
+  const painelOfensLocal = async (): Promise<PainelOfensivas> => {
+    const g = ler();
+    const hoje = hojeDe(g);
+    const euFiz = Object.values(g.estado.concluidos).includes(hoje);
+    const ofensivas = ofensLocais.map((o) => {
+      const fez = new Set<string>([...(euFiz ? ["eu"] : []), ...(Date.now() - o.criadoMs > 60_000 ? [o.b] : [])]);
+      if (fez.size === 2 && o.ultimo_dia !== hoje) { o.dias = (o.ultimo_dia ? o.dias : 0) + 1; o.ultimo_dia = hoje; o.recorde = Math.max(o.recorde, o.dias); }
+      return cartao(o, "eu", o.com, hoje, fez, Date.now());
+    });
+    return { hoje, ofensivas, recebidos: [], enviados: [], vagas: Math.max(0, MAX_OFENSIVAS - ofensLocais.length) };
+  };
+  const ofensivas: ArmazemOfensivas = {
+    painel: painelOfensLocal,
+    async convidar(codigo) {
+      const p = (await amigos.lista()).seguindo.find((x) => x.codigo === codigo && x.relacao === "amigos");
+      if (!p) throw new Error("Só dá para chamar quem já é seu amigo.");
+      if (ofensLocais.some((x) => x.com.codigo === codigo)) throw new Error("Vocês já têm uma ofensiva juntos.");
+      if (ofensLocais.length >= MAX_OFENSIVAS) throw new Error(`Você já tem ${MAX_OFENSIVAS} ofensivas com amigos.`);
+      ofensLocais.push({ id: `of-${ofensLocais.length + 1}`, a: "eu", b: codigo, convidou: "eu", status: "ativa", dias: 0, ultimo_dia: null, recorde: 0, marcos: [], lembretes: {}, com: { codigo, nome: p.nome, foto: p.foto }, criadoMs: Date.now() });
+      return painelOfensLocal();
+    },
+    responder: () => painelOfensLocal(),
+    async lembrar(id) { const o = ofensLocais.find((x) => x.id === id); if (o) o.lembretes = { eu: new Date().toISOString() }; return painelOfensLocal(); },
+    async encerrar(id) { const i = ofensLocais.findIndex((x) => x.id === id); if (i >= 0) ofensLocais.splice(i, 1); return painelOfensLocal(); },
+  };
   const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.pago ? "vitalicio" : "gratis") as PlanoChama });
   const FOTOS = ["#f97316", "#22c55e", "#3b82f6", "#a855f7", "#ef4444", "#eab308"].map((cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${cor}'/><stop offset='1' stop-color='#0a0f1f'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='#fff' fill-opacity='.85'/><path d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='#fff' fill-opacity='.85'/></svg>`)}`);
   // Ranking real simulado (só bancada): reaproveita os nomes do ligas.json como "membros" com foto, e alguns que desligaram o ranking.
@@ -227,6 +258,7 @@ export function criarArmazemLocal(
     biblia,
     amigos,
     juntos,
+    ofensivas,
     chat,
     conta: {
       async carregar() {

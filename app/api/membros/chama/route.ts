@@ -19,6 +19,8 @@ import { eventoDia, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
 import { contarPedidos, registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
 import { completarAoConcluir, paresCompletosRecentes } from "@/lib/chama-acesa/juntos-servidor";
 import { idBauJuntos } from "@/lib/chama-acesa/juntos";
+import { ofensivasParaMarcos } from "@/lib/chama-acesa/ofensiva-amigos-servidor";
+import { pagarMarcos } from "@/lib/chama-acesa/ofensiva-amigos";
 import { concederBauAvulso, TAMANHO_MAX_ID_BAU, type Bau } from "@/lib/chama-acesa/bau";
 import { aplicarAcao, atualizarParaHoje, SORTEIOS_TOTAL, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
@@ -105,6 +107,19 @@ async function comBausJuntos(estado: Estado, userId: string, area: Area, hoje: s
   }
 }
 
+/**
+ * Ofensiva com amigos: quem acabou de concluir o dia soma o dia nas ofensivas em que o amigo já fez (avisa o amigo);
+ * marcos alcançados (7, 14, 30...) pagam talentos uma vez só (extras.marcosAmigos). Erro aqui nunca derruba a jornada.
+ */
+async function comMarcosAmigos(estado: Estado, userId: string, area: Area, hoje: string, concluiuAgora: boolean): Promise<Estado> {
+  try {
+    return pagarMarcos(estado, await ofensivasParaMarcos(userId, area, areaUrl(area), hoje, concluiuAgora)).estado;
+  } catch (e) {
+    console.error("chama-ofensiva-marcos", e instanceof Error ? e.message.slice(0, 200) : e);
+    return estado;
+  }
+}
+
 /** Guarda no perfil que a pessoa abriu o app Android (o cron não cobra o dia 4 de quem tem o núcleo grátis). */
 function marcarAndroid(e: Estado, plataforma: Plataforma): Estado {
   return plataforma === "android" && e.extras?.plataforma !== "android" ? { ...e, extras: { ...(e.extras ?? {}), plataforma: "android" } } : e;
@@ -125,7 +140,7 @@ export async function GET(request: Request) {
       if (!nova) await tirarFotoDoPerfil(user.id, area.id).catch((e) => console.error("chama-tirar-foto", e));
       conta = { ...conta, foto: nova };
     }
-    const estado = (await comBausJuntos(marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma), user.id, area, hoje, false)).estado;
+    const estado = await comMarcosAmigos((await comBausJuntos(marcarAndroid(await emDia(salvo, hoje, user, area, conta), plataforma), user.id, area, hoje, false)).estado, user.id, area, hoje, false);
     if (estado !== salvo) {
       await salvarEstado(user.id, area.id, estado, user.name);
       // Feed dos amigos: virou a semana e a pessoa subiu de liga.
@@ -182,6 +197,8 @@ export async function POST(request: Request) {
     // Devocional juntos: dia concluído agora fecha os pares de hoje; baús de pares completos entram no estado antes de gravar.
     const juntos = await comBausJuntos(r.estado, user.id, area, hoje, r.completouDia != null);
     if (juntos.novos.length) { r.estado = juntos.estado; r.novosBaus = [...(r.novosBaus ?? []), ...juntos.novos]; }
+    // Ofensiva com amigos: dia concluído agora soma nas ofensivas; marcos novos viram talentos.
+    r.estado = await comMarcosAmigos(r.estado, user.id, area, hoje, r.completouDia != null);
     // Grava a brasa do amigo antes do estado de quem deu: se falhar, ninguém perde brasa.
     if (acao.tipo === "darBrasa" && !(amigo && (await darBrasaAoAmigo(amigo.userId)))) throw new OpError("Seu amigo já está com as brasas cheias.");
     await salvarEstado(user.id, area.id, marcarAndroid(r.estado, plataforma), user.name);

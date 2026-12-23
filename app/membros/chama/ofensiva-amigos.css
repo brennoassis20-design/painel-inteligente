@@ -1,0 +1,30 @@
+/* Ofensiva com amigos (Friend Streak do Duolingo). Letra mínima 14 px (--ch-k), alvos de toque de 44 px, animação só em transform/opacity. */
+.ch-ofa { gap: 10px; }
+.ch-ofa-cab { display: grid; gap: 4px; }
+.ch-ofa-cab .ch-suave { margin: 0; font-size: calc(15px * var(--ch-k, 1)); }
+.ch-ofa-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ch-ofa-cartao { background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 20px; padding: 12px; display: grid; gap: 10px; }
+.ch-ofa-topo { display: flex; align-items: center; gap: 10px; }
+.ch-ofa-dias { flex: none; display: grid; justify-items: center; min-width: 56px; line-height: 1; }
+.ch-ofa-dias b { font-size: calc(24px * var(--ch-k, 1)); color: var(--ch-ouro); font-variant-numeric: tabular-nums; }
+.ch-ofa-dias small { font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-ofa-dias .e { font-size: calc(22px * var(--ch-k, 1)); }
+.ch-ofa-dias.apagada .e { filter: grayscale(1); opacity: 0.5; }
+.ch-ofa-hoje { display: flex; flex-wrap: wrap; gap: 6px; }
+.ch-ofa-chip { font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--ch-chip); color: var(--ch-chip-fg); }
+.ch-ofa-chip.ok { background: var(--ch-ok-bg); color: var(--ch-ok); }
+.ch-ofa-marco { display: grid; gap: 4px; }
+.ch-ofa-marco small { font-size: calc(14px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-ofa-trilho { height: 10px; border-radius: 999px; background: var(--ch-trilho); overflow: hidden; }
+.ch-ofa-trilho i { display: block; height: 100%; width: 100%; background: var(--ch-acento); border-radius: 999px; transform-origin: left center; transition: transform 0.5s ease; }
+.ch-ofa-acoes { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.ch-ofa-acoes .ch-link { font-size: calc(14px * var(--ch-k, 1)); min-height: 44px; }
+
+.ch-ofa-festa { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); padding: 24px; }
+.ch-ofa-festa-caixa { background: var(--ch-card); border-radius: 28px; padding: 28px 22px; max-width: 360px; width: 100%; display: grid; gap: 12px; justify-items: center; text-align: center; animation: ch-ofa-entra 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.ch-ofa-festa-n { font-size: calc(64px * var(--ch-k, 1)); line-height: 1; color: var(--ch-ouro); font-weight: 900; font-variant-numeric: tabular-nums; }
+.ch-ofa-festa-caixa p { margin: 0; font-size: calc(16px * var(--ch-k, 1)); line-height: 1.4; }
+.ch-ofa-festa-caixa .e { font-size: calc(48px * var(--ch-k, 1)); animation: ch-ofa-pula 1.2s ease-in-out infinite; }
+@keyframes ch-ofa-entra { 0% { opacity: 0; transform: scale(0.7); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ch-ofa-pula { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .ch-ofa-festa-caixa, .ch-ofa-festa-caixa .e { animation: none; } .ch-ofa-trilho i { transition: none; } }
