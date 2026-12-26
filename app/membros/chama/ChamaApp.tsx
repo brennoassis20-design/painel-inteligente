@@ -212,7 +212,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   // Sons prontos antes do primeiro toque, sem disputar a internet com a abertura do app.
   useEffect(() => {
     const t = window.setTimeout(() => prepararSons(), 2500);
-    prepararSons(["toque", "principal", "aba", "voltar"]); // leves: já no primeiro toque
+    prepararSons(["botao"]); // leve: já no primeiro toque
     return () => window.clearTimeout(t);
   }, []);
   // Som das telas de comemoração (as outras tocam no próprio toque).
