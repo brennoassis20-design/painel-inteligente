@@ -2,7 +2,7 @@
 // O mesmo desenho serve para o PNG, o carrossel e o vídeo (com o tempo t controlando a animação).
 
 import { currencyOf, translator, type ProductLanguage } from "@/lib/locale";
-import { drawCover, drawMockup, fontFamily, roundRect, type Palette, type Shape } from "./canvas-kit";
+import { drawMockup, fontFamily, roundRect, type Palette, type Shape } from "./canvas-kit";
 
 export type FormatId = "feed" | "quadrado" | "story";
 
@@ -241,8 +241,7 @@ function colors(palette: Palette) {
 
 // ---------- Mockup recortado (desenhado uma vez e reaproveitado em todos os criativos) ----------
 
-export function buildMockSprite(palette: Palette, shape: Shape, title: string, subtitle: string, label: string, brand: string) {
-  const cover = drawCover(palette, title, subtitle, label, brand);
+export function buildMockSprite(palette: Palette, shape: Shape, cover: HTMLCanvasElement) {
   const canvas = document.createElement("canvas");
   canvas.width = 1500;
   canvas.height = 1100;

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { documentPalettes, resolveDocumentPalette, type DocumentPalette, type DocumentProduct } from "@/lib/product-document";
+import { coverTitle } from "@/lib/product-edition";
 import { Icon } from "../icons";
-import { drawBook, drawCover, drawDevice, drawWarpedDevice, fontFamily, palettes, slug, type Palette, type Shape } from "./canvas-kit";
+import { drawBook, drawDevice, drawWarpedDevice, slug, type Palette, type Shape } from "./canvas-kit";
+import { drawProductCover, loadCoverAssets, type CoverAssets, type CoverText } from "./product-files";
 
-// Mockup 3D do produto: desenhado em canvas no navegador, sem IA e sem servidor.
+// Capa em 3D: a mesma capa com foto do PDF, desenhada em canvas no navegador, sem IA e sem servidor.
 
 type Background = "escuro" | "claro" | "transparente";
 type Size = "quadrado" | "largo";
@@ -27,7 +30,7 @@ const sizes: { id: Size; label: string; w: number; h: number }[] = [
   { id: "largo", label: "Página 1600×1000", w: 1600, h: 1000 },
 ];
 
-type RenderOptions = { shape: Shape; background: Background; size: Size; palette: Palette; title: string; subtitle: string; label: string; brand: string };
+type RenderOptions = { shape: Shape; background: Background; size: Size; palette: Palette; cover: HTMLCanvasElement };
 
 function render(canvas: HTMLCanvasElement, opts: RenderOptions) {
   const size = sizes.find((item) => item.id === opts.size)!;
@@ -51,7 +54,7 @@ function render(canvas: HTMLCanvasElement, opts: RenderOptions) {
     ctx.fillRect(0, 0, size.w, size.h);
   }
 
-  const cover = drawCover(opts.palette, opts.title, opts.subtitle, opts.label, opts.brand);
+  const cover = opts.cover;
   const H = size.h;
   const W = size.w;
   const cy = H * 0.5;
@@ -70,34 +73,55 @@ function render(canvas: HTMLCanvasElement, opts: RenderOptions) {
   }
 }
 
-export function ProductMockup({ title, subtitle, label }: { title: string; subtitle: string; label: string }) {
+const swatches: { palette: DocumentPalette; label: string }[] = [
+  { palette: documentPalettes.graphite, label: "Azul" },
+  { palette: documentPalettes.terracotta, label: "Terracota" },
+  { palette: documentPalettes.ouro, label: "Dourado" },
+  { palette: documentPalettes.sage, label: "Verde" },
+  { palette: documentPalettes.forest, label: "Verde e ouro" },
+  { palette: documentPalettes.navy, label: "Marinho e ouro" },
+  { palette: documentPalettes.rose, label: "Rosa" },
+  { palette: documentPalettes.plum, label: "Ameixa" },
+];
+
+export function ProductMockup({ product }: { product: DocumentProduct | null }) {
+  if (!product) {
+    return <p className="pi-card">Crie ou abra um produto para montar a capa em 3D.</p>;
+  }
+  return <Mockup product={product} />;
+}
+
+function Mockup({ product }: { product: DocumentProduct }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [form, setForm] = useState({ title, subtitle, label, brand: "" });
+  const [form, setForm] = useState<CoverText>({ title: product.title, subtitle: product.subtitle, label: "", brand: "" });
   const [shape, setShape] = useState<Shape>("livro");
   const [background, setBackground] = useState<Background>("escuro");
   const [size, setSize] = useState<Size>("quadrado");
-  const [paletteId, setPaletteId] = useState(palettes[0].id);
-  const [fontsReady, setFontsReady] = useState(false);
-
-  // Quando o aluno abre outro projeto, a capa acompanha.
-  const [source, setSource] = useState({ title, subtitle, label });
-  if (source.title !== title || source.subtitle !== subtitle || source.label !== label) {
-    setSource({ title, subtitle, label });
-    setForm({ ...form, title, subtitle, label });
-  }
+  const [palette, setPalette] = useState(() => resolveDocumentPalette(product));
+  const [assets, setAssets] = useState<CoverAssets | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const family = fontFamily();
-    Promise.all([document.fonts.load(`700 40px ${family}`), document.fonts.load(`400 20px ${family}`), document.fonts.load(`600 18px ${family}`)])
-      .catch(() => undefined)
-      .then(() => setFontsReady(true));
-  }, []);
+    let alive = true;
+    loadCoverAssets(product)
+      .then((loaded) => {
+        if (!alive) return;
+        setAssets(loaded);
+        setForm((current) => ({ ...current, label: current.label || loaded.label }));
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [product]);
+
+  const cover = useMemo(() => (assets ? drawProductCover(assets, coverTitle(form.title), form, palette) : null), [assets, form, palette]);
 
   useEffect(() => {
-    if (!canvasRef.current) return;
-    const palette = palettes.find((item) => item.id === paletteId) || palettes[0];
-    render(canvasRef.current, { shape, background, size, palette, ...form });
-  }, [form, shape, background, size, paletteId, fontsReady]);
+    if (!canvasRef.current || !cover) return;
+    const frame: Palette = { id: palette.id, label: "", from: palette.deep, to: palette.deep, accent: palette.accent, text: "#ffffff" };
+    render(canvasRef.current, { shape, background, size, palette: frame, cover });
+  }, [cover, shape, background, size, palette]);
 
   function download() {
     canvasRef.current?.toBlob((blob) => {
@@ -151,17 +175,17 @@ export function ProductMockup({ title, subtitle, label }: { title: string; subti
         {options(shapes, shape, setShape, "Formato da capa")}
         <span className="pi-mock-cap">Cor da capa</span>
         <div className="pi-mock-colors" role="radiogroup" aria-label="Cor da capa">
-          {palettes.map((item) => (
+          {swatches.map((item) => (
             <button
               type="button"
               role="radio"
-              aria-checked={paletteId === item.id}
+              aria-checked={palette.id === item.palette.id}
               aria-label={item.label}
               title={item.label}
-              key={item.id}
-              className={paletteId === item.id ? "on" : ""}
-              style={{ background: `linear-gradient(135deg, ${item.from}, ${item.to})` }}
-              onClick={() => setPaletteId(item.id)}
+              key={item.palette.id}
+              className={palette.id === item.palette.id ? "on" : ""}
+              style={{ background: `linear-gradient(135deg, ${item.palette.deep} 50%, ${item.palette.accent} 50%)` }}
+              onClick={() => setPalette(item.palette)}
             />
           ))}
         </div>
@@ -175,12 +199,37 @@ export function ProductMockup({ title, subtitle, label }: { title: string; subti
         <div className={`pi-mock-canvas ${background === "transparente" ? "checker" : ""}`}>
           <canvas ref={canvasRef} />
         </div>
-        <button type="button" className="pi-btn-grad" onClick={download}>
+        <button type="button" className="pi-btn-grad" onClick={download} disabled={!cover}>
           <Icon name="download" />
           Baixar imagem PNG
         </button>
+        {failed && <p role="alert">A foto da capa não carregou. Confira a internet e abra esta tela de novo.</p>}
         <p className="pi-mock-tip">Use na página de vendas, no checkout e nos anúncios. Quadrado para o feed; largo para o topo da página.</p>
       </div>
     </div>
   );
+}
+
+// Miniatura da capa verdadeira, usada no Início.
+export function ProductCover({ product }: { product: DocumentProduct }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let alive = true;
+    loadCoverAssets(product)
+      .then((assets) => {
+        const canvas = ref.current;
+        if (!alive || !canvas) return;
+        const cover = drawProductCover(assets, coverTitle(product.title), { title: product.title, subtitle: product.subtitle, label: assets.label, brand: "" });
+        canvas.width = 420;
+        canvas.height = 594;
+        const ctx = canvas.getContext("2d")!;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(cover, 0, 0, canvas.width, canvas.height);
+      })
+      .catch((error) => console.warn("Capa não carregou.", error));
+    return () => {
+      alive = false;
+    };
+  }, [product]);
+  return <canvas ref={ref} width={420} height={594} />;
 }

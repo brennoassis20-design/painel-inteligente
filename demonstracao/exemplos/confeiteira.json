@@ -1,0 +1,516 @@
+{
+ "title": "Kit Preço Certo da Confeiteira: método de precificação para bolos e doces caseiros",
+ "subtitle": "Mapa de ação com tabelas, exemplos e plano de 30 dias para cobrar o preço justo sem perder dinheiro",
+ "promise": "Descobrir quanto cobrar por cada bolo e doce vendido em casa, incluindo todos os custos, e montar um plano de vendas para os próximos 30 dias.",
+ "modules": [
+  "Entendendo o seu custo real",
+  "Calculando ingredientes e embalagem",
+  "Gás, luz e hora de trabalho",
+  "Margem de lucro e preço final",
+  "Exemplos práticos com três bolos",
+  "Plano de vendas de 30 dias"
+ ],
+ "productContent": [
+  {
+   "title": "Etapa 1: liste todos os seus custos fixos e variáveis",
+   "body": "O primeiro passo é separar o que custa para fazer cada doce do que custa para manter a sua operação funcionando. Os custos variáveis são aqueles que mudam a cada produção: ingredientes, embalagens, gás, luz usada no forno e a sua hora de trabalho. Os custos fixos são as despesas do mês, como a conta de telefone, a internet usada para divulgar e qualquer equipamento que você tenha comprado para a produção.\n\nNeste mapa, o foco é o custo variável por unidade, porque é ele que define o preço de cada bolo ou doce. Ainda assim, anote os custos fixos mensais em um papel à parte, pois vamos usá-los no fim para descobrir quantas vendas você precisa fazer para não ter prejuízo.",
+   "task": "Anote em uma folha todos os gastos da última produção, incluindo ingredientes, embalagens e energia.",
+   "points": [
+    "Separe custos variáveis (por produção) de custos fixos (mensais)",
+    "Inclua embalagens, etiquetas, saquinhos e caixas",
+    "Não esqueça gás, luz e água usados na produção"
+   ],
+   "tip": "Guarde as notas fiscais ou recibos da compra de ingredientes por três meses. Assim você percebe as variações de preço reais.",
+   "example": "Uma confeiteira que compra açúcar, farinha e ovos em mercado comum esqueceu de contar as caixinhas e o papel-manteiga, que somavam quase R$ 4,00 por bolo.",
+   "table": {
+    "columns": [
+     "Item",
+     "Tipo",
+     "Valor da última compra"
+    ],
+    "rows": [
+     [
+      "Farinha de trigo",
+      "Variável",
+      "R$ 0,00"
+     ],
+     [
+      "Açúcar",
+      "Variável",
+      "R$ 0,00"
+     ],
+     [
+      "Caixa para bolo",
+      "Variável",
+      "R$ 0,00"
+     ],
+     [
+      "Conta de telefone",
+      "Fixo mensal",
+      "R$ 0,00"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Etapa 2: calcule o custo dos ingredientes de cada receita",
+   "body": "Agora, para cada receita, some o valor de todos os ingredientes usados. O cálculo correto não é o preço do pacote inteiro, e sim o valor proporcional da quantidade usada. Se você comprou um pacote de 1 kg de manteiga por R$ 40,00 e a receita usa 200 g, o custo da manteiga naquele bolo é R$ 8,00, não R$ 40,00.\n\nFaça isso para todos os ingredientes da receita, incluindo ovos, leite, chocolate, corantes e recheios. Ao final, divida o total pelo número de fatias ou unidades que a receita rende. Esse é o custo de ingredientes por fatia ou por doce.",
+   "task": "Escolha uma receita que você vende e calcule o custo proporcional de cada ingrediente usado.",
+   "points": [
+    "Use o preço por grama ou por unidade, não o preço do pacote inteiro",
+    "Some todos os ingredientes da receita",
+    "Divida pelo número de porções ou unidades que a receita rende"
+   ],
+   "tip": "Pese os ingredientes em balança de cozinha ao montar a receita pela primeira vez. Medidas em xícara variam muito.",
+   "table": {
+    "columns": [
+     "Ingrediente",
+     "Quantidade usada",
+     "Preço proporcional"
+    ],
+    "rows": [
+     [
+      "Farinha de trigo",
+      "250 g",
+      "R$ 0,00"
+     ],
+     [
+      "Manteiga",
+      "200 g",
+      "R$ 0,00"
+     ],
+     [
+      "Ovos",
+      "4 unidades",
+      "R$ 0,00"
+     ],
+     [
+      "Chocolate em pó",
+      "50 g",
+      "R$ 0,00"
+     ],
+     [
+      "Total de ingredientes",
+      "-",
+      "R$ 0,00"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Etapa 3: calcule embalagem, etiqueta e acabamento",
+   "body": "A embalagem é um dos custos mais esquecidos. Caixa para bolo, saquinho para doce, fita, etiqueta, papel de seda, tampa e até o cartão de agradecimento entram na conta. Cada um tem um valor pequeno, mas somados podem representar de 5% a 15% do preço final do produto.\n\nPara calcular, pegue o valor de cada item e divida pela quantidade que você compra de uma vez. Por exemplo, se um pacote com 50 saquinhos custa R$ 15,00, cada saquinho custa R$ 0,30. Some tudo o que vai dentro e ao redor de cada unidade vendida.",
+   "task": "Liste todas as embalagens usadas em um produto e calcule o custo unitário de cada uma.",
+   "points": [
+    "Calcule o valor unitário dividindo o preço do pacote pela quantidade",
+    "Inclua etiqueta, fita e cartão, se houver",
+    "Considere perdas: itens que estragam ou são descartados"
+   ],
+   "tip": "Adicione 5% a mais no custo de embalagem para cobrir perdas e erros de corte.",
+   "example": "Um bolo vendido em caixa com fita, etiqueta e garfinho descartável custava R$ 3,20 só em embalagem, valor que não estava no preço original.",
+   "table": {
+    "columns": [
+     "Embalagem",
+     "Preço do pacote",
+     "Custo unitário"
+    ],
+    "rows": [
+     [
+      "Caixa para bolo",
+      "R$ 0,00",
+      "R$ 0,00"
+     ],
+     [
+      "Fita decorativa",
+      "R$ 0,00",
+      "R$ 0,00"
+     ],
+     [
+      "Etiqueta",
+      "R$ 0,00",
+      "R$ 0,00"
+     ],
+     [
+      "Total de embalagem",
+      "-",
+      "R$ 0,00"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Etapa 4: calcule gás, luz e energia por produção",
+   "body": "O forno, a batedeira, a geladeira e o fogão consomem energia a cada produção. Para não errar muito, use a conta de luz e de gás do mês e divida pelo número de produções que você fez naquele período. Se o seu gás de botijão dura, por exemplo, 8 fornadas e custa R$ 110,00, cada fornada consome cerca de R$ 13,75 de gás.\n\nSe a conta de luz é difícil de separar, uma estimativa simples funciona: pegue o valor mensal da conta, calcule a parte que vai para a cozinha e divida pelas produções do mês. O importante é que esse valor entre no preço, e não fique como um custo escondido.",
+   "task": "Descubra o custo de energia de uma fornada e anote o valor na tabela de receitas.",
+   "points": [
+    "Use a conta de gás ou o valor do botijão por número de fornadas",
+    "Estime a parte da conta de luz usada na produção",
+    "Some esse valor ao custo de cada receita feita naquela fornada"
+   ],
+   "tip": "Se você faz várias receitas no mesmo forno, divida o custo de energia da fornada pelo número de unidades produzidas.",
+   "table": {
+    "columns": [
+     "Item",
+     "Valor mensal",
+     "Custo por produção"
+    ],
+    "rows": [
+     [
+      "Gás de botijão",
+      "R$ 0,00",
+      "R$ 0,00"
+     ],
+     [
+      "Parte da conta de luz",
+      "R$ 0,00",
+      "R$ 0,00"
+     ],
+     [
+      "Total de energia por produção",
+      "-",
+      "R$ 0,00"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Etapa 5: defina quanto vale a sua hora de trabalho",
+   "body": "Esse é o ponto que mais faz a confeiteira cobrar barato. Todo bolo leva tempo para ser pensado, comprado, pesado, misturado, assado, desenformado, recheado, decorado, embalado e entregue. Esse tempo é o seu trabalho, e precisa estar no preço.\n\nDefina um valor mínimo para a sua hora. Uma forma simples é somar o quanto você precisa receber por mês para pagar as contas pessoais e dividir pelas horas que você efetivamente trabalha por mês. Depois, multiplique pelo tempo gasto em cada produto. Use horas reais, incluindo compras, entregas e atendimento no WhatsApp.",
+   "task": "Calcule o valor da sua hora de trabalho e o custo do tempo gasto em uma receita.",
+   "points": [
+    "Some o quanto você precisa receber por mês",
+    "Divida pelas horas de trabalho mensais reais",
+    "Multiplique pelas horas gastas em cada produto"
+   ],
+   "tip": "Conte também o tempo de compra de ingredientes e de atendimento. Ele entra no custo do produto.",
+   "example": "Uma confeiteira que precisa receber R$ 2.000,00 por mês e trabalha 100 horas mensais define a hora em R$ 20,00. Um bolo que leva 3 horas de trabalho tem R$ 60,00 de mão de obra.",
+   "table": {
+    "columns": [
+     "Item",
+     "Valor",
+     "Cálculo"
+    ],
+    "rows": [
+     [
+      "Quanto preciso receber por mês",
+      "R$ 0,00",
+      "Valor informado"
+     ],
+     [
+      "Horas de trabalho por mês",
+      "0 h",
+      "Horas reais"
+     ],
+     [
+      "Valor da minha hora",
+      "R$ 0,00",
+      "Renda ÷ horas"
+     ],
+     [
+      "Custo de mão de obra do produto",
+      "R$ 0,00",
+      "Valor da hora × horas do produto"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Etapa 6: aplique a margem e chegue ao preço de venda",
+   "body": "Com todos os custos somados (ingredientes, embalagem, energia e mão de obra), você tem o custo total do produto. Esse valor ainda não é o preço de venda. Para ter lucro e conseguir reinvestir no negócio, aplique uma margem sobre o custo total.\n\nUma margem comum em produtos caseiros fica entre 40% e 100%, dependendo da complexidade, da exclusividade do produto e do seu mercado. Para calcular, multiplique o custo total por (1 + margem). Por exemplo, um custo total de R$ 30,00 com margem de 60% dá preço de venda de R$ 48,00. Em caso de dúvida, comece pela margem mínima e ajuste após as primeiras vendas.",
+   "task": "Some seus custos e aplique a margem para encontrar o preço de venda da receita escolhida.",
+   "points": [
+    "Some ingredientes, embalagem, energia e mão de obra",
+    "Escolha uma margem entre 40% e 100%",
+    "Calcule: custo total × (1 + margem)"
+   ],
+   "tip": "Se o preço calculado ficar muito acima do que o público aceita, reveja o tamanho da porção ou a apresentação, em vez de cortar a margem às cegas.",
+   "table": {
+    "columns": [
+     "Etapa",
+     "Valor"
+    ],
+    "rows": [
+     [
+      "Custo total do produto",
+      "R$ 0,00"
+     ],
+     [
+      "Margem escolhida",
+      "0%"
+     ],
+     [
+      "Preço de venda sugerido",
+      "R$ 0,00"
+     ],
+     [
+      "Lucro por unidade",
+      "R$ 0,00"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Exemplo prático 1: bolo simples de cenoura com cobertura de chocolate",
+   "body": "O bolo de cenoura com cobertura é um dos mais pedidos em casa e costuma ser precificado de forma errada, porque parece barato de fazer. Vamos calcular um bolo de 20 cm que rende 12 fatias. Os ingredientes custaram cerca de R$ 22,00 (farinha, cenoura, ovos, óleo, açúcar, chocolate em pó e manteiga). A embalagem, com caixa e etiqueta, custou R$ 2,80. A energia da fornada ficou em R$ 4,00.\n\nA mão de obra foi de 2 horas, com a hora definida em R$ 20,00, o que dá R$ 40,00. O custo total fica em R$ 68,80. Com margem de 50%, o preço de venda da fatia inteira seria de R$ 103,20 o bolo, ou seja, cerca de R$ 8,60 por fatia. Este é o valor que você usa como base para fazer a sua tabela de preço.",
+   "task": "Refaça este cálculo com os seus próprios números para um bolo que você vende com frequência.",
+   "points": [
+    "Use o rendimento real da sua receita",
+    "Calcule o preço por fatia ou por bolo inteiro",
+    "Compare com o valor que você cobra hoje"
+   ],
+   "example": "Com os números do exemplo, uma confeiteira que cobrava R$ 60,00 o bolo percebeu que estava vendendo com prejuízo de quase R$ 45,00 por produção.",
+   "table": {
+    "columns": [
+     "Item",
+     "Valor"
+    ],
+    "rows": [
+     [
+      "Ingredientes",
+      "R$ 22,00"
+     ],
+     [
+      "Embalagem",
+      "R$ 2,80"
+     ],
+     [
+      "Energia",
+      "R$ 4,00"
+     ],
+     [
+      "Mão de obra (2 h × R$ 20,00)",
+      "R$ 40,00"
+     ],
+     [
+      "Custo total",
+      "R$ 68,80"
+     ],
+     [
+      "Preço de venda com margem de 50%",
+      "R$ 103,20"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Exemplo prático 2: bolo recheado de morango com chantilly",
+   "body": "O bolo recheado tem custo mais alto, porque exige mais ingredientes, mais tempo e mais cuidado na montagem. Vamos considerar um bolo de 2 massas de 20 cm, rendendo 16 fatias. Os ingredientes custaram R$ 38,00 (massa, morango, creme de leite, leite condensado, açúcar e gelatina). A embalagem é uma caixa grande com fita e etiqueta, de R$ 4,50. A energia ficou em R$ 6,00, já que o forno ficou ligado por mais tempo para as duas massas.\n\nA montagem e a decoração levaram 3 horas e meia, o que a R$ 20,00 por hora dá R$ 70,00. O custo total chega a R$ 118,50. Com margem de 60%, o preço de venda fica em R$ 189,60, ou cerca de R$ 11,85 por fatia. Esse exemplo mostra como o recheio e o tempo de montagem alteram bastante o preço.",
+   "task": "Monte a tabela de custo de um bolo recheado seu, incluindo o tempo gasto na montagem.",
+   "points": [
+    "Considere o tempo de montagem e decoração separadamente",
+    "Inclua o custo do recheio no ingrediente",
+    "Ajuste o rendimento para o número de fatias real"
+   ],
+   "tip": "Se o recheio é perecível, inclua no preço o custo de refrigeração ou de entrega refrigerada.",
+   "example": "Uma confeiteira que vendia bolo recheado de morango a R$ 90,00 descobriu que o custo total passava de R$ 118,00, e que estava pagando para trabalhar.",
+   "table": {
+    "columns": [
+     "Item",
+     "Valor"
+    ],
+    "rows": [
+     [
+      "Ingredientes (massa e recheio)",
+      "R$ 38,00"
+     ],
+     [
+      "Embalagem",
+      "R$ 4,50"
+     ],
+     [
+      "Energia",
+      "R$ 6,00"
+     ],
+     [
+      "Mão de obra (3,5 h × R$ 20,00)",
+      "R$ 70,00"
+     ],
+     [
+      "Custo total",
+      "R$ 118,50"
+     ],
+     [
+      "Preço de venda com margem de 60%",
+      "R$ 189,60"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Exemplo prático 3: bolo decorado para festa com pasta americana",
+   "body": "O bolo decorado é o produto de maior valor agregado, mas também o que mais gera prejuízo quando precificado no olho. A pasta americana, os corantes, as flores e a estrutura de apoio custam caro, e a mão de obra de decoração é longa e cuidadosa. Vamos considerar um bolo de 2 andares com decoração completa, que serve 30 porções.\n\nOs ingredientes e a pasta americana custaram R$ 85,00. A embalagem de luxo, com base e caixa especial, somou R$ 12,00. A energia foi de R$ 8,00. A produção e decoração levaram 6 horas, ou R$ 120,00 de mão de obra a R$ 20,00 por hora. O custo total é de R$ 225,00. Com margem de 80%, o preço de venda chega a R$ 405,00, o que dá cerca de R$ 13,50 por porção. Ajuste este cálculo conforme a complexidade do seu desenho.",
+   "task": "Calcule o preço de um bolo decorado seu, separando o tempo de decoração do tempo de massa.",
+   "points": [
+    "Separe o custo da pasta americana e dos corantes",
+    "Considere o tempo de decoração como item próprio",
+    "Use margem maior para produtos mais elaborados"
+   ],
+   "tip": "Peça um sinal antes de começar a decoração, para cobrir o custo dos materiais e reduzir o risco de cancelamento.",
+   "example": "Uma confeiteira que cobrava R$ 250,00 em bolo decorado para festa passou a cobrar R$ 400,00 após calcular o custo real e explicar ao cliente o que estava incluído.",
+   "table": {
+    "columns": [
+     "Item",
+     "Valor"
+    ],
+    "rows": [
+     [
+      "Ingredientes e pasta americana",
+      "R$ 85,00"
+     ],
+     [
+      "Embalagem de luxo",
+      "R$ 12,00"
+     ],
+     [
+      "Energia",
+      "R$ 8,00"
+     ],
+     [
+      "Mão de obra (6 h × R$ 20,00)",
+      "R$ 120,00"
+     ],
+     [
+      "Custo total",
+      "R$ 225,00"
+     ],
+     [
+      "Preço de venda com margem de 80%",
+      "R$ 405,00"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Plano de 30 dias: semana 1 a 2, organize a oferta",
+   "body": "Nas duas primeiras semanas, o foco é organizar o que você vai vender e como vai apresentar. Escolha de 3 a 5 produtos principais, com preço já calculado, e crie uma lista simples com nome, porção, preço e prazo de entrega. Evite oferecer muitos sabores no início, porque isso dificulta a produção e confunde o cliente.\n\nNesses dias, também prepare fotos simples dos produtos, em luz natural e fundo neutro, e padronize a forma de responder pedidos. Use uma mensagem pronta para orçamento, com preço, prazo, forma de pagamento e o que está incluído. Isso economiza tempo e transmite profissionalismo.",
+   "task": "Crie a lista de produtos com preço final e prepare uma foto e uma mensagem de orçamento para cada um.",
+   "points": [
+    "Limite a oferta a 3 a 5 produtos no início",
+    "Padronize o orçamento com preço, prazo e pagamento",
+    "Fotografe com luz natural e fundo limpo"
+   ],
+   "tip": "Faça um post de apresentação dos produtos no dia 1 e um lembrete de encomenda no dia 14.",
+   "table": {
+    "columns": [
+     "Dia",
+     "Ação de oferta",
+     "O que postar"
+    ],
+    "rows": [
+     [
+      "Dia 1",
+      "Liste os produtos com preço final",
+      "Apresentação dos 3 principais"
+     ],
+     [
+      "Dia 4",
+      "Prepare mensagem padrão de orçamento",
+      "Foto do bolo mais vendido"
+     ],
+     [
+      "Dia 8",
+      "Defina prazo mínimo de encomenda",
+      "Post explicando prazo de pedido"
+     ],
+     [
+      "Dia 12",
+      "Revise preços com os custos atualizados",
+      "Bastidores da produção"
+     ],
+     [
+      "Dia 14",
+      "Revise a oferta da primeira quinzena",
+      "Lembrete de encomenda para o fim de semana"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Plano de 30 dias: semana 3 e 4, venda e acompanhamento",
+   "body": "Na terceira e quarta semana, o foco é vender com regularidade e medir o que está funcionando. Organize uma agenda fixa de postagens e de produção, para que você consiga entregar sem atrasos. Feche o mês somando as vendas, os custos e o lucro real, e compare com a meta que você definiu.\n\nAo final do mês, faça a revisão dos preços. Se algum produto saiu caro demais para o público ou se vendeu com margem muito baixa, ajuste. Preço não é fixo: ele deve ser revisto sempre que o custo mudar ou que a demanda indicar outra direção.",
+   "task": "Monte uma agenda semanal de postagens e produções e faça a revisão de vendas e lucro no fim do mês.",
+   "points": [
+    "Defina dias fixos para postagens e para produção",
+    "Some as vendas e subtraia os custos do mês",
+    "Revise os preços com os números reais"
+   ],
+   "tip": "Anote quantas encomendas chegaram por post e por indicação. Isso mostra onde vale investir tempo.",
+   "table": {
+    "columns": [
+     "Dia",
+     "Ação de venda",
+     "O que postar"
+    ],
+    "rows": [
+     [
+      "Dia 16",
+      "Post de encomenda para o próximo fim de semana",
+      "Vídeo curto de decoração"
+     ],
+     [
+      "Dia 20",
+      "Responda orçamentos pendentes em até 2 horas",
+      "Depoimento de cliente, se autorizado"
+     ],
+     [
+      "Dia 24",
+      "Ofereça um produto de entrada, como cupcake ou doce",
+      "Post de produto de entrada"
+     ],
+     [
+      "Dia 28",
+      "Faça a revisão de preços e custos",
+      "Foto do bolo mais pedido do mês"
+     ],
+     [
+      "Dia 30",
+      "Feche o mês com soma de vendas e lucro",
+      "Agradecimento e nova oferta"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Checklist final: confira o preço antes de enviar o orçamento",
+   "body": "Antes de enviar qualquer orçamento, confira se o preço cobre todos os custos da receita. Esse checklist serve como última conferência e evita o erro mais comum, que é esquecer um item de custo na pressa de responder o cliente. Use-o sempre que criar um produto novo ou mudar uma receita.\n\nSe alguma linha do checklist não estiver preenchida, não envie o preço ainda. Um orçamento errado é mais difícil de corrigir do que um orçamento que demora alguns minutos a mais para sair.",
+   "task": "Use o checklist abaixo em cada produto novo e em cada reajuste de preço.",
+   "points": [
+    "Todos os ingredientes estão com preço proporcional",
+    "Embalagem, energia e mão de obra estão incluídos",
+    "O preço final foi calculado com a margem escolhida"
+   ],
+   "tip": "Imprima o checklist e deixe ao lado da balança. Assim você confere antes de cada orçamento.",
+   "table": {
+    "columns": [
+     "Item de conferência",
+     "Feito"
+    ],
+    "rows": [
+     [
+      "Ingredientes com custo proporcional",
+      "[ ]"
+     ],
+     [
+      "Embalagem incluída",
+      "[ ]"
+     ],
+     [
+      "Energia da produção incluída",
+      "[ ]"
+     ],
+     [
+      "Hora de trabalho incluída",
+      "[ ]"
+     ],
+     [
+      "Margem aplicada e preço revisado",
+      "[ ]"
+     ]
+    ]
+   }
+  }
+ ],
+ "format": "editorial",
+ "intro": "Muitas confeiteiras que vendem bolo e doce em casa fazem preço no olho: olham o que a concorrente cobra e colocam um valor parecido. O resultado costuma ser trabalhar muito, vender bastante e ainda assim sobrar pouco no fim do mês, porque o custo real de cada produto nunca foi calculado por inteiro.\n\nEste mapa foi montado para resolver isso de forma prática. Você vai preencher as tabelas com os seus próprios números, seguir as etapas na ordem e chegar a um preço de venda que cubra todos os custos e ainda deixe uma margem para o seu negócio. Ao final, um plano de 30 dias mostra o que oferecer e o que postar para começar a vender com mais regularidade.",
+ "closing": "Preço certo não é o mais alto nem o mais baixo: é aquele que paga todos os seus custos, remunera o seu tempo e permite continuar produzindo. Refaça os cálculos sempre que mudar o preço de um ingrediente ou da embalagem, e siga o plano de 30 dias para transformar o cálculo em vendas reais."
+}

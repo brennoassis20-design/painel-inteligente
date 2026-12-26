@@ -1,0 +1,270 @@
+{
+ "title": "Plano de 7 Dias de Café da Manhã Sem Pão",
+ "subtitle": "Método prático com 21 receitas rápidas para um café da manhã leve, sem pão, em até 10 minutos",
+ "promise": "Monte um café da manhã sem pão para a semana inteira, sem perder tempo de manhã e com uma lista de compras pronta.",
+ "modules": [
+  "Organização da semana e lista de compras",
+  "Receitas de café da manhã em até 10 minutos",
+  "Preparo na noite anterior",
+  "Substituições práticas do pão",
+  "Rotina de execução e ajustes"
+ ],
+ "productContent": [
+  {
+   "title": "Como organizar a semana antes de começar",
+   "body": "Antes do primeiro café da manhã, reserve um momento no domingo ou em outro dia livre para olhar o plano inteiro. Veja quais receitas exigem ovos, iogurte, frutas ou legumes e confirme se você tem esses itens em casa. Esse hábito evita a correria de quarta-feira à noite, quando a geladeira está vazia e a vontade de voltar ao pão aparece.\n\nDefina também quantas pessoas vão comer em casa e ajuste as quantidades. As receitas foram pensadas para uma porção por pessoa. Se for preparar para duas, dobre os ingredientes e mantenha o mesmo tempo de preparo, já que a maioria das receitas é feita na mesma panela ou tigela.",
+   "task": "Escolha o dia da semana para planejar e separe 15 minutos para revisar o plano completo.",
+   "points": [
+    "Defina o número de porções por dia",
+    "Marque na lista quais itens você já tem em casa",
+    "Separe as receitas que exigem preparo na noite anterior"
+   ],
+   "tip": "Deixe a lista de compras colada na porta da geladeira para conferir durante a semana.",
+   "table": {
+    "columns": [
+     "Dia",
+     "Itens que precisam de compra",
+     "Preparo na noite anterior"
+    ],
+    "rows": [
+     [
+      "Dia 1",
+      "Ovos, tomate, queijo branco",
+      "Cortar legumes"
+     ],
+     [
+      "Dia 2",
+      "Iogurte natural, frutas, aveia",
+      "Deixar iogurte com frutas"
+     ],
+     [
+      "Dia 3",
+      "Abacate, ovos, folhas verdes",
+      "Nenhum"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Lista de compras da semana",
+   "body": "A lista de compras do plano foi organizada por seção do mercado para você economizar tempo na hora de comprar. Comece pelos hortifrútis, siga para os laticínios, depois os ovos e, por último, os itens secos como aveia e sementes. Essa ordem reduz o caminho dentro do mercado e evita esquecer algum item.\n\nAo comprar, prefira frutas e legumes da estação, que costumam ser mais baratos e mais frescos. Verifique a validade dos iogurtes e queijos e escolha embalagens menores se for consumir em poucos dias. Guarde os ovos na geladeira logo após a compra.",
+   "task": "Imprima ou salve a lista de compras e marque cada item antes de sair de casa.",
+   "points": [
+    "Compre hortifrútis primeiro",
+    "Confira a validade de laticínios",
+    "Guarde ovos na geladeira logo após a compra"
+   ],
+   "example": "Maria planejou a semana no domingo, anotou 12 itens e fez a compra em uma única ida ao mercado, sem precisar voltar na quarta-feira."
+  },
+  {
+   "title": "Dias 1 a 2: receitas com ovos e frutas",
+   "body": "Nos dois primeiros dias, o foco está em receitas com ovos, queijo branco, frutas e iogurte. Ovos mexidos com tomate picado levam cerca de 5 minutos na frigideira antinderrepar e fornecem uma refeição saciante. Já o iogurte natural com frutas e aveia pode ser montado em um pote e consumido direto, sem fogão.\n\nNo segundo dia, experimente a omelete de forno em caneca, feita com dois ovos, espinafre picado e uma pitada de sal. Ela fica pronta no micro-ondas em cerca de 2 minutos. Cozinhe os ovos em fogo baixo ou médio para evitar que fiquem borrachudos e tempere com moderação.",
+   "task": "Prepare as receitas dos dias 1 e 2 seguindo a ordem do plano, anotando o tempo gasto em cada uma.",
+   "points": [
+    "Ovos mexidos: fogo baixo ou médio, 3 a 5 minutos",
+    "Iogurte com fruta: monte na noite anterior",
+    "Omelete de caneca: 1 a 2 minutos no micro-ondas"
+   ],
+   "tip": "Use uma frigideira antiaderente e um fio de azeite para não grudar.",
+   "example": "João preparou o iogurte com morango na noite anterior e, pela manhã, só precisou misturar a aveia e servir."
+  },
+  {
+   "title": "Dias 3 a 4: opções com abacate e folhas",
+   "body": "Os dias 3 e 4 trazem combinações com abacate, folhas verdes e ovos cozidos. O abacate amassado sobre uma fatia de tomate, com sal e limão, substitui a manteiga e a torrada de forma prática. Para o café com ovo cozido, cozinhe os ovos na véspera e guarde na geladeira em recipiente fechado.\n\nAs folhas, como rúcula ou alface, devem ser lavadas e secas antes de guardar. Um pano de prato limpo ou papel-toalha ajuda a manter a crocância. Para quem não gosta de sabor muito forte, a rúcula pode ser trocada por espinafre.",
+   "task": "Cozinhe 2 ovos na noite anterior e lave as folhas que serão usadas no dia seguinte.",
+   "points": [
+    "Cozinhe os ovos por cerca de 9 minutos após a fervura",
+    "Resfrie em água gelada antes de guardar",
+    "Seque as folhas antes de armazenar"
+   ],
+   "tip": "Abacate maduro se amassa com facilidade; se estiver duro, deixe em temperatura ambiente por um dia.",
+   "table": {
+    "columns": [
+     "Receita",
+     "Ingredientes principais",
+     "Tempo"
+    ],
+    "rows": [
+     [
+      "Abacate com tomate",
+      "Abacate, tomate, sal, limão",
+      "5 min"
+     ],
+     [
+      "Ovo cozido com rúcula",
+      "Ovo cozido, rúcula, sal",
+      "3 min"
+     ],
+     [
+      "Omelete de forno em caneca",
+      "Ovo, espinafre, sal",
+      "2 min"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Dias 5 a 6: receitas com queijo e legumes",
+   "body": "Nos dias 5 e 6, as receitas usam queijo branco, cottage, pepino e cenoura. Uma tapioca de forma simples pode substituir o pão, mas como o foco do plano é sem pão, a sugestão é uma panqueca de ovo com queijo branco ralado, dobrada ao meio. Ela fica pronta em uma frigideira em cerca de 4 minutos.\n\nPara o café com legumes, corte pepino e cenoura em palitos e sirva com um pote de cottage temperado com sal e ervas. Essa combinação é rápida e não exige fogão. Se você tiver um pouco mais de tempo, asse a panqueca de ovo em fogo baixo até dourar levemente.",
+   "task": "Corte os legumes do dia 5 na noite anterior e guarde em um pote com um pouco de água, na geladeira.",
+   "points": [
+    "Panqueca de ovo: fogo baixo, 4 minutos",
+    "Legumes cortados: guardar em pote fechado",
+    "Cottage: temperar apenas na hora de servir"
+   ],
+   "example": "Ana cortou pepino e cenoura no domingo à noite e, na segunda, levou tudo pronto para comer no trabalho."
+  },
+  {
+   "title": "Dia 7: montagem de café completo em pouco tempo",
+   "body": "O último dia reúne as receitas mais completas da semana, combinando ovos, queijo, frutas e legumes em uma única refeição. A ideia é mostrar que o café sem pão pode ser tão completo e saciante quanto o tradicional. Monte um prato com ovos mexidos, um pote de frutas picadas e uma porção de queijo branco.\n\nEssa refeição leva cerca de 8 minutos. Para deixá-la ainda mais prática no dia seguinte, deixe as frutas picadas e o queijo separados na geladeira na noite anterior. Assim, na manhã, você só precisa esquentar os ovos.",
+   "task": "Monte o café do dia 7 completo e avalie quanto tempo levou do início ao fim.",
+   "points": [
+    "Ovos mexidos com pitada de sal",
+    "Frutas picadas da noite anterior",
+    "Queijo branco em cubos"
+   ],
+   "tip": "Se o tempo estiver curto, deixe os ovos batidos na geladeira em um pote fechado e só esquente na hora."
+  },
+  {
+   "title": "Preparo na noite anterior: o que deixar pronto",
+   "body": "O preparo na noite anterior é o que faz o plano funcionar nas manhãs corridas. Ao final do dia, dedique 10 minutos a deixar pronto o que puder: cortar legumes, lavar e secar folhas, montar potes de iogurte com fruta, cozinhar ovos e separar a aveia. Tudo deve ficar em recipientes fechados, na geladeira.\n\nNão deixe preparado algo que estrague rápido, como abacate já cortado, que escurece em poucas horas. Guarde os alimentos em vasilhas com tampa e etiquete com o dia da semana, principalmente se for preparar para mais de uma manhã.",
+   "task": "Reserve 10 minutos após o jantar e deixe pronto o que for indicado para o dia seguinte.",
+   "points": [
+    "Cortar legumes e guardar em pote fechado",
+    "Montar iogurte com fruta na véspera",
+    "Cozinhar ovos e resfriar antes de guardar"
+   ],
+   "tip": "Abacate deve ser cortado na hora; deixe-o inteiro até a manhã seguinte.",
+   "table": {
+    "columns": [
+     "Item",
+     "Pode preparar na véspera",
+     "Tempo de geladeira"
+    ],
+    "rows": [
+     [
+      "Ovos cozidos",
+      "Sim",
+      "Até 5 dias"
+     ],
+     [
+      "Legumes picados",
+      "Sim",
+      "Até 2 dias"
+     ],
+     [
+      "Abacate cortado",
+      "Não",
+      "Não recomendado"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Tabela de substituições do pão",
+   "body": "Quem costuma comer pão no café da manhã sente falta da textura e da praticidade. Por isso, este plano usa substitutos simples, que mantêm o café saciante e fácil de preparar. Ovos, queijo branco, frutas, legumes e abacate são boas alternativas, porque combinam bem com diferentes sabores e não exigem forno.\n\nUse a tabela abaixo para trocar o pão de forma rápida. A ideia é manter a mesma quantidade de proteína e fibras, sem depender de farinha refinada. Escolha a substituição que tiver em casa no momento.",
+   "task": "Escolha duas substituições da tabela e use-as em pelo menos três dias da semana.",
+   "points": [
+    "Ovos: versáteis e rápidos",
+    "Queijo branco: combina com legumes",
+    "Abacate: substitui a manteiga"
+   ],
+   "table": {
+    "columns": [
+     "Pão tradicional",
+     "Substituição",
+     "Como usar"
+    ],
+    "rows": [
+     [
+      "Pão francês",
+      "Ovos mexidos",
+      "Servir com tomate picado"
+     ],
+     [
+      "Torrada",
+      "Pepino em rodelas",
+      "Com cottage e sal"
+     ],
+     [
+      "Pão de forma",
+      "Panqueca de ovo",
+      "Dobrada com queijo branco"
+     ],
+     [
+      "Manteiga",
+      "Abacate amassado",
+      "Com limão e sal"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Erros comuns e como evitá-los",
+   "body": "O erro mais frequente é tentar fazer todas as receitas sem preparar nada na véspera, o que transforma a manhã em correria. Outro problema é comprar ingredientes demais e deixar que estraguem. Compre apenas o que está na lista e confira as quantidades para cada dia.\n\nTambém é comum tirar o ovo da geladeira e deixá-lo em temperatura ambiente por muito tempo. Mantenha ovos e laticínios refrigerados até o momento do preparo e consuma os alimentos dentro do prazo de validade. Se algum alimento estiver com cheiro ou aparência estranha, descarte.",
+   "task": "Revise a semana no fim de cada dia e anote qual erro apareceu, para corrigir no dia seguinte.",
+   "points": [
+    "Não deixe ovos fora da geladeira por muito tempo",
+    "Compre somente o que está na lista",
+    "Descarte alimentos com cheiro ou aparência alterados"
+   ]
+  },
+  {
+   "title": "Ajustes para quem tem restrições ou necessidades específicas",
+   "body": "Este plano foi pensado para pessoas saudáveis que querem variar o café da manhã. Se você tem alguma condição de saúde, como diabetes, alergia a ovos ou lactose, ou faz acompanhamento com nutricionista ou médico, consulte o profissional antes de seguir as receitas. Ajuste ingredientes e quantidades conforme a orientação recebida.\n\nNão há promessa de emagrecimento ou resultado específico com este plano. Ele é um recurso prático de organização e preparo, que pode ajudar a variar o café da manhã. Use-o como ferramenta de rotina, sem substituir orientação profissional.",
+   "task": "Se tiver alguma restrição, anote os ingredientes que precisa trocar e converse com seu profissional de saúde antes de começar.",
+   "points": [
+    "Consulte um profissional se tiver restrições alimentares",
+    "Troque ingredientes conforme orientação recebida",
+    "Este plano não substitui acompanhamento médico ou nutricional"
+   ]
+  },
+  {
+   "title": "Acompanhamento da semana e próximos passos",
+   "body": "Ao final dos 7 dias, avalie o que funcionou melhor: quais receitas ficaram mais rápidas, quais ingredientes sobraram e quais você repetiria. Use a ficha abaixo para anotar o tempo gasto em cada manhã e o que foi preparado na véspera. Com esses registros, fica fácil montar o plano da semana seguinte.\n\nRepetir as receitas que deram certo é o caminho mais prático para manter o hábito. Escolha três opções favoritas e alterne entre elas nas próximas semanas, trocando apenas quando sentir vontade de variar.",
+   "task": "Preencha a ficha de acompanhamento ao final do Dia 7 e escolha as três receitas que vai repetir na próxima semana.",
+   "points": [
+    "Anote o tempo gasto em cada manhã",
+    "Registre o que foi preparado na véspera",
+    "Escolha três receitas favoritas para repetir"
+   ],
+   "table": {
+    "columns": [
+     "Dia",
+     "Receita feita",
+     "Tempo gasto (min)",
+     "Preparo na véspera"
+    ],
+    "rows": [
+     [
+      "Dia 1",
+      "",
+      "",
+      ""
+     ],
+     [
+      "Dia 2",
+      "",
+      "",
+      ""
+     ],
+     [
+      "Dia 3",
+      "",
+      "",
+      ""
+     ],
+     [
+      "Dia 4",
+      "",
+      "",
+      ""
+     ]
+    ]
+   }
+  }
+ ],
+ "format": "manual",
+ "intro": "Se você quer variar o café da manhã sem pão, mas não tem tempo de manhã para pensar no que preparar, este plano resolve isso. Ele foi feito para quem precisa de algo prático, com ingredientes comuns de mercado e preparo rápido, mesmo em dias corridos.\n\nAqui você encontra uma sequência de 7 dias, com 3 opções por dia, uma lista de compras da semana e uma tabela para trocar o pão por alternativas simples. Basta seguir a ordem, separar os ingredientes e executar as receitas no tempo indicado.",
+ "closing": "Agora é só começar pelo Dia 1. Faça a lista de compras, reserve 10 minutos na noite anterior para deixar o que for possível pronto e siga o plano. Ao final da semana, escolha as receitas que mais funcionaram para você e repita nas próximas semanas."
+}

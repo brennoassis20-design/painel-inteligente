@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   // O Chromium do servidor vem compactado em node_modules/@sparticuz/chromium/bin; garante que vá junto na função.
   outputFileTracingIncludes: {
-    "/api/generate/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./lib/pdf-fonts/**"],
+    "/api/generate/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./lib/pdf-fonts/**", "./public/produto/fotos/**"],
     // Conteúdo dos 21 dias do Chama Acesa (lido do disco no servidor).
     "/api/membros/chama": ["./lib/chama-acesa/*.json"],
     "/api/chama-dev": ["./lib/chama-acesa/*.json"],

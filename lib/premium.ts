@@ -3,7 +3,7 @@
 // tabelas, registro), pede fotos reais por IA e o servidor diagrama em A4. Tudo roda com a chave OpenRouter do aluno:
 // o painel não guarda a chave (fica no navegador e vem no cabeçalho de cada pedido).
 import { languageOf } from "@/lib/locale";
-import { resolveDocumentPalette, type DocumentPalette, type DocumentProduct } from "@/lib/product-document";
+import type { PremiumBlock, PremiumEdition } from "@/lib/premium-render";
 import { requestAiJson, type ProductResult } from "@/lib/product-engine";
 
 export const PREMIUM_KEY_HEADER = "x-openrouter-key";
@@ -12,31 +12,7 @@ export const defaultPremiumImageModel = "google/gemini-3.1-flash-image";
 export const premiumModel = () => process.env.PREMIUM_MODEL?.trim() || defaultPremiumModel;
 export const premiumImageModel = () => process.env.PREMIUM_IMAGE_MODEL?.trim() || defaultPremiumImageModel;
 
-export type PremiumBlock =
-  | { type: "cards"; items: { title: string; badge?: string; aLabel?: string; a: string[]; bLabel?: string; b: string[]; tip?: string }[] }
-  | { type: "checklist"; title?: string; groups: { name: string; items: string[] }[] }
-  | { type: "table"; columns: string[]; rows: string[][] }
-  | { type: "steps"; items: { title: string; text: string }[] }
-  | { type: "tips"; items: { title: string; text: string }[] }
-  | { type: "swap"; title?: string; items: { from: string; to: string }[] }
-  | { type: "tracker"; title?: string; rows: string[]; fields: string[] }
-  | { type: "callout"; title: string; text: string }
-  | { type: "text"; text: string };
-
-export type PremiumPage = { tag: string; title: string; lead: string; photo?: string; blocks: PremiumBlock[] };
-
-export type PremiumEdition = {
-  version: 1;
-  createdAt: string;
-  cover: { tag: string; title: string; highlight: string; subtitle: string; badges: string[]; photo: string };
-  pages: PremiumPage[];
-  creativePhotos: string[];
-  closing: { title: string; text: string };
-  // Anúncios da Lâmpada de Ouro (rota /api/premium/ads): falam com o comprador final.
-  ads?: PremiumAd[];
-};
-
-export type PremiumAd = { angle: string; headline: string; support: string; photo: string; caption: string };
+export * from "@/lib/premium-render";
 
 // Fotos: capa (vertical), faixa do topo das páginas (larga) e fundos dos criativos (4:5).
 export type PremiumPhoto = { id: string; prompt: string; aspect: string };
@@ -250,166 +226,4 @@ Mantenha o mesmo produto e a mesma promessa; pode ajustar o título para ficar m
   const edition = normalizeEdition(raw);
   if (!edition) throw new Error("A IA não devolveu uma edição completa. Tente de novo.");
   return edition;
-}
-
-// ---------- Diagramação ----------
-
-const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-function blockHtml(block: PremiumBlock) {
-  switch (block.type) {
-    case "cards":
-      return block.items
-        .map(
-          (item) => `<div class="card${item.a.length && item.b.length ? "" : " one"}"><h3>${esc(item.title)}${item.badge ? `<span class="t">${esc(item.badge)}</span>` : ""}</h3>
-${item.a.length ? `<div><div class="lbl">${esc(item.aLabel || "")}</div><ul class="ing">${item.a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-${item.b.length ? `<div><div class="lbl">${esc(item.bLabel || "")}</div><ol class="st">${item.b.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
-${item.tip ? `<div class="dica">${esc(item.tip)}</div>` : ""}</div>`,
-        )
-        .join("");
-    case "checklist":
-      return `${block.title ? `<h4>${esc(block.title)}</h4>` : ""}<div class="cols${block.groups.length === 1 ? " c1" : ""}">${block.groups
-        .map((group) => `<div class="box-w"><div class="k sec">${esc(group.name)}</div>${group.items.map((it) => `<div class="chk"><span class="box"></span>${esc(it)}</div>`).join("")}</div>`)
-        .join("")}</div>`;
-    case "table":
-      return `<table class="tb"><thead><tr>${block.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${block.rows
-        .map((row) => `<tr>${row.map((cell, i) => `<td${i === 0 ? ' class="f"' : ""}>${esc(cell)}</td>`).join("")}</tr>`)
-        .join("")}</tbody></table>`;
-    case "steps":
-      return `<div class="steps">${block.items.map((item, i) => `<div class="stp"><span class="n">${i + 1}</span><div><b>${esc(item.title)}</b><p>${esc(item.text)}</p></div></div>`).join("")}</div>`;
-    case "tips":
-      return `<div class="tips">${block.items.map((item) => `<div class="tip"><b>${esc(item.title)}</b><p>${esc(item.text)}</p></div>`).join("")}</div>`;
-    case "swap":
-      return `${block.title ? `<h4>${esc(block.title)}</h4>` : ""}<table class="sw">${block.items.map((item) => `<tr><td class="from">${esc(item.from)}</td><td class="to"><span class="ar"></span>${esc(item.to)}</td></tr>`).join("")}</table>`;
-    case "tracker": {
-      const fields = block.fields.length ? block.fields : ["Feito"];
-      return `${block.title ? `<h4>${esc(block.title)}</h4>` : ""}<div class="trk">${block.rows
-        .map((row) => `<div class="tr"><b>${esc(row)}</b>${fields.map((f) => (/feito|hecho|ok/i.test(f) ? `<span class="fx"><span class="box"></span>${esc(f)}</span>` : `<span class="fl">${esc(f)}: <i></i></span>`)).join("")}</div>`)
-        .join("")}</div>`;
-    }
-    case "callout":
-      return `<div class="call"><div class="k">${esc(block.title)}</div><p>${esc(block.text)}</p></div>`;
-    case "text":
-      return `<p class="txt">${esc(block.text)}</p>`;
-  }
-}
-
-export const premiumFontFiles = [
-  { family: "M", file: "Manrope-normal-500.woff2", weight: "500" },
-  { family: "M", file: "Manrope-normal-700.woff2", weight: "700" },
-  { family: "M", file: "Manrope-normal-800.woff2", weight: "800" },
-  { family: "B", file: "BarlowCondensed-normal-800.woff2", weight: "800" },
-];
-
-function css(p: DocumentPalette) {
-  return `@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:M,sans-serif;color:${p.ink};-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pg{width:210mm;height:297mm;position:relative;overflow:hidden;background:${p.paper};page-break-after:always}
-.in{padding:14mm 15mm 16mm;transform-origin:top left}
-.k{font-family:B;font-weight:800;text-transform:uppercase;letter-spacing:.3px;line-height:.95}
-.tag{display:inline-block;background:${p.accent};color:#fff;font-weight:800;font-size:9.5pt;padding:1.8mm 4mm;border-radius:20mm}
-.ft{position:absolute;left:15mm;right:15mm;bottom:7mm;font-size:7.5pt;color:${p.muted};display:flex;justify-content:space-between}
-h2{font-family:B;font-weight:800;text-transform:uppercase;font-size:32pt;line-height:.95;margin-top:3.5mm}
-h4{font-size:12pt;font-weight:800;margin:6mm 0 2mm}
-.lead{font-size:10.5pt;color:${p.muted};margin-top:2.5mm;line-height:1.4;max-width:165mm}
-.band{height:62mm;position:relative}.band img{width:100%;height:100%;object-fit:cover;display:block}
-.band .lab{position:absolute;left:15mm;bottom:-7mm;background:${p.paper};border-radius:4mm 4mm 0 0;padding:3.5mm 6mm 0}
-.band + .in{padding-top:9mm}
-.card{background:#fff;border-radius:5mm;padding:4.5mm 6mm;margin-top:4mm;box-shadow:0 1mm 3mm rgba(0,0,0,.06);display:grid;grid-template-columns:60mm 1fr;gap:2mm 6mm;break-inside:avoid}
-.card.one{grid-template-columns:1fr}
-.card h3{grid-column:1/-1;font-size:13pt;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:4mm}
-.t{font-size:8.5pt;background:${p.soft};color:${p.accent};font-weight:800;padding:1mm 3mm;border-radius:10mm;white-space:nowrap}
-.lbl{font-size:7.5pt;font-weight:800;color:${p.accent};text-transform:uppercase;letter-spacing:.5px;margin-bottom:1mm}
-.ing li{list-style:none;font-size:9.3pt;margin:1mm 0;padding-left:5mm;position:relative;line-height:1.3}.ing li:before{content:'';position:absolute;left:0;top:1.1mm;width:2.5mm;height:2.5mm;border:.4mm solid ${p.accent};border-radius:.6mm}
-.st li{font-size:9.3pt;margin:1mm 0 1mm 4.5mm;line-height:1.35}
-.dica{grid-column:1/-1;font-size:8.8pt;color:${p.deep};font-weight:700;border-top:.3mm dashed ${p.line};padding-top:2mm;margin-top:1mm}
-.dica:before{content:'';display:inline-block;width:2mm;height:2mm;border-radius:50%;background:${p.accent};margin-right:2mm;vertical-align:.3mm}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:4.5mm;margin-top:5mm}.cols.c1{grid-template-columns:1fr}
-.box-w{background:#fff;border-radius:5mm;padding:4.5mm 6mm;break-inside:avoid}
-.sec{font-size:15pt;color:${p.accent};margin-bottom:2mm}
-.chk{font-size:9.8pt;margin:1.8mm 0;line-height:1.3}
-.box{display:inline-block;width:3.5mm;height:3.5mm;border:.45mm solid ${p.accent};border-radius:.8mm;margin-right:2.5mm;vertical-align:-.6mm;flex:none}
-.tb{border-collapse:collapse;width:100%;margin-top:5mm;background:#fff;border-radius:5mm;overflow:hidden}
-.tb th{text-align:left;font-size:7.5pt;text-transform:uppercase;letter-spacing:.5px;color:#fff;background:${p.deep};padding:2.8mm 3mm;font-weight:800}
-.tb td{padding:2.6mm 3mm;border-bottom:.3mm solid ${p.line};font-size:9.2pt;vertical-align:top;line-height:1.3}
-.tb td.f{font-weight:800;color:${p.accent}}
-.steps{margin-top:5mm;display:grid;gap:3mm}
-.stp{display:flex;gap:4mm;background:#fff;border-radius:4mm;padding:3.5mm 5mm;align-items:flex-start}
-.stp .n{flex:none;width:8mm;height:8mm;border-radius:50%;background:${p.accent};color:#fff;font-family:B;font-size:13pt;display:grid;place-items:center}
-.stp b{font-size:10.8pt}.stp p{font-size:9.3pt;color:${p.muted};margin-top:.8mm;line-height:1.38}
-.tips{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:5mm}
-.tip{background:${p.soft};border-radius:4mm;padding:4mm 5mm}.tip b{font-size:10.5pt;color:${p.deep}}.tip p{font-size:9.2pt;margin-top:1mm;line-height:1.38}
-.sw{border-collapse:collapse;width:100%;margin-top:3mm;background:#fff;border-radius:5mm;overflow:hidden}
-.sw td{padding:2.8mm 4mm;border-bottom:.3mm solid ${p.line};font-size:10pt}.sw .from{color:${p.muted};text-decoration:line-through;width:42%}.sw .to{font-weight:800}.ar{display:inline-block;width:2mm;height:2mm;border:solid ${p.accent};border-width:.6mm .6mm 0 0;transform:rotate(45deg);margin-right:3mm;vertical-align:.2mm}
-.trk{margin-top:4mm}.tr{background:#fff;border-radius:4mm;padding:3.2mm 5mm;display:flex;align-items:center;gap:6mm;margin:2.2mm 0;font-size:9.5pt}
-.tr b{font-size:10.8pt;min-width:30mm}.fl{flex:1;color:${p.muted};display:flex;gap:2mm}.fl i{flex:1;border-bottom:.3mm solid ${p.line}}.fx{display:flex;align-items:center;color:${p.muted}}
-.call{margin-top:6mm;background:${p.deep};color:${p.paper};border-radius:5mm;padding:6mm 8mm}.call .k{font-size:19pt;color:${p.soft}}.call p{font-size:10pt;line-height:1.5;margin-top:2mm}
-.txt{font-size:10.3pt;line-height:1.5;margin-top:4mm}
-.cover{background:${p.deep}}.cover img{width:100%;height:190mm;object-fit:cover;display:block}
-.cv{position:absolute;left:14mm;right:14mm;top:158mm;background:${p.paper};border-radius:6mm;padding:9mm 10mm}
-.cv .k{font-size:50pt;margin-top:4mm}.cv .hl{color:${p.accent}}
-.cv .sub{font-size:12.5pt;font-weight:700;margin-top:4mm;line-height:1.35}
-.cv .bd .ok:before{content:'';display:inline-block;width:1.4mm;height:2.6mm;border:solid ${p.accent};border-width:0 .6mm .6mm 0;transform:rotate(45deg);margin:0 2.2mm .4mm .5mm}
-.cv .bd{display:flex;flex-wrap:wrap;gap:3mm 6mm;margin-top:5mm;font-size:9.5pt;font-weight:800;color:${p.accent}}
-.toc{margin-top:7mm;display:grid;gap:2.4mm}.toc div{display:flex;align-items:baseline;gap:3mm;background:#fff;border-radius:3.5mm;padding:3mm 5mm;font-size:10.5pt;font-weight:700}
-.toc span{font-family:B;font-size:15pt;color:${p.accent};min-width:9mm}.toc em{margin-left:auto;font-style:normal;color:${p.muted};font-size:9pt}`;
-}
-
-// Texto fixo mínimo: o resto vem da IA no idioma do produto.
-const fixed = {
-  pt: { inside: "O que tem aqui", insideTag: "Seu kit completo", page: "pág." },
-  es: { inside: "Lo que tienes aquí", insideTag: "Tu kit completo", page: "pág." },
-};
-
-export function renderPremiumHtml(edition: PremiumEdition, product: DocumentProduct, images: Record<string, string>, fontCss: string) {
-  const palette = resolveDocumentPalette(product);
-  const t = fixed[languageOf(product) === "es" ? "es" : "pt"];
-  const footer = (n: number) => `<div class="ft"><span>${esc(edition.cover.title)}</span><span>${n}</span></div>`;
-  const { cover } = edition;
-  const hl = cover.highlight && cover.title.toLowerCase().endsWith(cover.highlight.toLowerCase()) ? cover.highlight : "";
-  const titleHtml = hl ? `${esc(cover.title.slice(0, cover.title.length - hl.length))}<br><span class="hl">${esc(cover.title.slice(-hl.length))}</span>` : esc(cover.title);
-  const pages: string[] = [];
-
-  pages.push(`<div class="pg cover">${images.capa ? `<img src="${images.capa}">` : `<div style="height:190mm;background:${palette.accent}"></div>`}
-<div class="cv">${cover.tag ? `<span class="tag">${esc(cover.tag)}</span>` : ""}<div class="k">${titleHtml}</div><div class="sub">${esc(cover.subtitle)}</div>
-<div class="bd">${cover.badges.map((b) => `<span class="ok">${esc(b)}</span>`).join("")}</div></div></div>`);
-
-  // Página 2: o que tem dentro (as páginas de conteúdo começam na 3).
-  pages.push(`<div class="pg"><div class="in"><span class="tag">${t.insideTag}</span><h2>${t.inside}</h2>${cover.subtitle ? `<div class="lead">${esc(cover.subtitle)}</div>` : ""}
-<div class="toc">${edition.pages.map((page, i) => `<div><span>${String(i + 1).padStart(2, "0")}</span>${esc(page.title)}<em>${t.page} ${i + 3}</em></div>`).join("")}</div></div>${footer(2)}</div>`);
-
-  edition.pages.forEach((page, index) => {
-    const photo = page.photo ? images[`pagina-${index + 1}`] : "";
-    const head = `${page.tag ? `<span class="tag">${esc(page.tag)}</span>` : ""}<h2>${esc(page.title)}</h2>${page.lead ? `<div class="lead">${esc(page.lead)}</div>` : ""}`;
-    const closing = index === edition.pages.length - 1 && edition.closing.text ? blockHtml({ type: "callout", title: edition.closing.title, text: edition.closing.text }) : "";
-    pages.push(
-      `<div class="pg">${photo ? `<div class="band"><img src="${photo}"></div>` : ""}<div class="in">${head}${page.blocks.map(blockHtml).join("")}${closing}</div>${footer(index + 3)}</div>`,
-    );
-  });
-
-  // Antes de imprimir: fotos viram JPEG menor (o PDF fica leve) e página que passou da folha encolhe até caber.
-  const script = `<script>
-window.__ready = (async () => {
-  await document.fonts.ready;
-  await Promise.all([...document.images].map(async (img) => {
-    await img.decode().catch(() => {});
-    if (!img.naturalWidth) return;
-    const scale = Math.min(1, 1500 / img.naturalWidth);
-    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    img.src = c.toDataURL('image/jpeg', 0.82); await img.decode().catch(() => {});
-  }));
-  const mm = 96 / 25.4;
-  for (const pg of document.querySelectorAll('.pg')) {
-    const inner = pg.querySelector('.in'); if (!inner) continue;
-    const limit = pg.clientHeight - 14 * mm;
-    const top = pg.getBoundingClientRect().top;
-    let z = 1;
-    while (inner.getBoundingClientRect().bottom - top > limit && z > 0.6) { z -= 0.03; inner.style.zoom = z; }
-  }
-  return true;
-})();
-</script>`;
-
-  return `<!doctype html><html lang="${languageOf(product) === "es" ? "es" : "pt-BR"}"><head><meta charset="utf-8"><style>${fontCss}${css(palette)}</style></head><body>${pages.join("")}${script}</body></html>`;
 }

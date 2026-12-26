@@ -21,8 +21,8 @@ function isProduct(value: unknown): value is DocumentProduct {
   );
 }
 
-// Renderiza o 01-produto-pronto.pdf com o template premium. O ZIP chama esta rota e, se ela falhar,
-// usa o PDF simples gerado no navegador.
+// Renderiza o 01-produto-pronto.pdf no padrão da Lâmpada de Ouro, com fotos do banco. Não usa IA nem gasta pedido:
+// serve também para baixar de novo um produto antigo. Se falhar, o painel tenta de novo e avisa.
 export async function POST(request: Request) {
   try {
     const user = await getUserFromRequest(request);
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       return jsonError("Acesso indisponivel para gerar o PDF.", 403, { accessStatus: error.status });
     }
 
-    console.error("PDF premium falhou.", error);
+    console.error("PDF do produto falhou.", error);
     return jsonError("Não foi possível gerar o PDF.", 500);
   }
 }

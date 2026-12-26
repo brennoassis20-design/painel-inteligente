@@ -8,11 +8,13 @@ import { LaunchChecklist, launchAdsItem, launchSaleItems, readLaunchDone } from 
 import { GoldLamp } from "./tools/GoldLamp";
 import { MentorChat } from "./tools/MentorChat";
 import { OPEN_SUGGEST_EVENT, PanelUpdates, type PanelUpdate } from "./tools/PanelUpdates";
-import { ProductMockup } from "./tools/ProductMockup";
+import { ProductCover, ProductMockup } from "./tools/ProductMockup";
+import { ProductPages } from "./tools/ProductPages";
+import { productCoverPhoto, productEditableHtml } from "./tools/product-files";
 import { ProfitCalculator } from "./tools/ProfitCalculator";
 import { SalesPageSetup, readOferta } from "./tools/SalesPageSetup";
 import { buildSalesPage, normalizeSalesExtras, withoutReadingWords, type OfertaConfig, type SalesPageExtras } from "@/lib/sales-page";
-import { googleFontCss, renderProductDocument, resolveDocumentStyle, type DocumentBlock } from "@/lib/product-document";
+import { resolveDocumentPalette, type DocumentBlock } from "@/lib/product-document";
 import { languageOf, withoutReadingWordsEs, type Market } from "@/lib/locale";
 import type { AdCopy as AiAdCopy, VideoScript } from "@/lib/product-engine";
 import { packImageExtensions, packPromptsText, type ProductPack } from "@/lib/pack";
@@ -596,39 +598,6 @@ function slugify(value: string) {
   );
 }
 
-function cleanPdfText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\x20-\x7E]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function pdfEscape(value: string) {
-  return cleanPdfText(value).replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)");
-}
-
-function wrapPdfText(value: string, maxLength: number) {
-  const words = cleanPdfText(value).split(" ").filter(Boolean);
-  const lines: string[] = [];
-  let current = "";
-
-  words.forEach((word) => {
-    const next = current ? `${current} ${word}` : word;
-
-    if (next.length > maxLength && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
-  });
-
-  if (current) lines.push(current);
-  return lines;
-}
-
 function buildCopyText(product: ProductResult) {
   const videoCreatives = buildVideoCreatives(product);
   const adCopies = buildAdCopies(product);
@@ -887,794 +856,62 @@ function buildPromptsText(product: ProductResult) {
   ].join("\n");
 }
 
-type ProjectTheme = {
-  name: string;
-  label: string;
-  accent: string;
-  accentInk: string;
-  bg: string;
-  surface: string;
-  ink: string;
-  muted: string;
-  coverA: string;
-  coverB: string;
-  soft: string;
-  border: string;
-};
-
-type ProductFormat = {
-  name: "protocol" | "checklist" | "playbook";
-  label: string;
-  pdfMapTitle: string;
-  pdfPromiseTitle: string;
-  pdfIntroTitle: string;
-  pdfIntroKicker: string;
-  pdfExecutionTitle: string;
-  pdfExecutionKicker: string;
-  pdfPracticeTitle: string;
-  pdfPracticeKicker: string;
-  pdfTrackerTitle: string;
-  pdfTrackerKicker: string;
-  pdfTrackerIntro: string;
-  landing: "guided" | "direct" | "editorial";
-};
-
-type VisualDirection = {
-  label: string;
-  coverStyle: string;
-  internalStyle: string;
-  contentArchitecture: string;
-  imagePrompt: string;
-};
-
-const projectThemes: ProjectTheme[] = [
-  {
-    name: "alimentacao",
-    label: "Cozinha lucrativa",
-    accent: "#f59e0b",
-    accentInk: "#2d1600",
-    bg: "#fff8ed",
-    surface: "#ffffff",
-    ink: "#26180b",
-    muted: "#7b6244",
-    coverA: "#542713",
-    coverB: "#d97706",
-    soft: "#fff0cf",
-    border: "#f5c46c",
-  },
-  {
-    name: "beleza",
-    label: "Beleza prática",
-    accent: "#ec4899",
-    accentInk: "#37051f",
-    bg: "#fff5fa",
-    surface: "#ffffff",
-    ink: "#2a101d",
-    muted: "#815166",
-    coverA: "#4a1530",
-    coverB: "#db2777",
-    soft: "#ffe4f1",
-    border: "#f9a8d4",
-  },
-  {
-    name: "saude",
-    label: "Rotina saudável",
-    accent: "#22c55e",
-    accentInk: "#06230f",
-    bg: "#f2fbf5",
-    surface: "#ffffff",
-    ink: "#112016",
-    muted: "#55705e",
-    coverA: "#12351f",
-    coverB: "#16a34a",
-    soft: "#dff7e8",
-    border: "#86efac",
-  },
-  {
-    name: "financas",
-    label: "Plano financeiro",
-    accent: "#38bdf8",
-    accentInk: "#042433",
-    bg: "#f1f9ff",
-    surface: "#ffffff",
-    ink: "#0b1b24",
-    muted: "#4d6a7a",
-    coverA: "#0b2a3a",
-    coverB: "#0284c7",
-    soft: "#d9f1ff",
-    border: "#7dd3fc",
-  },
-  {
-    name: "renda",
-    label: "Oferta campea",
-    accent: "#d9ff57",
-    accentInk: "#172009",
-    bg: "#f8faef",
-    surface: "#ffffff",
-    ink: "#172009",
-    muted: "#66724d",
-    coverA: "#172009",
-    coverB: "#5d7226",
-    soft: "#efffba",
-    border: "#d9ff57",
-  },
-];
-
-function resolveProjectTheme(product: ProductResult) {
-  const value = `${product.title} ${product.subtitle} ${product.promise}`.toLowerCase();
-
-  if (/marmita|bolo|pote|comida|receita|cozinha|aliment/i.test(value)) return projectThemes[0];
-  if (/beleza|skincare|pele|maquiagem|cabelo|estet/i.test(value)) return projectThemes[1];
-  if (/saude|alongamento|dor|corpo|fitness|treino|postura/i.test(value)) return projectThemes[2];
-  if (/finan|dinheiro|divida|gasto|orcamento|invest/i.test(value)) return projectThemes[3];
-
-  return projectThemes[4];
-}
-
-function resolveProductFormat(product: ProductResult): ProductFormat {
-  const value = `${product.title} ${product.subtitle} ${product.promise} ${product.modules.join(" ")}`.toLowerCase();
-
-  if (/checklist|lista|fornecedor|skincare|pele|beleza|validacao|curadoria/i.test(value)) {
-    return {
-      name: "checklist",
-      label: "Checklist operacional",
-      pdfMapTitle: "CHECKLIST MESTRE",
-      pdfPromiseTitle: "PROMESSA E CRITÉRIOS",
-      pdfIntroTitle: "Como validar a entrega",
-      pdfIntroKicker: "validacao",
-      pdfExecutionTitle: "Blocos de verificação",
-      pdfExecutionKicker: "checklist",
-      pdfPracticeTitle: "Checklist de aplicação",
-      pdfPracticeKicker: "execucao",
-      pdfTrackerTitle: "Controle rápido",
-      pdfTrackerKicker: "progresso",
-      pdfTrackerIntro: "Marque cada item concluido e registre o que ainda precisa ser ajustado antes da próxima aplicação.",
-      landing: "direct",
-    };
-  }
-
-  if (/mapa|guia|financeir|organizacao|orcamento|dinheiro|plano de acao|gestao/i.test(value)) {
-    return {
-      name: "playbook",
-      label: "Playbook prático",
-      pdfMapTitle: "MAPA DE DECISÃO",
-      pdfPromiseTitle: "DIREÇÃO DA ENTREGA",
-      pdfIntroTitle: "Ponto de partida",
-      pdfIntroKicker: "diagnostico",
-      pdfExecutionTitle: "Plano de ação",
-      pdfExecutionKicker: "prioridades",
-      pdfPracticeTitle: "Quadro de decisão",
-      pdfPracticeKicker: "aplicacao",
-      pdfTrackerTitle: "Plano de acompanhamento",
-      pdfTrackerKicker: "revisao",
-      pdfTrackerIntro: "Use o quadro para acompanhar decisões, ajustes e próximas ações. A cada ciclo, revise o que gerou mais clareza.",
-      landing: "editorial",
-    };
-  }
-
-  return {
-    name: "protocol",
-    label: "Protocolo guiado",
-    pdfMapTitle: "MAPA DA ENTREGA",
-    pdfPromiseTitle: "PROMESSA",
-    pdfIntroTitle: "Antes de começar",
-    pdfIntroKicker: "preparacao",
-    pdfExecutionTitle: "Plano de execução",
-    pdfExecutionKicker: "passo a passo",
-    pdfPracticeTitle: "Fichas práticas",
-    pdfPracticeKicker: "aplicacao",
-    pdfTrackerTitle: "Plano de acompanhamento",
-    pdfTrackerKicker: "acompanhamento",
-    pdfTrackerIntro: "Use esta página para acompanhar consistência. Marque cada dia concluido e anote rapidamente o que mudou.",
-    landing: "guided",
-  };
-}
-
-function resolveVisualDirection(product: ProductResult, format = resolveProductFormat(product)): VisualDirection {
-  const value = `${product.title} ${product.subtitle} ${product.promise}`.toLowerCase();
-
-  if (format.name === "checklist") {
-    return {
-      label: "Catálogo premium de oportunidades",
-      coverStyle: "Capa comercial forte, com sensação de anúncio, mockup do produto, chamada grande e contraste alto.",
-      internalStyle: "Páginas em grade, divisórias por categoria, fichas curtas, campos de verificação e visual de diretório.",
-      contentArchitecture: "Aviso inicial, recomendações de segurança, categorias, catálogo principal, critérios de escolha e controle de aplicação.",
-      imagePrompt: `Capa premium para produto digital sobre ${product.title}, estilo catálogo comercial, pessoa feliz segurando caixa ou produto, fundo de deposito ou loja, contraste alto, textos grandes, cores fortes, visual de venda.`,
-    };
-  }
-
-  if (format.name === "playbook" || /noiva|casamento|decoracao|beleza|organiza/i.test(value)) {
-    return {
-      label: "Guia editorial ilustrado",
-      coverStyle: "Capa elegante com imagem central do nicho, tipografia editorial grande, respiro e atmosfera aspiracional.",
-      internalStyle: "Capítulos longos, páginas com imagem de abertura, tabelas, comparativos, cronogramas e blocos de dica.",
-      contentArchitecture: "Introdução narrativa, capítulos, exemplos práticos, tabelas de decisão, cronogramas e checklist final.",
-      imagePrompt: `Capa editorial elegante para guia chamado ${product.title}, imagem realista ligada ao nicho, luz natural, composição premium, tipografia sofisticada, fundo limpo, visual de revista.`,
-    };
-  }
-
-  return {
-    label: "Manual prático guiado",
-    coverStyle: "Capa objetiva de manual, promessa clara, blocos visuais fortes e sensação de acompanhamento passo a passo.",
-    internalStyle: "Sequência de etapas, fichas práticas, plano de dias, páginas de registro e checklist de progresso.",
-    contentArchitecture: "Preparação, passo a passo, fichas de aplicação, acompanhamento e revisão final.",
-    imagePrompt: `Capa de manual prático para ${product.title}, visual limpo e moderno, pessoa aplicando a rotina, elementos de checklist e progresso, cores do nicho, composição profissional.`,
-  };
-}
-
-function hexToRgb(hex: string) {
-  const clean = hex.replace("#", "");
-  const value = Number.parseInt(clean, 16);
-  return {
-    r: (value >> 16) & 255,
-    g: (value >> 8) & 255,
-    b: value & 255,
-  };
-}
-
-function hexToPdfRgb(hex: string) {
-  const { r, g, b } = hexToRgb(hex);
-  return `${(r / 255).toFixed(3)} ${(g / 255).toFixed(3)} ${(b / 255).toFixed(3)}`;
-}
-
 function buildReviewText(product: ProductResult) {
-  const theme = resolveProjectTheme(product);
-  const format = resolveProductFormat(product);
-  const visual = resolveVisualDirection(product, format);
-
   return [
     `REVISÃO DA ENTREGA - ${product.title}`,
     "",
-    "Status: pacote gerado com produto, copy, página de vendas, prompts e dados do projeto.",
-    "",
-    "Direção visual aplicada",
-    `- Tema: ${theme.label}`,
-    `- Formato do pacote: ${format.label}`,
-    `- Direção criativa: ${visual.label}`,
-    `- Cor principal: ${theme.accent}`,
-    `- Fundo do produto: ${theme.bg}`,
-    `- Capa: ${visual.coverStyle}`,
-    `- Interno: ${visual.internalStyle}`,
-    "",
-    "Checklist de coerência",
+    "Antes de vender, confira:",
+    "- Abra o 01-produto-pronto.pdf e veja todas as páginas, da capa ao fim.",
     `- Promessa principal: ${product.promise}`,
-    `- Headline da página: ${product.salesPage.headline}`,
-    `- CTA principal: ${product.copyBlocks.cta}`,
-    "- Conferir se o exemplo, a promessa e a página falam com o mesmo público.",
-    "- Antes de publicar, inserir link de checkout real nos botões da página HTML.",
+    `- Título da página de vendas: ${product.salesPage.headline}`,
+    `- Texto do botão: ${product.copyBlocks.cta}`,
+    "- O exemplo, a promessa e a página falam com o mesmo público?",
+    "- Coloque o link do seu checkout nos botões da página de vendas.",
+    "- Quer mudar algum texto? Abra o 02-produto-editavel.html, edite e salve em PDF.",
   ].join("\n");
 }
 
 function buildVisualDirectionText(product: ProductResult) {
-  const theme = resolveProjectTheme(product);
-  const format = resolveProductFormat(product);
-  const visual = resolveVisualDirection(product, format);
-
+  const palette = resolveDocumentPalette(product);
   return [
-    `DIREÇÃO VISUAL - ${product.title}`,
+    `VISUAL DO PRODUTO - ${product.title}`,
     "",
-    `Formato: ${format.label}`,
-    `Direção criativa: ${visual.label}`,
-    `Tema de cor: ${theme.label}`,
-    `Cor principal: ${theme.accent}`,
+    "Capa: foto do assunto em cima e cartão claro com o título embaixo.",
+    "Páginas: cartões, quadros para preencher, tarefas para marcar e fotos do assunto.",
     "",
-    "Capa",
-    visual.coverStyle,
+    "Cores (use as mesmas nos anúncios e na página):",
+    `- Destaque: ${palette.accent}`,
+    `- Escura: ${palette.deep}`,
+    `- Fundo: ${palette.paper}`,
     "",
-    "Páginas internas",
-    visual.internalStyle,
-    "",
-    "Arquitetura do conteúdo",
-    visual.contentArchitecture,
-    "",
-    "Prompt sugerido para imagem de capa",
-    visual.imagePrompt,
+    "Fontes: Barlow Condensed nos títulos e Manrope nos textos (as duas são gratuitas no Google Fonts).",
   ].join("\n");
 }
 
-// 02-produto-editavel.html: mesmo template do PDF premium, editável no navegador.
-function buildProductHtml(product: ProductResult) {
-  return renderProductDocument(product, { fontCss: googleFontCss(resolveDocumentStyle(product)), target: "html" });
-}
+const pdfErrorMessage = "Não deu para montar o PDF agora. Seu produto está salvo: espere um minuto e toque em Baixar tudo. Não gasta outro pedido.";
 
-// 01-produto-pronto.pdf vem do servidor (template premium). Se a rota falhar, o ZIP usa o PDF simples.
-async function fetchPremiumPdf(product: ProductResult, token: string) {
-  try {
-    const response = await fetch("/api/generate/pdf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ product }),
-    });
-    if (!response.ok || response.headers.get("content-type") !== "application/pdf") return null;
-    const pdf = new Uint8Array(await response.arrayBuffer());
-    // Só usa o PDF se ele chegou inteiro (começa com %PDF e termina com %%EOF).
-    const head = new TextDecoder().decode(pdf.subarray(0, 5));
-    const tail = new TextDecoder().decode(pdf.subarray(Math.max(0, pdf.length - 1024)));
-    return head === "%PDF-" && tail.includes("%%EOF") ? pdf : null;
-  } catch {
-    return null;
-  }
-}
-
-function buildProductPdf(product: ProductResult) {
-  const theme = resolveProjectTheme(product);
-  const format = resolveProductFormat(product);
-  const pages: { body: string[]; dark: boolean }[] = [];
-  const width = 595;
-  const height = 842;
-  const margin = 46;
-  const bottomLimit = 74;
-  const dark = hexToPdfRgb(theme.coverA);
-  const mid = hexToPdfRgb(theme.coverB);
-  const accent = hexToPdfRgb(theme.accent);
-  const accentInk = hexToPdfRgb(theme.accentInk);
-  const soft = hexToPdfRgb(theme.soft);
-  const ink = hexToPdfRgb(theme.ink);
-  const surface = hexToPdfRgb(theme.surface);
-  const cream = "0.972 0.961 0.920";
-  const muted = "0.420 0.455 0.390";
-
-  const rect = (x: number, y: number, w: number, h: number, color: string) => `${color} rg ${x} ${y} ${w} ${h} re f`;
-  const strokeRect = (x: number, y: number, w: number, h: number, color: string) =>
-    `${color} RG ${x} ${y} ${w} ${h} re S`;
-  const text = (value: string, x: number, y: number, size = 12, color = ink, font = "F1") =>
-    `BT ${color} rg /${font} ${size} Tf ${x} ${y} Td (${pdfEscape(value)}) Tj ET`;
-  const wrappedText = (value: string, x: number, y: number, size = 12, lineWidth = 70, gap = 17, color = ink, font = "F1") =>
-    wrapPdfText(value, lineWidth)
-      .map((line, index) => text(line, x, y - index * gap, size, color, font))
-      .join("\n");
-  const footer = (page: number, darkPage = false) =>
-    `${text(product.title.toUpperCase(), margin, 28, 7, darkPage ? "0.820 0.860 0.800" : muted, "F1")}\n${text(
-      String(page).padStart(2, "0"),
-      536,
-      28,
-      7,
-      darkPage ? "0.820 0.860 0.800" : muted,
-      "F1",
-    )}`;
-  const commercialPattern = /(copy|pagina de vendas|landing|checkout|anuncio|prompt|trafego pago|publicar)/i;
-  const deliveryItems = product.productBlueprint.filter((item) => !commercialPattern.test(item));
-  const overviewItems = (deliveryItems.length >= 3 ? deliveryItems : product.modules).slice(0, 6);
-  const contentItems = product.productContent.length ? product.productContent : [
-    {
-      title: "Primeiro passo",
-      body: product.promise,
-      task: "Execute a primeira ação e registre o resultado.",
-    },
-  ];
-  const trackedDays = /21/.test(
-    `${product.title} ${product.subtitle} ${product.promise} ${product.modules.join(" ")} ${product.productBlueprint.join(" ")} ${product.productContent
-      .map((block) => `${block.title} ${block.body} ${block.task}`)
-      .join(" ")}`,
-  )
-    ? 21
-    : 7;
-
-  const pushStaticPage = (body: string[], darkPage = false) => {
-    pages.push({ body, dark: darkPage });
-  };
-
-  const drawTitle = (body: string[], titleValue: string, x: number, y: number, size = 30, color = ink, maxChars = 22) => {
-    const lines = wrapPdfText(titleValue.toUpperCase(), maxChars).slice(0, 5);
-    lines.forEach((line, index) => body.push(text(line, x, y - index * (size + 6), size, color, "F2")));
-    return y - lines.length * (size + 6);
-  };
-
-  if (format.name === "checklist") {
-    pushStaticPage(
-      [
-        rect(0, 0, width, height, "0.120 0.105 0.190"),
-        rect(0, 0, width, 120, "0.040 0.035 0.055"),
-        rect(344, 0, 251, height, "0.430 0.310 0.080"),
-        rect(52, 500, 176, 230, accent),
-        strokeRect(52, 500, 176, 230, "1 1 1"),
-        rect(72, 674, 136, 24, "0.040 0.035 0.055"),
-        text("CATÁLOGO PREMIUM", 82, 682, 8, "1 1 1", "F2"),
-        ...wrapPdfText(product.title.toUpperCase(), 13)
-          .slice(0, 5)
-          .map((line, index) => text(line, 72, 636 - index * 24, 20, accentInk, "F2")),
-        rect(306, 626, 214, 40, accent),
-        text("CAMPEÃO", 326, 641, 18, accentInk, "F2"),
-        ...wrapPdfText(product.title.toUpperCase(), 15)
-          .slice(0, 5)
-          .map((line, index) => text(line, 258, 548 - index * 32, 27, "1 1 1", "F2")),
-        rect(82, 248, 332, 34, accent),
-        text("NÃO PERCA TEMPO PESQUISANDO", 102, 260, 13, accentInk, "F2"),
-        wrappedText(product.promise, margin, 202, 13, 56, 18, "1 1 1", "F1"),
-        rect(margin, 132, 16, 16, accent),
-        text("Categorias, critérios e controle de aplicação", margin + 28, 135, 11, "1 1 1", "F2"),
-      ],
-      true,
-    );
-  } else if (format.name === "playbook") {
-    pushStaticPage(
-      [
-        rect(0, 0, width, height, "0.945 0.890 0.815"),
-        rect(0, 0, width, 320, "0.882 0.775 0.650"),
-        rect(70, 204, 456, 360, soft),
-        rect(98, 232, 400, 304, "0.980 0.950 0.900"),
-        rect(176, 274, 244, 210, mid),
-        text("Guia", 170, 682, 58, "0.330 0.230 0.210", "F3"),
-        ...wrapPdfText(product.title, 20)
-          .slice(0, 4)
-          .map((line, index) => text(line, 86, 632 - index * 34, 29, "0.330 0.270 0.220", "F2")),
-        wrappedText(product.promise, 88, 152, 15, 54, 21, "0.330 0.270 0.220", "F1"),
-        text("DIREÇÃO EDITORIAL", 88, 104, 10, "0.330 0.270 0.220", "F2"),
-      ],
-      false,
-    );
-  } else {
-    pushStaticPage(
-      [
-        rect(0, 0, width, height, dark),
-        rect(392, 0, 203, height, mid),
-        rect(margin, 618, 158, 32, accent),
-        text(format.label.toUpperCase(), margin + 14, 629, 10, accentInk, "F2"),
-        ...wrapPdfText(product.title.toUpperCase(), 18)
-          .slice(0, 6)
-          .map((line, index) => text(line, margin, 554 - index * 35, 29, "1 1 1", "F2")),
-        wrappedText(product.promise, margin, 304, 13, 34, 19, "1 1 1", "F1"),
-        rect(margin, 204, 16, 16, accent),
-        text("Produto final pronto para aplicar", margin + 28, 207, 11, "1 1 1", "F2"),
-        rect(margin, 170, 16, 16, accent),
-        text("Plano prático com acompanhamento", margin + 28, 173, 11, "1 1 1", "F2"),
-        rect(margin, 136, 16, 16, accent),
-        text("Checklist de progresso", margin + 28, 139, 11, "1 1 1", "F2"),
-      ],
-      true,
-    );
-  }
-
-  pushStaticPage(
-    [
-      rect(0, 0, width, height, cream),
-      text(format.pdfMapTitle, margin, 724, 28, ink, "F2"),
-      wrappedText(product.subtitle, margin, 678, 13, 70, 18, ink, "F1"),
-      ...product.modules.slice(0, 6).map((item, index) => {
-        const y = 586 - index * 66;
-        return [
-          rect(margin, y, 38, 38, accent),
-          text(String(index + 1).padStart(2, "0"), margin + 10, y + 13, 12, accentInk, "F2"),
-          wrappedText(item, margin + 58, y + 21, 12, 58, 16, ink, "F2"),
-          strokeRect(margin + 58, y - 8, 392, 1, "0.820 0.805 0.730"),
-        ].join("\n");
-      }),
-      rect(margin, 82, width - margin * 2, 78, soft),
-      text("Como usar", margin + 20, 126, 14, dark, "F2"),
-      wrappedText(format.name === "checklist" ? "Use a entrega como uma sequência de marcação: validar, executar, revisar e ajustar antes de avançar." : "Siga as etapas na ordem, marque o progresso e revise a execução no fim do período recomendado.", margin + 20, 104, 11, 66, 15, ink, "F1"),
-    ],
-    false,
-  );
-
-  pushStaticPage(
-    [
-      rect(0, 0, width, height, dark),
-      text(format.pdfPromiseTitle, margin, 724, 16, "1 1 1", "F2"),
-      ...wrapPdfText(product.title.toUpperCase(), 23)
-        .slice(0, 5)
-        .map((line, index) => text(line, margin, 684 - index * 34, 28, "1 1 1", "F2")),
-      wrappedText(product.promise, margin, 486, 13, 68, 19, "1 1 1", "F1"),
-      rect(margin, 218, width - margin * 2, 172, cream),
-      text(format.name === "playbook" ? "O que orienta a decisão" : "O que você vai encontrar", margin + 24, 352, 15, dark, "F2"),
-      ...overviewItems.slice(0, 5).map((item, index) =>
-        [
-          rect(margin + 24, 314 - index * 35, 14, 14, accent),
-          wrappedText(item, margin + 50, 316 - index * 35, 11, 58, 14, ink, "F1"),
-        ].join("\n"),
-      ),
-    ],
-    true,
-  );
-
-  let currentBody: string[] = [];
-  let currentY = 0;
-  let currentHeading = "";
-
-  const startFlowPage = (heading: string, kicker = "") => {
-    currentHeading = heading;
-    currentBody = [rect(0, 0, width, height, cream)];
-    pages.push({ body: currentBody, dark: false });
-    currentY = height - 74;
-
-    if (kicker) {
-      currentBody.push(text(kicker.toUpperCase(), margin, currentY, 10, accent, "F2"));
-      currentY -= 24;
+// 01-produto-pronto.pdf vem do servidor. Se falhar, tenta de novo; nunca entrega um PDF fora do padrão.
+async function fetchProductPdf(product: ProductResult, token: string) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt) await new Promise((resolve) => window.setTimeout(resolve, attempt * 2000));
+    try {
+      const response = await fetch("/api/generate/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ product }),
+      });
+      if (response.ok && response.headers.get("content-type") === "application/pdf") {
+        const pdf = new Uint8Array(await response.arrayBuffer());
+        // Só usa o PDF se ele chegou inteiro (começa com %PDF e termina com %%EOF).
+        const head = new TextDecoder().decode(pdf.subarray(0, 5));
+        const tail = new TextDecoder().decode(pdf.subarray(Math.max(0, pdf.length - 1024)));
+        if (head === "%PDF-" && tail.includes("%%EOF")) return pdf;
+      }
+    } catch {
+      // Sem resposta: tenta de novo.
     }
-
-    currentY = drawTitle(currentBody, heading, margin, currentY, 27, ink, 22) - 8;
-  };
-
-  const ensureSpace = (needed: number) => {
-    if (currentY - needed < bottomLimit) startFlowPage(currentHeading, "continuacao");
-  };
-
-  const addParagraph = (value: string, size = 12, maxChars = 72, gap = 16, color = ink, font = "F1") => {
-    const lines = wrapPdfText(value, maxChars);
-    ensureSpace(lines.length * gap + 16);
-    lines.forEach((line, index) => currentBody.push(text(line, margin, currentY - index * gap, size, color, font)));
-    currentY -= lines.length * gap + 14;
-  };
-
-  const addBulletList = (items: string[]) => {
-    items.forEach((item) => {
-      const lines = wrapPdfText(item, 64);
-      ensureSpace(Math.max(32, lines.length * 15 + 12));
-      currentBody.push(rect(margin + 6, currentY - 10, 13, 13, accent));
-      lines.forEach((line, index) => currentBody.push(text(line, margin + 34, currentY - index * 15, 11, ink, "F1")));
-      currentY -= Math.max(32, lines.length * 15 + 10);
-    });
-    currentY -= 6;
-  };
-
-  const addSectionCard = (label: string, titleValue: string, bodyValue: string, taskValue: string) => {
-    const titleLines = wrapPdfText(titleValue.toUpperCase(), 48);
-    const bodyLines = wrapPdfText(bodyValue, 70);
-    const taskLines = wrapPdfText(taskValue, 62);
-    const boxHeight = Math.min(610, 46 + titleLines.length * 17 + bodyLines.length * 14 + taskLines.length * 14 + 72);
-
-    ensureSpace(boxHeight + 20);
-    currentBody.push(rect(margin, currentY - boxHeight + 18, width - margin * 2, boxHeight, surface));
-    currentBody.push(strokeRect(margin, currentY - boxHeight + 18, width - margin * 2, boxHeight, "0.860 0.850 0.780"));
-    currentBody.push(rect(margin + 18, currentY - 20, 72, 28, accent));
-    currentBody.push(text(label.toUpperCase(), margin + 30, currentY - 10, 9, accentInk, "F2"));
-
-    let innerY = currentY - 10;
-    titleLines.forEach((line, index) => currentBody.push(text(line, margin + 112, innerY - index * 17, 13, dark, "F2")));
-    innerY -= titleLines.length * 17 + 10;
-    bodyLines.forEach((line, index) => currentBody.push(text(line, margin + 112, innerY - index * 14, 10, ink, "F1")));
-    innerY -= bodyLines.length * 14 + 18;
-    currentBody.push(rect(margin + 112, innerY - taskLines.length * 14 - 12, 344, taskLines.length * 14 + 24, soft));
-    currentBody.push(text("AÇÃO", margin + 128, innerY - 2, 9, dark, "F2"));
-    taskLines.forEach((line, index) => currentBody.push(text(line, margin + 128, innerY - 18 - index * 14, 10, ink, "F2")));
-    currentY -= boxHeight + 18;
-  };
-
-  const addDirectoryGrid = (items: string[]) => {
-    const cols = 3;
-    const gap = 16;
-    const cardW = (width - margin * 2 - gap * (cols - 1)) / cols;
-    const cardH = 86;
-
-    items.slice(0, 12).forEach((item, index) => {
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      const x = margin + col * (cardW + gap);
-      const y = currentY - row * (cardH + 22);
-      const lines = wrapPdfText(item, 20).slice(0, 3);
-
-      currentBody.push(rect(x, y - cardH, cardW, cardH, surface));
-      currentBody.push(strokeRect(x, y - cardH, cardW, cardH, "0.740 0.620 0.300"));
-      currentBody.push(rect(x, y - 24, cardW, 24, accent));
-      currentBody.push(text(`ITEM ${String(index + 1).padStart(2, "0")}`, x + 10, y - 16, 8, accentInk, "F2"));
-      lines.forEach((line, lineIndex) => currentBody.push(text(line, x + 10, y - 44 - lineIndex * 13, 9, ink, "F2")));
-      currentBody.push(text("Validar contato, margem e primeiro pedido", x + 10, y - 74, 6.8, muted, "F1"));
-    });
-
-    currentY -= Math.ceil(Math.min(items.length, 12) / cols) * (cardH + 22) + 12;
-  };
-
-  const addEditorialTable = (rows: { left: string; right: string }[]) => {
-    const tableW = width - margin * 2;
-    const leftW = 160;
-    const rowH = 82;
-    currentBody.push(rect(margin, currentY - 32, tableW, 32, dark));
-    currentBody.push(text("DECISÃO", margin + 14, currentY - 20, 9, "1 1 1", "F2"));
-    currentBody.push(text("PRÓXIMA AÇÃO", margin + leftW + 24, currentY - 20, 9, "1 1 1", "F2"));
-    currentY -= 32;
-
-    rows.forEach((row, index) => {
-      ensureSpace(rowH + 14);
-      currentBody.push(rect(margin, currentY - rowH, tableW, rowH, index % 2 ? "0.925 0.920 0.860" : surface));
-      currentBody.push(strokeRect(margin, currentY - rowH, tableW, rowH, "0.850 0.835 0.770"));
-      currentBody.push(strokeRect(margin + leftW, currentY - rowH, 1, rowH, "0.850 0.835 0.770"));
-      currentBody.push(wrappedText(row.left, margin + 14, currentY - 28, 11, 20, 15, dark, "F2"));
-      currentBody.push(wrappedText(row.right, margin + leftW + 24, currentY - 28, 10, 44, 14, ink, "F1"));
-      currentY -= rowH;
-    });
-
-    currentY -= 18;
-  };
-
-  startFlowPage(format.pdfIntroTitle, format.pdfIntroKicker);
-  addParagraph(
-    format.name === "checklist"
-      ? "Leia os critérios, marque o que já está pronto e use os itens pendentes como ordem de execução."
-      : "Prepare o ambiente, leia a promessa principal e execute a primeira versão sem tentar aperfeiçoar tudo antes de aplicar.",
-    12,
-    70,
-  );
-  addBulletList(overviewItems);
-  addParagraph(
-    format.name === "playbook"
-      ? "Regra simples: uma boa decisão precisa deixar claro o que fazer agora, o que ignorar e quando revisar."
-      : "Regra simples: se uma etapa não gerar uma ação clara, transforme-a em um passo menor antes de continuar.",
-    12,
-    70,
-    16,
-    dark,
-    "F2",
-  );
-
-  if (format.name === "checklist") {
-    startFlowPage("Catálogo por categorias", "diretorio");
-    addParagraph("Este modelo funciona como um diretório consultivo: organize as melhores oportunidades por categoria, critério de compra, margem e primeiro teste recomendado.", 12, 70);
-    addDirectoryGrid([...overviewItems, ...contentItems.map((block) => block.title), ...contentItems.map((block) => block.task)]);
   }
-
-  if (format.name === "playbook") {
-    startFlowPage("Capítulo de contexto", "guia editorial");
-    currentBody.push(rect(margin, currentY - 130, width - margin * 2, 130, mid));
-    currentBody.push(rect(margin + 22, currentY - 104, 160, 58, cream));
-    currentBody.push(text("CENÁRIO", margin + 44, currentY - 70, 16, dark, "F2"));
-    currentY -= 162;
-    addParagraph("Antes de aplicar qualquer plano, e preciso entender o cenário. Este formato combina explicação, exemplos, tabelas e decisões práticas para conduzir a aplicação com mais profundidade.", 12, 70);
-    addEditorialTable(
-      contentItems.slice(0, 5).map((block) => ({
-        left: block.title,
-        right: block.task,
-      })),
-    );
-  }
-
-  startFlowPage(format.pdfExecutionTitle, format.pdfExecutionKicker);
-  contentItems.forEach((block, index) => {
-    const label = format.name === "checklist" ? `item ${index + 1}` : format.name === "playbook" ? `ação ${index + 1}` : `passo ${index + 1}`;
-    addSectionCard(label, block.title, block.body, block.task);
-  });
-
-  startFlowPage(format.pdfPracticeTitle, format.pdfPracticeKicker);
-  if (format.name === "checklist") {
-    [...overviewItems, ...contentItems.map((block) => block.task)].slice(0, 10).forEach((item, index) => {
-      const lines = wrapPdfText(item, 62);
-      const boxHeight = Math.max(54, lines.length * 15 + 28);
-      ensureSpace(boxHeight + 12);
-      currentBody.push(rect(margin, currentY - boxHeight + 12, width - margin * 2, boxHeight, index % 2 ? "0.925 0.920 0.860" : surface));
-      currentBody.push(strokeRect(margin + 20, currentY - 24, 18, 18, dark));
-      lines.forEach((line, lineIndex) => currentBody.push(text(line, margin + 58, currentY - 14 - lineIndex * 15, 11, ink, "F2")));
-      currentY -= boxHeight + 10;
-    });
-  } else if (format.name === "playbook") {
-    contentItems.slice(0, 6).forEach((block, index) => {
-      ensureSpace(92);
-      const y = currentY;
-      currentBody.push(rect(margin, y - 72, 226, 82, index % 2 ? "0.925 0.920 0.860" : surface));
-      currentBody.push(rect(margin + 246, y - 72, 226, 82, soft));
-      currentBody.push(text(`DECISÃO ${index + 1}`, margin + 18, y - 14, 9, accent, "F2"));
-      currentBody.push(wrappedText(block.title, margin + 18, y - 34, 10, 28, 13, ink, "F2"));
-      currentBody.push(text("PRÓXIMA AÇÃO", margin + 264, y - 14, 9, dark, "F2"));
-      currentBody.push(wrappedText(block.task, margin + 264, y - 34, 10, 28, 13, ink, "F1"));
-      currentY -= 100;
-    });
-  } else {
-    contentItems.forEach((block, index) => {
-      const titleLines = wrapPdfText(block.title.toUpperCase(), 50);
-      const bodyLines = wrapPdfText(block.body, 62);
-      const taskLines = wrapPdfText(block.task, 58);
-      const boxHeight = 92 + titleLines.length * 16 + bodyLines.length * 13 + taskLines.length * 14;
-      ensureSpace(boxHeight + 18);
-      currentBody.push(rect(margin, currentY - boxHeight + 16, width - margin * 2, boxHeight, index % 2 ? "0.925 0.920 0.860" : surface));
-      currentBody.push(rect(margin, currentY - 22, 54, 32, dark));
-      currentBody.push(text(String(index + 1).padStart(2, "0"), margin + 17, currentY - 10, 12, "1 1 1", "F2"));
-      titleLines.forEach((line, lineIndex) => currentBody.push(text(line, margin + 74, currentY - 4 - lineIndex * 16, 13, dark, "F2")));
-      let innerY = currentY - 16 - titleLines.length * 16;
-      currentBody.push(text("Objetivo", margin + 74, innerY, 9, accent, "F2"));
-      innerY -= 16;
-      bodyLines.forEach((line, lineIndex) => currentBody.push(text(line, margin + 74, innerY - lineIndex * 13, 10, ink, "F1")));
-      innerY -= bodyLines.length * 13 + 16;
-      currentBody.push(text("Ação prática", margin + 74, innerY, 9, accent, "F2"));
-      innerY -= 16;
-      taskLines.forEach((line, lineIndex) => currentBody.push(text(line, margin + 74, innerY - lineIndex * 14, 10, ink, "F2")));
-      currentY -= boxHeight + 16;
-    });
-  }
-
-  startFlowPage(format.name === "protocol" ? `Plano de ${trackedDays} dias` : format.pdfTrackerTitle, format.pdfTrackerKicker);
-  addParagraph(format.pdfTrackerIntro, 12, 70);
-  const tableTop = currentY - 8;
-  const rowHeight = trackedDays > 14 ? 22 : 30;
-  currentBody.push(rect(margin, tableTop - 30, width - margin * 2, 30, dark));
-  currentBody.push(text("DIA", margin + 16, tableTop - 19, 10, "1 1 1", "F2"));
-  currentBody.push(text("FEITO", margin + 90, tableTop - 19, 10, "1 1 1", "F2"));
-  currentBody.push(text("OBSERVAÇÃO RÁPIDA", margin + 170, tableTop - 19, 10, "1 1 1", "F2"));
-  for (let day = 1; day <= trackedDays; day += 1) {
-    const y = tableTop - 30 - day * rowHeight;
-    currentBody.push(rect(margin, y, width - margin * 2, rowHeight, day % 2 ? surface : "0.925 0.920 0.860"));
-    currentBody.push(text(String(day).padStart(2, "0"), margin + 18, y + 7, 10, ink, "F2"));
-    currentBody.push(strokeRect(margin + 98, y + 5, 12, 12, dark));
-    currentBody.push(strokeRect(margin + 170, y + 7, 312, 1, "0.780 0.770 0.700"));
-  }
-
-  startFlowPage("Checklist final", "revisao");
-  [
-    "Entendi a promessa principal da entrega.",
-    "Conclui o diagnóstico ou preparação inicial.",
-    "Executei cada etapa em ordem.",
-    "Marquei meu progresso no plano de acompanhamento.",
-    "Revisei o resultado e defini o próximo ciclo de aplicação.",
-  ].forEach((item, index) => {
-    const y = currentY - index * 54;
-    currentBody.push(rect(margin, y - 36, width - margin * 2, 44, index % 2 ? "0.925 0.920 0.860" : surface));
-    currentBody.push(text(item, margin + 20, y - 12, 12, ink, "F1"));
-    currentBody.push(strokeRect(width - margin - 30, y - 20, 18, 18, dark));
-  });
-  currentY -= 320;
-  currentBody.push(rect(margin, currentY - 92, 318, 92, soft));
-  currentBody.push(wrappedText("A evolução vem da execução simples, repetida e revisada. Comece pela primeira etapa e mantenha o registro do progresso.", margin + 20, currentY - 32, 12, 42, 16, dark, "F2"));
-
-  const minimumPagePlans = [
-    {
-      title: "Plano de aplicação",
-      kicker: "complemento",
-      intro: "Use esta página para transformar a entrega em uma rotina simples de aplicação e revisão.",
-      items: ["Defina o primeiro passo.", "Execute antes de aperfeiçoar.", "Registre o resultado.", "Revise o que precisa melhorar."],
-    },
-    {
-      title: "Erros para evitar",
-      kicker: "seguranca",
-      intro: "Evite complicar a entrega. O material precisa conduzir uma ação clara, simples e verificável.",
-      items: ["Pular a preparação.", "Tentar fazer tudo no mesmo dia.", "Ignorar os critérios de qualidade.", "Não registrar progresso."],
-    },
-    {
-      title: "Próximo ciclo",
-      kicker: "continuidade",
-      intro: "Depois da primeira aplicação, use este quadro para repetir o processo com mais clareza.",
-      items: ["O que funcionou.", "O que ficou confuso.", "O que será simplificado.", "Qual será a próxima meta."],
-    },
-    {
-      title: "Notas finais",
-      kicker: "registro",
-      intro: "Anote percepções, ajustes e pequenas melhorias para manter a evolução organizada.",
-      items: ["Principal aprendizado.", "Melhor ajuste.", "Próxima revisão.", "Resultado esperado."],
-    },
-  ];
-
-  let minimumPageIndex = 0;
-  while (pages.length < 10) {
-    const plan = minimumPagePlans[minimumPageIndex % minimumPagePlans.length];
-    startFlowPage(plan.title, plan.kicker);
-    addParagraph(plan.intro, 12, 70);
-    addBulletList(plan.items);
-    currentBody.push(rect(margin, Math.max(currentY - 120, 112), width - margin * 2, 96, soft));
-    currentBody.push(wrappedText("Espaco para anotações: registre aqui os pontos que precisam de ajuste antes de repetir o processo.", margin + 20, Math.max(currentY - 54, 176), 11, 62, 15, dark, "F2"));
-    minimumPageIndex += 1;
-  }
-
-  const objects: string[] = ["", ""];
-  const addObject = (body: string) => {
-    objects.push(body);
-    return objects.length;
-  };
-  const pageRefs: number[] = [];
-  const catalogRef = 1;
-  const pagesRef = 2;
-  const fontRef = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  const fontBoldRef = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
-  const fontItalicRef = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic >>");
-
-  pages.forEach((page, index) => {
-    const stream = `${page.body.join("\n")}\n${footer(index + 1, page.dark)}`;
-    const contentRef = addObject(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    const pageRef = addObject(`<< /Type /Page /Parent ${pagesRef} 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 ${fontRef} 0 R /F2 ${fontBoldRef} 0 R /F3 ${fontItalicRef} 0 R >> >> /Contents ${contentRef} 0 R >>`);
-    pageRefs.push(pageRef);
-  });
-
-  objects[catalogRef - 1] = `<< /Type /Catalog /Pages ${pagesRef} 0 R >>`;
-  objects[pagesRef - 1] = `<< /Type /Pages /Kids [${pageRefs.map((ref) => `${ref} 0 R`).join(" ")}] /Count ${pageRefs.length} >>`;
-
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  objects.forEach((body, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const xrefOffset = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  offsets.slice(1).forEach((offset) => {
-    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogRef} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-
-  return new TextEncoder().encode(pdf);
+  throw new Error(pdfErrorMessage);
 }
 
 const crcTable = new Uint32Array(256).map((_, index) => {
@@ -1825,7 +1062,7 @@ async function buildProjectBundle(
   onPackProgress?: (done: number, total: number) => void,
 ) {
   const baseName = slugify(product.title);
-  const pdf = (await fetchPremiumPdf(product, token)) || buildProductPdf(product);
+  const pdf = await fetchProductPdf(product, token);
   const pack = product.pack && projectId ? product.pack : undefined;
   const packFiles = pack ? await fetchPackImages(pack, projectId as string, token, onPackProgress) : [];
   return {
@@ -1835,8 +1072,8 @@ async function buildProjectBundle(
       ...packFiles,
       ...(pack ? [{ name: "00-kit-de-prompts-do-pack.txt", data: packPromptsText(pack) }] : []),
       { name: "01-produto-pronto.pdf", data: pdf },
-      { name: "02-produto-editavel.html", data: buildProductHtml(product) },
-      { name: "03-pagina-de-vendas.html", data: buildSalesPage(product, oferta) },
+      { name: "02-produto-editavel.html", data: await productEditableHtml(product) },
+      { name: "03-pagina-de-vendas.html", data: buildSalesPage(product, oferta, await productCoverPhoto(product)) },
       { name: "04-copy-da-pagina.txt", data: buildCopyText(product) },
       { name: "05-prompts.txt", data: buildPromptsText(product) },
       { name: "06-revisao-da-entrega.txt", data: buildReviewText(product) },
@@ -2005,6 +1242,8 @@ export default function Home() {
     copyUsage: {},
   });
   const [copiedLabel, setCopiedLabel] = useState("");
+  const [packageError, setPackageError] = useState("");
+  const [sheetCount, setSheetCount] = useState(0);
   const [activeGeneration, setActiveGeneration] = useState<"product" | "copy" | null>(null);
   const [, setGenerationSource] = useState("Rascunho rápido");
   const [lastPackageName, setLastPackageName] = useState("");
@@ -2359,13 +1598,8 @@ export default function Home() {
       setUsage(data.usage);
       setSavedProjects((projects) => [data.project, ...projects.filter((project) => project.id !== data.project.id)].slice(0, 12));
       setGenerationSource(data.source === "internal" ? "Criação concluída" : "Criação automática concluída");
-      const bundle = await buildProjectBundle(product, sessionToken, undefined, data.project.id, (done, total) =>
-        setCopiedLabel(`Gerando as artes do pack: ${done} de ${total}`),
-      );
-      downloadBlob(bundle.blob, bundle.filename);
-      setLastPackageName(bundle.filename);
-      setCopiedLabel(packedLabel("Produto completo criado e pacote baixado", bundle.packMissing));
       setActiveView("produto");
+      await deliverPackage(product, data.project.id, undefined, "Produto completo criado e pacote baixado");
     } catch (error) {
       setGenerationSource("Rascunho rápido");
       setCopiedLabel(error instanceof Error ? error.message.slice(0, 120) : "Erro ao gerar com IA");
@@ -2429,6 +1663,7 @@ export default function Home() {
     const project = savedProjects.find((item) => item.id === projectId);
     if (!project) return;
 
+    setPackageError("");
     setCurrentProjectId(project.id);
     setResult(sanitizeProductLanguage(project.payload));
     setActiveView(view);
@@ -2439,21 +1674,33 @@ export default function Home() {
     setCopiedLabel(label);
   }
 
+  // Monta e baixa o pacote. Se o PDF falhar, o produto continua salvo e o aviso fica na tela até dar certo.
+  async function deliverPackage(product: ProductResult, projectId: string, oferta: OfertaConfig | undefined, doneLabel: string) {
+    setPackageError("");
+    try {
+      const bundle = await buildProjectBundle(product, sessionToken, oferta, projectId || undefined, (done, total) =>
+        setCopiedLabel(`Preparando as artes do pack: ${done} de ${total}`),
+      );
+      downloadBlob(bundle.blob, bundle.filename);
+      setLastPackageName(bundle.filename);
+      setCopiedLabel(packedLabel(doneLabel, bundle.packMissing));
+    } catch (error) {
+      console.warn("Pacote não baixou.", error);
+      setPackageError(pdfErrorMessage);
+      setCopiedLabel("O PDF não saiu agora. Espere um minuto e baixe de novo.");
+    }
+  }
+
   async function downloadProject() {
     if (!result) return;
 
     setCopiedLabel("Preparando o pacote...");
-    const bundle = await buildProjectBundle(result, sessionToken, readOferta(currentProjectId), currentProjectId || undefined, (done, total) =>
-      setCopiedLabel(`Preparando as artes do pack: ${done} de ${total}`),
-    );
-    downloadBlob(bundle.blob, bundle.filename);
-    setLastPackageName(bundle.filename);
-    setCopiedLabel(packedLabel("Pacote do projeto baixado", bundle.packMissing));
+    await deliverPackage(result, currentProjectId, readOferta(currentProjectId), "Pacote do projeto baixado");
   }
 
-  function downloadSalesPage(oferta: OfertaConfig) {
+  async function downloadSalesPage(oferta: OfertaConfig) {
     if (!result) return;
-    const html = buildSalesPage(result, oferta);
+    const html = buildSalesPage(result, oferta, await productCoverPhoto(result));
     downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `${slugify(result.title)}-pagina.html`);
     setCopiedLabel("Página de vendas baixada");
   }
@@ -2488,12 +1735,7 @@ export default function Home() {
 
   async function downloadSavedProject(project: SavedProject) {
     setCopiedLabel("Preparando o pacote...");
-    const bundle = await buildProjectBundle(sanitizeProductLanguage(project.payload), sessionToken, readOferta(project.id), project.id, (done, total) =>
-      setCopiedLabel(`Preparando as artes do pack: ${done} de ${total}`),
-    );
-    downloadBlob(bundle.blob, bundle.filename);
-    setLastPackageName(bundle.filename);
-    setCopiedLabel(packedLabel("Pacote do projeto baixado", bundle.packMissing));
+    await deliverPackage(sanitizeProductLanguage(project.payload), project.id, readOferta(project.id), "Pacote do projeto baixado");
   }
 
   function logout() {
@@ -2743,7 +1985,7 @@ export default function Home() {
               {lastProject ? (
                 <>
                   <div className="pi-now-cover" aria-hidden="true">
-                    <span>{lastProject.title}</span>
+                    <ProductCover product={lastProject.payload} />
                   </div>
                   <div className="pi-now-text">
                     <h2>{lastProject.title}</h2>
@@ -2850,6 +2092,7 @@ export default function Home() {
               <ImageCreatives
                 copy={buildCreativeCopy(result, languageOf(result) === "es" ? "" : displayText(productType))}
                 captions={buildAdCopies(result).map((ad) => ad.primaryText)}
+                product={result}
                 projectKey={currentProjectId}
                 gold={goldKits[currentProjectId]}
                 makeZip={buildZip}
@@ -2867,7 +2110,7 @@ export default function Home() {
                 <p>A capa do seu produto impressa, no tablet e no celular, pronta para a página de vendas e para os anúncios. Ajuste o texto e baixe a imagem.</p>
               </div>
             </header>
-            <ProductMockup title={result?.title || ""} subtitle={result?.subtitle || ""} label={displayText(productType)} />
+            <ProductMockup key={currentProjectId || result?.title || "exemplo"} product={result} />
           </section>
         )}
 
@@ -3285,15 +2528,15 @@ export default function Home() {
                   </div>
                 )}
 
-                <div className="pi-product-hero">
-                  <div className="pi-cover" aria-hidden="true">
-                    <div className="pi-cover-book">
-                      <span>{displayText(productType)}</span>
-                      <strong>{result.title}</strong>
-                      <p>{result.promise}</p>
-                      <i />
-                    </div>
+                {packageError && (
+                  <div className="pi-draft" role="alert">
+                    <p>{packageError}</p>
                   </div>
+                )}
+
+                <ProductPages product={result} onPages={setSheetCount} />
+
+                <div className="pi-product-hero">
                   <div className="pi-card pi-product-info">
                     <p className="pi-kicker">Promessa</p>
                     <p className="pi-promise">{result.promise}</p>
@@ -3307,7 +2550,7 @@ export default function Home() {
                         <span>seções de conteúdo</span>
                       </div>
                       <div>
-                        <b>10+</b>
+                        <b>{sheetCount || "..."}</b>
                         <span>páginas no PDF</span>
                       </div>
                     </div>

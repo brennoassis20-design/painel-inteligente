@@ -14,6 +14,7 @@ import {
   type DocumentPalette,
   type DocumentStyle,
 } from "@/lib/product-document";
+import { coverTitle } from "@/lib/product-edition";
 
 // Campos por dobra gerados pela IA. Todos opcionais: projetos antigos não têm.
 export type SalesPageExtras = {
@@ -253,7 +254,13 @@ function buildCopy(product: SalesProduct): Copy {
 
 /* ---------- mockup do produto (miniaturas das páginas do PDF, em CSS) ---------- */
 
-function coverMini(product: SalesProduct, copy: Copy) {
+function coverMini(product: SalesProduct, copy: Copy, photo: string) {
+  if (photo) {
+    const parts = coverTitle(product.title);
+    const main = parts.highlight ? `${esc(parts.title.slice(0, parts.title.length - parts.highlight.length))}<em>${esc(parts.highlight)}</em>` : esc(parts.title);
+    const scale = parts.title.length > 34 ? 7.4 : parts.title.length > 20 ? 9 : 11;
+    return `<div class="mini cover f"><img src="${photo}" alt="" /><span class="card" style="font-size:${scale}cqw"><b>${main}</b>${parts.second ? `<small>${esc(parts.second)}</small>` : ""}</span></div>`;
+  }
   const art = documentArt(copy.palette.id, 0, "mini-art");
   const size = product.title.length > 60 ? 7.4 : product.title.length > 40 ? 8.8 : 10.6;
   const title = `<b class="mini-title" style="font-size:${size}cqw">${esc(product.title)}</b>`;
@@ -283,8 +290,8 @@ function innerMini(copy: Copy, index: number, extra = "") {
   return `<div class="mini inner ${extra}"><div class="mini-in"><span class="mini-head"><small>${esc(label)}</small><b>${esc(excerpt(copy.chapters[index % copy.chapters.length], 52))}</b>${documentArt(copy.palette.id, index + 1, "mini-art")}</span>${body}</div></div>`;
 }
 
-function heroMockup(product: SalesProduct, copy: Copy) {
-  return `<div class="mock" aria-hidden="true">${innerMini(copy, 1, "back2")}${innerMini(copy, 0, "back1")}${coverMini(product, copy)}</div>`;
+function heroMockup(product: SalesProduct, copy: Copy, photo: string) {
+  return `<div class="mock" aria-hidden="true">${innerMini(copy, 1, "back2")}${innerMini(copy, 0, "back1")}${coverMini(product, copy, photo)}</div>`;
 }
 
 /* ---------- dobras ---------- */
@@ -301,7 +308,7 @@ function priceLine(copy: Copy, extra = "") {
 const trust = (copy: Copy) =>
   `<ul class="trust"><li>${copy.t("Acesso imediato")}</li><li>${copy.t("Pagamento seguro")}</li><li>${copy.t("Garantia de 7 dias")}</li></ul>`;
 
-function heroSection(product: SalesProduct, copy: Copy) {
+function heroSection(product: SalesProduct, copy: Copy, coverPhoto: string) {
   return `<header class="hero">
   <div class="wrap hero-grid">
     <div class="hero-text">
@@ -309,7 +316,7 @@ function heroSection(product: SalesProduct, copy: Copy) {
       <h1>${esc(copy.headline)}</h1>
       <p class="sub">${esc(copy.subheadline)}</p>
     </div>
-    ${heroMockup(product, copy)}
+    ${heroMockup(product, copy, coverPhoto)}
     <div class="hero-buy" id="topo-compra">
       ${priceLine(copy)}
       ${button(copy, "big")}
@@ -602,6 +609,12 @@ section { padding: 72px 0; }
 .cover.c .medal .mini-art { inset: 18%; color: #fff; }
 .cover.c .mini-title { left: 11%; right: 11%; top: 52%; }
 .cover.c .mini-foot { left: 0; right: 0; bottom: 11%; color: rgba(255,255,255,.7); }
+.cover.f { background: var(--deep); }
+.cover.f img { position: absolute; inset: 0 0 auto; width: 100%; height: 72%; object-fit: cover; }
+.cover.f .card { position: absolute; left: 6.7%; right: 6.7%; bottom: 4.8%; padding: 5cqw; border-radius: 3cqw; background: var(--paper); color: var(--ink); line-height: 1; }
+.cover.f b { display: block; font-weight: 800; text-transform: uppercase; }
+.cover.f em { color: var(--accent); font-style: normal; }
+.cover.f small { display: block; margin-top: 2cqw; color: var(--accent); font-size: .58em; font-weight: 800; text-transform: uppercase; }
 .mini-in { padding: 9cqw; }
 .mini-head { position: relative; display: block; min-height: 30cqw; margin: -9cqw -9cqw 7cqw; padding: 9cqw 30cqw 6cqw 9cqw; background: var(--soft); }
 .mini-head small { display: block; font: 700 3cqw/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
@@ -953,7 +966,8 @@ const runtimeScript = (copy: Copy) => `<script>
 
 /* ---------- página ---------- */
 
-export function buildSalesPage(input: SalesProduct, oferta?: Partial<OfertaConfig>) {
+// coverPhoto: foto da capa do produto (data URI), para a miniatura ficar igual ao PDF.
+export function buildSalesPage(input: SalesProduct, oferta?: Partial<OfertaConfig>, coverPhoto = "") {
   // Projetos muito antigos podem não ter algum bloco; a página sai com o que existir.
   const product: SalesProduct = {
     ...input,
@@ -975,7 +989,7 @@ export function buildSalesPage(input: SalesProduct, oferta?: Partial<OfertaConfi
   };
   const copy = buildCopy(product);
   const body = [
-    heroSection(product, copy),
+    heroSection(product, copy, coverPhoto),
     painsSection(copy),
     receiveSection(product, copy),
     benefitsSection(copy),

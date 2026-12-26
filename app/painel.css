@@ -402,25 +402,15 @@ body:has(> .pn) {
 .pi-now-cover {
   display: flex;
   overflow: hidden;
-  align-items: flex-end;
-  padding: 24px 24px 0;
+  align-items: center;
+  padding: 20px 26px;
   background: #ece7fa;
 }
 
-.pi-now-cover span {
-  display: flex;
-  align-items: center;
+.pi-now-cover canvas {
+  display: block;
   width: 100%;
-  min-height: 212px;
-  padding: 18px 16px;
-  overflow: hidden;
-  background: #5b2fd6;
-  color: #ffffff;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.12;
-  overflow-wrap: anywhere;
+  height: auto;
 }
 
 .pi-now-text {
@@ -736,12 +726,11 @@ body:has(> .pn) {
 
   .pi-now-cover {
     justify-content: center;
-    height: 168px;
-    align-items: flex-start;
+    padding: 20px;
   }
 
-  .pi-now-cover span {
-    width: 170px;
+  .pi-now-cover canvas {
+    width: 150px;
   }
 
   .pi-now-text {
@@ -783,4 +772,42 @@ body:has(> .pn) {
 .pi-login-card .pi-sub {
   margin: 0;
   text-align: left;
+}
+
+/* Páginas reais do produto: iguais às do PDF. */
+.pi-pages {
+  margin-bottom: 20px;
+}
+
+.pi-pages-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: var(--pi-muted);
+  font-size: 15px;
+}
+
+.pi-pages-strip {
+  overflow: auto hidden;
+  padding: 0 0 24px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pi-pages-strip:focus-visible {
+  outline: 2px solid #1f7ae0;
+  outline-offset: 4px;
+}
+
+.pi-pages iframe {
+  display: block;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.pi-pages iframe.on {
+  opacity: 1;
 }

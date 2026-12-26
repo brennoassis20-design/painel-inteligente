@@ -1,0 +1,234 @@
+{
+ "title": "Método de desayunos saludables sin pan: plan de 7 días",
+ "subtitle": "Un plan práctico para desayunar bien en 10 minutos, sin pan ni azúcar de sobra",
+ "promise": "Desayunar bien durante siete días en 10 minutos, sin pan ni azúcar de sobra.",
+ "modules": [
+  "Organización de la semana y lista de compras",
+  "Desayunos de proteína y verduras",
+  "Opciones con fruta y avena",
+  "Preparaciones de preparación nocturna",
+  "Plan de 7 días paso a paso",
+  "Ajustes para tu rutina y tu presupuesto"
+ ],
+ "productContent": [
+  {
+   "title": "Cómo organizar la semana antes de comprar",
+   "body": "Antes de ir al mercado, revisa qué tienes en la alacena, el refrigerador y el congelador. Anota lo que ya tienes y lo que se va a vencer pronto, porque esos alimentos van a ser la base de los primeros desayunos. Después, separa los días de la semana en tres tipos de desayuno: los que se preparan al momento, los que se dejan listos la noche anterior y los que se pueden repetir.\n\nUsa siempre la misma estructura para que sea rápido: una proteína (huevo, yogur natural, queso fresco, frijoles, atún o pollo cocido), una fruta o verdura y una fuente de carbohidrato complejo como avena o camote. Así no tienes que pensar cada mañana qué hacer.",
+   "points": [
+    "Revisa la fecha de caducidad de lácteos y huevos antes de comprar",
+    "Compra fruta de temporada, que suele ser más barata y más sabrosa",
+    "Deja un espacio libre en el refrigerador para los preparados"
+   ],
+   "task": "Escribe en una hoja los siete días con el tipo de desayuno que te toca cada uno y marca lo que ya tienes en casa.",
+   "tip": "Si compartes la compra con tu familia, marca qué desayunos son para todos y cuáles son solo para ti.",
+   "table": {
+    "columns": [
+     "Día",
+     "Tipo de desayuno",
+     "Lo que ya tengo"
+    ],
+    "rows": [
+     [
+      "Lunes",
+      "Al momento",
+      "Huevo, tortilla, aguacate"
+     ],
+     [
+      "Martes",
+      "Preparación nocturna",
+      "Avena, leche, plátano"
+     ],
+     [
+      "Miércoles",
+      "Al momento",
+      "Frijoles cocidos, queso fresco"
+     ],
+     [
+      "Jueves",
+      "Preparación nocturna",
+      "Yogur natural, fresas"
+     ],
+     [
+      "Viernes",
+      "Al momento",
+      "Huevo, espinaca"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Lista de compras base de la semana",
+   "body": "La lista de compras es la herramienta que más tiempo te ahorra. Organízala por secciones del mercado: verduras y frutas, lácteos y huevos, carnes y pescados, granos y despensa. Así recorres el mercado una sola vez y evitas comprar productos repetidos o que no vas a usar.\n\nPara un adulto, calcula alrededor de tres a cuatro huevos diarios entre dos o tres desayunos, un litro de leche o yogur natural para la semana y medio kilo de fruta. Ajusta las cantidades según el número de personas en casa y el gasto que tengas previsto, que en general se puede mantener por debajo de US$25 semanales para el desayuno.",
+   "points": [
+    "Huevo: 12 a 18 piezas por semana para dos personas",
+    "Avena natural sin azúcar: 1 bolsa de 500 g alcanza para varios días",
+    "Fruta de temporada: plátano, manzana, papaya o naranja según tu región"
+   ],
+   "task": "Copia la lista base por secciones y tacha lo que ya tienes en casa antes de salir a comprar.",
+   "example": "Laura, de Bogotá, notó que compraba jugo empacado cada mañana. Al hacer su lista semanal, reemplazó el jugo por naranja y agua, y bajó su gasto de desayuno sin sentir hambre a media mañana."
+  },
+  {
+   "title": "Desayuno de huevo con verduras",
+   "body": "El huevo es uno de los ingredientes más prácticos para desayunar sin pan. Puedes prepararlo revuelto, en omelette o en tortilla de sartén con verduras que ya tengas, como espinaca, jitomate, cebolla, calabacita o chile morrón. Cocina las verduras primero, durante dos o tres minutos, para que suelten el agua y no quede todo aguado.\n\nAgrega dos huevos por persona, sal y pimienta al gusto, y cocina a fuego medio hasta que cuajen sin quemarse. Sirve con aguacate en rodajas o con un poco de queso fresco. El conjunto aporta proteína y fibra, y te deja satisfecho hasta la comida sin necesidad de pan.",
+   "points": [
+    "Usa sartén antiadherente para no agregar demasiada grasa",
+    "Cocina las verduras picadas en cubos pequeños para que se hagan rápido",
+    "Espera a que los huevos cuajen por la base antes de voltear"
+   ],
+   "task": "Prepara una tortilla de sartén con dos huevos y una verdura, midiendo el tiempo de cocción para repetirla con facilidad.",
+   "tip": "Si tienes poco tiempo, bate los huevos la noche anterior con sal y guárdalos en un frasco hermético en el refrigerador."
+  },
+  {
+   "title": "Desayuno de yogur natural con fruta y avena",
+   "body": "El yogur natural sin azúcar combina bien con avena cruda, fruta picada y semillas. Para que quede cremoso, mezcla la avena con el yogur y déjala reposar cinco minutos antes de comer. Si prefieres algo caliente, cocina la avena en leche o agua durante unos cinco minutos y luego agrega el yogur ya tibio.\n\nElige fruta que no sea muy dulce, como manzana, fresa, mango o papaya, y agrega canela para dar sabor sin azúcar. Este desayuno te da energía sostenida y es ideal para quienes salen temprano y no tienen tiempo de sentarse a comer.",
+   "points": [
+    "Revisa que el yogur diga natural o sin azúcar en la etiqueta",
+    "Agrega una cucharada de linaza o chía para más saciedad",
+    "Guarda la fruta cortada en un recipiente tapado para que no se oxide"
+   ],
+   "task": "Prepara un tazón con 150 g de yogur natural, 40 g de avena y una fruta picada, y pesa las porciones para conocer cuánto te llena.",
+   "example": "Mariana, de Ciudad de México, dejaba la avena lista con yogur y plátano la noche anterior. A las 11 de la mañana ya no tenía hambre de galletas, porque el desayuno le alcanzaba hasta la comida."
+  },
+  {
+   "title": "Preparaciones de la noche anterior",
+   "body": "Las preparaciones nocturnas son la forma más práctica de desayunar bien cuando la mañana es apretada. La regla básica es dejar en un frasco tapado una base de avena o chía con líquido, yogur o leche, y agregar fruta o semillas. Al día siguiente solo sacas el frasco del refrigerador y comes.\n\nPara que se conserven bien, usa frascos de vidrio con tapa, guárdalos en el refrigerador por máximo tres días y consume la fruta fresca el mismo día. Si la mezcla queda muy espesa, agrega una cucharada de leche o agua antes de comer.",
+   "points": [
+    "Deja reposar mínimo seis horas en refrigerador",
+    "Etiqueta el frasco con la fecha de preparación",
+    "No guardes más de tres días para evitar pérdida de calidad"
+   ],
+   "task": "Arma dos frascos de preparación nocturna siguiendo la proporción de 3 partes de líquido por 1 de chía o avena.",
+   "tip": "Puedes hacer dos o tres frascos el domingo y tenerlos listos para toda la semana."
+  },
+  {
+   "title": "Desayuno de frijoles, aguacate y huevo",
+   "body": "Los frijoles cocidos son una opción muy completa para el desayuno, especialmente en México y Colombia, donde ya forman parte de la cocina diaria. Calienta una taza de frijoles con un poco de cebolla y ajo, agrega un huevo frito o revuelto y sirve con aguacate y chile al gusto. Es un plato con proteína, fibra y grasa saludable.\n\nSi tienes frijoles de la noche anterior, caliéntalos bien antes de consumir, porque es importante que lleguen a temperatura alta. Guarda las sobras en el refrigerador y úsalas en un máximo de dos días.",
+   "points": [
+    "Calienta los frijoles hasta que hiervan antes de servir",
+    "Usa frijoles sin exceso de manteca o sal",
+    "Sirve el aguacate al final para que no se oscurezca"
+   ],
+   "task": "Prepara una porción de frijoles calientes con huevo y aguacate y compara cuánto tiempo tardas en prepararlo frente a tu desayuno habitual.",
+   "example": "Andrés, de Medellín, cambió su pan con café con leche por frijoles, huevo y aguacate tres días a la semana. Dijo que el desayuno le costaba lo mismo y lo hacía en menos de quince minutos."
+  },
+  {
+   "title": "Desayuno con queso fresco y verduras al vapor",
+   "body": "El queso fresco es una buena fuente de proteína y tiene poca preparación. Combínalo con verduras al vapor como brócoli, zanahoria o calabacita, y agrega un poco de sal limón o chile en polvo para dar sabor. Si quieres algo más lleno, acompaña con dos huevos cocidos o una porción de frijoles.\n\nPon el agua a hervir en una olla con tapa, coloca las verduras en una canasta o colador y cocínalas entre cinco y ocho minutos, hasta que estén tiernas pero firmes. Así conservan más nutrientes y sabor que hervidas en mucha agua.",
+   "points": [
+    "Revisa que el queso fresco sea pasteurizado",
+    "Cuida que la olla no quede sin agua",
+    "Enfría un poco las verduras antes de mezclarlas con el queso"
+   ],
+   "task": "Cocina al vapor una taza de verduras picadas y combínalas con 50 g de queso fresco, midiendo la porción."
+  },
+  {
+   "title": "Cómo usar las sustituciones sin perder el plan",
+   "body": "Tu plan debe servir con lo que tienes disponible. Si no encuentras algún ingrediente, usa una alternativa del mismo grupo: huevo por queso fresco o frijoles, yogur natural por leche, avena por chía, plátano por manzana. Lo importante es mantener proteína, fibra y una fruta o verdura en cada desayuno.\n\nNo te preocupes si cambias el orden de los días. Lo que importa es que sigas la estructura y que no vuelvas a comprar pan, galletas o cereal azucarado como primera opción. Si algo no te gusta, sustitúyelo sin culpa y anótalo en tu ficha.",
+   "points": [
+    "Mantén siempre una fuente de proteína en cada desayuno",
+    "Cambia la fruta según la temporada y el precio del mercado",
+    "Evita reemplazar el huevo por embutidos procesados"
+   ],
+   "task": "Revisa los siete desayunos del plan y escribe al lado de cada ingrediente dos sustitutos posibles.",
+   "tip": "Si tu presupuesto es muy ajustado, prioriza huevo, frijoles, avena y plátano, que son de los alimentos más económicos."
+  },
+  {
+   "title": "Ficha de registro para medir tu avance",
+   "body": "Registrar lo que comes y cómo te sientes te ayuda a decidir qué desayuno repetir. Cada día anota el desayuno que preparaste, cuánto tiempo te tomó, si tuviste hambre antes de la comida y qué tan satisfecho quedaste en una escala del uno al cinco.\n\nAl final de la semana revisa la ficha y marca los tres desayunos que mejor te funcionaron. Esos serán la base de tu rutina de las próximas semanas. Si alguno te dejó con hambre a media mañana, prueba agregar más proteína o fibra.",
+   "points": [
+    "Anota la hora en que desayunas",
+    "Registra el tiempo de preparación en minutos",
+    "Escribe una sola observación por día para no complicarte"
+   ],
+   "task": "Completa la ficha durante siete días y revisa al final cuáles fueron tus tres desayunos favoritos.",
+   "table": {
+    "columns": [
+     "Día",
+     "Desayuno",
+     "Tiempo (min)",
+     "Saciedad (1 a 5)"
+    ],
+    "rows": [
+     [
+      "1",
+      "",
+      "",
+      ""
+     ],
+     [
+      "2",
+      "",
+      "",
+      ""
+     ],
+     [
+      "3",
+      "",
+      "",
+      ""
+     ],
+     [
+      "4",
+      "",
+      "",
+      ""
+     ],
+     [
+      "5",
+      "",
+      "",
+      ""
+     ],
+     [
+      "6",
+      "",
+      "",
+      ""
+     ],
+     [
+      "7",
+      "",
+      "",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Errores comunes al empezar",
+   "body": "El primer error es comprar demasiados productos y no usar la mitad. Empieza con la lista de siete días y compra solo lo necesario. El segundo es sobrecargar el desayuno con azúcar disfrazada, como yogur saborizado, granola de caja o jugos empacados. Revisa la etiqueta y prefiere versiones naturales.\n\nTambién es común abandonar el plan el tercer día porque se cocinó demasiado. Si te pasa, vuelve a la preparación más sencilla de la lista. Y evita saltarte la comida por falta de tiempo: un desayuno simple es mejor que no desayunar.",
+   "points": [
+    "Compra solo lo que está en la lista",
+    "Lee las etiquetas de yogures y cereales",
+    "Ten siempre un desayuno rápido de respaldo"
+   ],
+   "task": "Identifica cuál de estos errores te pasa más seguido y escribe una acción concreta para evitarlo la próxima semana."
+  },
+  {
+   "title": "Seguridad alimentaria en casa",
+   "body": "Los huevos, lácteos, carnes y preparaciones nocturnas requieren buena conservación. Guarda los alimentos en el refrigerador a menos de 4 °C, no dejes comida cocida fuera más de dos horas y consume las preparaciones dentro de los plazos indicados. Lava bien frutas y verduras antes de cortarlas.\n\nEste plan es una guía de alimentación general y no reemplaza la indicación de un médico o nutriólogo. Si tienes diabetes, hipertensión, alergias, embarazo o alguna condición de salud, consulta con tu profesional de salud antes de cambiar tu desayuno.",
+   "points": [
+    "Refrigerador a menos de 4 °C",
+    "Consumo de preparaciones dentro de tres días",
+    "Lavado de frutas y verduras antes de cortar"
+   ],
+   "task": "Revisa tu refrigerador y separa los alimentos que deben consumirse primero, marcando la fecha de preparación de cada frasco.",
+   "tip": "Si no sabes si un alimento sigue en buen estado, no lo consumas. Es más barato tirar una porción que tener un problema digestivo."
+  },
+  {
+   "title": "Plan de 7 días paso a paso",
+   "body": "Este es el orden sugerido del plan. Lunes: huevo con verduras y aguacate. Martes: avena con yogur y plátano en preparación nocturna. Miércoles: frijoles con huevo y aguacate. Jueves: yogur natural con fresa y chía. Viernes: tortilla de verduras con queso fresco. Sábado: avena caliente con manzana y canela. Domingo: desayuno de frijoles con verduras al vapor.\n\nPrepara cada día el desayuno indicado en menos de quince minutos, usando la lista de compras y la ficha de registro. Si el día es muy ocupado, usa la preparación nocturna que dejaste el día anterior.",
+   "points": [
+    "Lunes a viernes: prioriza desayunos rápidos",
+    "Sábado y domingo: puedes cocinar algo un poco más elaborado",
+    "Revisa la ficha antes de dormir para ajustar al día siguiente"
+   ],
+   "task": "Escribe la hora en que vas a desayunar cada día de la semana y prepara desde el primer día lo que te toque.",
+   "example": "Javier, de Lima, usó el plan durante una semana completa. Preparó sus frascos el domingo por la noche y solo tuvo que sacarlos del refrigerador cada mañana, lo que le ahorró casi veinte minutos diarios."
+  }
+ ],
+ "format": "manual",
+ "intro": "Si sueles salir de casa sin desayunar o terminas comiendo pan dulce, galletas o cereal azucarado porque es lo más rápido, este método fue pensado para ti. No necesitas cocinar durante una hora ni comprar ingredientes raros: con huevo, yogur natural, avena, frutas de temporada y algunas verduras puedes armar desayunos completos.\n\nEl plan está dividido en siete días con una receta principal por mañana. Cada día incluye una tarea concreta, una lista de compras compartida y un momento para anotar cómo te sentiste. Sigue el orden, adapta las cantidades a tu familia y usa las sustituciones para aprovechar lo que tengas en casa.",
+ "closing": "Empieza el lunes con la lista de compras y prepara el primer desayuno esa misma mañana. Al terminar los siete días, revisa tu ficha de registro, repite los desayunos que mejor te funcionaron y ajusta el resto a tu rutina. La constancia de una semana te dará el criterio para seguir por tu cuenta.",
+ "language": "es"
+}

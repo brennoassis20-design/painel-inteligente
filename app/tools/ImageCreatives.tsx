@@ -5,7 +5,10 @@ import { renderGoldCreative, type GoldAd } from "./gold-render";
 
 export type GoldKit = { photos: Record<string, string>; ads: GoldAd[] };
 import { Icon } from "../icons";
+import type { DocumentProduct } from "@/lib/product-document";
+import { coverTitle } from "@/lib/product-edition";
 import { fontFamily, palettes, slug, type Palette, type Shape } from "./canvas-kit";
+import { drawProductCover, loadCoverAssets, type CoverAssets } from "./product-files";
 import {
   buildCarousel,
   buildImageCreatives,
@@ -184,6 +187,7 @@ function SpecEditor({ spec, onChange, onReset }: { spec: CreativeSpec; onChange:
 export function ImageCreatives({
   copy,
   captions,
+  product,
   projectKey,
   gold,
   makeZip,
@@ -191,6 +195,7 @@ export function ImageCreatives({
 }: {
   copy: CreativeCopy;
   captions: string[];
+  product: DocumentProduct;
   projectKey: string;
   gold?: GoldKit;
   makeZip: (files: { name: string; data: Uint8Array }[]) => Blob;
@@ -270,13 +275,29 @@ export function ImageCreatives({
     return order.slice(0, 5).map((item) => (mixColors ? item : palette));
   }, [palette, mixColors]);
 
+  // Capa de verdade do produto, a mesma do PDF.
+  const [coverAssets, setCoverAssets] = useState<CoverAssets | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadCoverAssets(product)
+      .then((assets) => alive && setCoverAssets(assets))
+      .catch((error) => console.warn("Capa não carregou.", error));
+    return () => {
+      alive = false;
+    };
+  }, [product]);
+  const cover = useMemo(
+    () => (coverAssets ? drawProductCover(coverAssets, coverTitle(product.title), { title: product.title, subtitle: product.subtitle, label: coverAssets.label, brand }) : null),
+    [coverAssets, product, brand],
+  );
+
   const sprites = useMemo(() => {
-    if (!fontsReady || mock === "nenhum") return new Map<string, HTMLCanvasElement>();
+    if (!fontsReady || !cover || mock === "nenhum") return new Map<string, HTMLCanvasElement>();
     const map = new Map<string, HTMLCanvasElement>();
     const needed = new Set<Palette>([palette, ...variationPalettes]);
-    needed.forEach((item) => map.set(item.id, buildMockSprite(item, mock, copy.title, copy.subtitle, copy.label, brand)));
+    needed.forEach((item) => map.set(item.id, buildMockSprite(item, mock, cover)));
     return map;
-  }, [fontsReady, mock, palette, variationPalettes, copy.title, copy.subtitle, copy.label, brand]);
+  }, [fontsReady, mock, palette, variationPalettes, cover]);
 
   const themeFor = (item: Palette): CreativeTheme | null =>
     fontsReady ? { palette: item, sprite: sprites.get(item.id) || null, price, brand, language: copy.language } : null;
