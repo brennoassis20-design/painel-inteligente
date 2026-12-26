@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ROTULO_AMIZADE, filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
+import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { Avatar } from "./Avatar";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
@@ -91,6 +92,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
   const [carregandoMais, setCarregandoMais] = useState(false);
   const ocupado = useRef(false);
 
+  useEffect(() => prepararSons(["aquecer", "amem"]), []);
   useEffect(() => {
     let vivo = true;
     buscarPagina().then((p) => { if (vivo) { setItens(p.itens); setProximo(p.proximo); } }).catch((e) => vivo && setErro(erroTxt(e)));
@@ -117,7 +119,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
     const jaTinha = item.minhas.includes(tipo);
     const mexer = (x: ItemFeed): ItemFeed => ({ ...x, minhas: jaTinha ? x.minhas.filter((t) => t !== tipo) : [...x.minhas, tipo], reacoes: { ...x.reacoes, [tipo]: Math.max(0, x.reacoes[tipo] + (jaTinha ? -1 : 1)) } });
     setItens((l) => (l ?? []).map((x) => (x.id === item.id ? mexer(x) : x)));
-    if (!jaTinha) { setAnimando(chave); window.setTimeout(() => setAnimando(null), 700); if (typeof navigator !== "undefined") navigator.vibrate?.(10); }
+    if (!jaTinha) { tocarSom(tipo); setAnimando(chave); window.setTimeout(() => setAnimando(null), 700); if (typeof navigator !== "undefined") navigator.vibrate?.(10); }
     amigos.agir({ tipo: "reagir", feed: item.id, reacao: tipo })
       .then((r) => setItens((l) => (l ?? []).map((x) => (x.id === item.id ? { ...x, reacoes: r.reacoes ?? x.reacoes, minhas: r.minhas ?? x.minhas } : x))))
       .catch((e) => {

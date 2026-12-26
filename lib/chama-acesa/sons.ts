@@ -5,7 +5,7 @@ import { contextoDeAudio } from "./musica-oracao.ts";
 export const CHAVE_SONS = "chama-sons";
 export const VOLUME_SONS = 0.7;
 export const PASTA_SONS = "/chama-acesa/sons";
-export const SONS = ["passo", "bauToque1", "bauToque2", "bauAbre", "premio", "premioRaro", "mana", "chama", "conquista", "certo", "errado", "compra", "botao", "ligaSubiu", "ligaDesceu", "ligaFicou"] as const;
+export const SONS = ["passo", "bauToque1", "bauToque2", "bauAbre", "premio", "premioRaro", "mana", "chama", "conquista", "certo", "errado", "compra", "botao", "aquecer", "amem", "ligaSubiu", "ligaDesceu", "ligaFicou"] as const;
 /** Tocam uma vez por semana: só a tela do resultado baixa o seu. */
 export const SONS_DA_LIGA: readonly NomeSom[] = ["ligaSubiu", "ligaDesceu", "ligaFicou"];
 export type NomeSom = (typeof SONS)[number];

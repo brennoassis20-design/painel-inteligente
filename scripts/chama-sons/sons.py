@@ -104,4 +104,12 @@ def ligaFicou():  # chama acesa: sopro de fogo e dois toques calmos
     for qs,t in (((60,67),.12),((64,72),.42)):
         for q in qs: nota(m,'vpz',q,t,.4,.7); nota(m,'marimba',q+12,t,.3,.8)
     nota(m,'harpa',79,.6,.3,1.3); nota(m,'glock',84,.62,.12,1.1); m.fim('ligaFicou',.7,.6)
-for f in (sys.argv[1:] or 'bauToque1 bauToque2 bauAbreA bauAbreB premio premioRaro mana chama conquista passo certo errado compra botao ligaSubiu ligaDesceu ligaFicou'.split()): globals()[f]()
+# --- reacoes da Comunidade
+def _corpo(f,dur):
+    t=np.arange(int(SR*dur))/SR
+    return np.sin(2*np.pi*np.cumsum(f*(1+.5*np.exp(-t/.02)))/SR)*np.minimum(1,t/.006)*np.exp(-t/dur*5)
+def aquecer():  # bolha de fogo: a Bolha do botao com uma faisca atras
+    m=Mix(.5); m.por(_pop(260,900,.1),0,.7,rev=.05,fade=.01); m.s('spell_fire_06.ogg',.05,.75,1.35,dur=.36,fade=.28,hp=350); m.por(_pop(520,1300,.06),.09,.35,rev=.05,fade=.01); m.fim('aquecer',.55,.2,1.1)
+def amem():  # maos se juntando: dois toques macios
+    m=Mix(.7); m.s('dropLeather.ogg',0,.5,1.25,dur=.14,hp=250,lp=6000,rev=.2); m.por(_corpo(620,.13),0,.35,rev=.25); m.s('dropLeather.ogg',.13,.65,1.05,dur=.2,hp=220,lp=5500,rev=.25); m.por(_corpo(480,.24),.13,.45,rev=.35); m.fim('amem',.55,.3,1.05)
+for f in (sys.argv[1:] or 'bauToque1 bauToque2 bauAbreA bauAbreB premio premioRaro mana chama conquista passo certo errado compra botao ligaSubiu ligaDesceu ligaFicou aquecer amem'.split()): globals()[f]()
