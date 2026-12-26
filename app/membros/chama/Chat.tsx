@@ -7,7 +7,7 @@ import { MAX_TEXTO, MOTIVOS_DENUNCIA, ROTULO_DENUNCIA, temLink, type MotivoDenun
 import { comSeparadores, juntarMensagens, hora, rotuloBadge, rotuloLista, type ArmazemChat, type ListaConversas, type MensagemChat, type PessoaChat } from "@/lib/chama-acesa/chat";
 import type { InfoLimite } from "@/lib/chama-acesa/chat-regra";
 import { Avatar } from "./Avatar";
-import { IconeBusca, IconeCadeado, IconeCamera, IconeEnvio, IconeLixeira, IconeMais, IconeMais3, IconeMicrofone, IconeVoltar } from "./Icones";
+import { IconeBusca, IconeCadeado, IconeCamera, IconeEnvio, IconeMais, IconeMais3, IconeMicrofone, IconeVoltar } from "./Icones";
 import { FotoCheia, FotoMiniatura, Gravador, PlayerAudio, prepararFoto, type FotoPronta } from "./ChatMidia";
 import { ACEITA_FOTO, type TipoMidia } from "@/lib/chama-acesa/chat-midia";
 import "./chat.css";
@@ -63,14 +63,7 @@ export function MensagensTela({ chat, amigos, onAbrir, onPremium, onMudou, onVer
       {lista && lista.itens.length > 0 && (
         <ul className="ch-chat-lista" aria-label="Conversas">
           {lista.itens.map((c) => (
-            <li key={c.id} className="ch-chat-item">
-              <button type="button" className={`ch-chat-linha${c.naoLidas ? " nova" : ""}`} onClick={() => onAbrir(c.com.codigo)} aria-label={`Conversa com ${c.com.nome}${c.naoLidas ? `, ${c.naoLidas} não lidas` : ""}`}>
-                <Avatar nome={c.com.nome} foto={c.com.foto} tamanho={48} />
-                <span className="tx"><b>{c.com.nome}</b><small>{c.ultima ? `${c.ultimaMinha ? "Você: " : ""}${c.ultima}` : "Sem mensagens"}</small></span>
-                <span className="lado">{c.ultimaEm && <time dateTime={c.ultimaEm}>{rotuloLista(c.ultimaEm)}</time>}<Selo n={c.naoLidas} /></span>
-              </button>
-              <button type="button" className="ch-chat-excluir" aria-label={`Excluir a conversa com ${c.com.nome}`} onClick={() => setExcluindo(c)}><IconeLixeira /></button>
-            </li>
+            <li key={c.id}><LinhaConversa c={c} onAbrir={() => onAbrir(c.com.codigo)} onSegurar={() => setExcluindo(c)} /></li>
           ))}
         </ul>
       )}
@@ -80,6 +73,50 @@ export function MensagensTela({ chat, amigos, onAbrir, onPremium, onMudou, onVer
         </div>
       )}
     </div>
+  );
+}
+
+const SEGURAR_MS = 500;
+const FOLGA_PX = 10;
+
+/** Toque abre a conversa; segurar (ou botão direito / tecla de menu) pede a exclusão. Rolar a lista cancela o segurar. */
+function LinhaConversa({ c, onAbrir, onSegurar }: { c: ListaConversas["itens"][number]; onAbrir: () => void; onSegurar: () => void }) {
+  const timer = useRef(0);
+  const inicio = useRef({ x: 0, y: 0 });
+  const segurou = useRef(false);
+  const parar = () => { window.clearTimeout(timer.current); timer.current = 0; };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const segurar = () => {
+    parar();
+    if (segurou.current) return;
+    segurou.current = true;
+    try { navigator.vibrate?.(15); } catch { /* sem vibração */ }
+    onSegurar();
+  };
+  return (
+    <button
+      type="button"
+      className={`ch-chat-linha ch-chat-segurar${c.naoLidas ? " nova" : ""}`}
+      aria-label={`Conversa com ${c.com.nome}${c.naoLidas ? `, ${c.naoLidas} não lidas` : ""}`}
+      onPointerDown={(e) => {
+        parar();
+        segurou.current = false;
+        if (e.button !== 0 || !e.isPrimary) return;
+        inicio.current = { x: e.clientX, y: e.clientY };
+        timer.current = window.setTimeout(segurar, SEGURAR_MS);
+      }}
+      onPointerMove={(e) => { if (timer.current && Math.hypot(e.clientX - inicio.current.x, e.clientY - inicio.current.y) > FOLGA_PX) parar(); }}
+      onPointerUp={parar}
+      onPointerCancel={parar}
+      onPointerLeave={parar}
+      onContextMenu={(e) => { e.preventDefault(); segurar(); }}
+      onKeyDown={() => { segurou.current = false; }}
+      onClick={() => { if (segurou.current) { segurou.current = false; return; } onAbrir(); }}
+    >
+      <Avatar nome={c.com.nome} foto={c.com.foto} tamanho={48} />
+      <span className="tx"><b>{c.com.nome}</b><small>{c.ultima ? `${c.ultimaMinha ? "Você: " : ""}${c.ultima}` : "Sem mensagens"}</small></span>
+      <span className="lado">{c.ultimaEm && <time dateTime={c.ultimaEm}>{rotuloLista(c.ultimaEm)}</time>}<Selo n={c.naoLidas} /></span>
+    </button>
   );
 }
 

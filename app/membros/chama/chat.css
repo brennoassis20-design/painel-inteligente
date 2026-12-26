@@ -106,6 +106,8 @@
 .ch-chat-cab-aba { justify-content: space-between; }
 .ch-chat-cab-aba .ch-chat-nova { min-height: 44px; padding: 0 16px; width: auto; flex: none; }
 
-/* Lixeira ao lado de cada conversa. */
-.ch-chat-item { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 2px; }
-.ch-chat-excluir { width: 44px; height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--ch-suave); cursor: pointer; }
+/* Segurar a conversa abre a exclusão: sem seleção de texto nem menu do iPhone por cima. */
+.ch-chat-segurar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; transition: transform .2s ease; }
+.ch-chat-segurar img { pointer-events: none; }
+.ch-chat-segurar:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .ch-chat-segurar:active { transform: none; } }
