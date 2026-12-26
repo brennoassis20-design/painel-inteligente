@@ -9,7 +9,7 @@ export default function ExcluirConta() {
   return (
     <>
       <h1>Excluir minha conta</h1>
-      <p className="ca-nota">Chama Acesa · Atualizada em 12/12/2026</p>
+      <p className="ca-nota">Chama Acesa · Atualizada em 26/12/2026</p>
       <p>Você pode pedir a exclusão da sua conta e dos seus dados a qualquer momento.</p>
 
       <h2>Como pedir</h2>
@@ -20,7 +20,8 @@ export default function ExcluirConta() {
       </ol>
 
       <h2>O que é apagado</h2>
-      <p>Seu perfil (nome, foto, e-mail), seu progresso (dias, chama, XP, metas), leituras e anotações da Bíblia, amigos, reações, lembretes e assinatura de notificação.</p>
+      <p>Seu perfil (nome, foto, e-mail), seu progresso (dias, chama, XP, metas), leituras e anotações da Bíblia, amigos, reações, comentários, lembretes, assinatura de notificação e os registros de erros ligados à sua conta.</p>
+      <p>As suas conversas do Bate-papo também são apagadas por inteiro, com mensagens, fotos e áudios, inclusive para a outra pessoa.</p>
 
       <h2>O que pode ser mantido</h2>
       <p>Registros de compra e fiscais, pelo prazo que a lei exigir. Se você tem assinatura ativa, cancele antes (pela Eduzz ou pela Google Play) para não ser cobrado de novo.</p>

@@ -20,8 +20,10 @@ export default function Privacidade() {
         <li><b>Foto de perfil:</b> opcional. Você escolhe se envia e pode remover quando quiser.</li>
         <li><b>Seu progresso no app:</b> dias concluídos, chama, XP, metas, leituras da Bíblia, destaques e anotações que você escrever, e o uso do recurso &quot;Explicar&quot; da Bíblia.</li>
         <li><b>Amigos e feed:</b> quem você segue e quem segue você, bloqueios, suas conquistas publicadas no feed, as reações e os comentários que você faz e recebe, e as denúncias enviadas.</li>
+        <li><b>Bate-papo:</b> as mensagens, fotos e áudios que você envia, para entregá-los à pessoa com quem você conversa. Fotos e áudios são apagados depois de 15 dias. Se um deles for denunciado, guardamos uma cópia por 7 dias para a nossa equipe avaliar.</li>
         <li><b>Lembretes:</b> o horário do lembrete que você escolheu e a assinatura de notificação do seu aparelho (web push), usada só para enviar os avisos que você ativou.</li>
-        <li><b>Compra:</b> dados da compra enviados pela plataforma de pagamento (Eduzz), como e-mail, produto e situação do pagamento, para liberar seu acesso. Não recebemos nem guardamos o número do seu cartão.</li>
+        <li><b>Compra:</b> dados da compra enviados pela plataforma de pagamento (Eduzz ou Google Play), como e-mail, produto e situação do pagamento, para liberar seu acesso. Não recebemos nem guardamos o número do seu cartão.</li>
+        <li><b>Erros do app:</b> quando algo falha, registramos a tela, o erro, o tipo de aparelho e a sua conta, para corrigir o problema.</li>
         <li><b>Dados técnicos mínimos:</b> informações comuns de conexão (como endereço IP e tipo de aparelho/navegador) registradas pela hospedagem para segurança e funcionamento, e a origem do link pelo qual você chegou (para sabermos qual divulgação funcionou).</li>
       </ul>
 
@@ -29,7 +31,8 @@ export default function Privacidade() {
       <ul>
         <li>Fazer o app funcionar: entrar na conta, guardar seu progresso, chama e metas.</li>
         <li>Enviar os lembretes que você ativou.</li>
-        <li>Mostrar o ranking, o feed e os amigos.</li>
+        <li>Mostrar o ranking, o feed e os amigos, e entregar as mensagens do Bate-papo.</li>
+        <li>Encontrar e corrigir erros do app.</li>
         <li>Dar suporte e responder seus pedidos.</li>
         <li>Liberar e manter o acesso Premium depois da compra.</li>
       </ul>
