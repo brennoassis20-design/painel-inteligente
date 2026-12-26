@@ -455,7 +455,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     if (vista.v !== "abas" || !rolarAteODia.current) return;
     rolarAteODia.current = false;
     const el = document.querySelector(".ch-dia");
-    if (!el) return window.scrollTo({ top: 0 });
+    // Sem "return window.scrollTo()": no Chrome novo ele devolve uma Promise, e o React quebra a tela ao tratá-la como limpeza do efeito.
+    if (!el) {
+      window.scrollTo({ top: 0 });
+      return;
+    }
     const topo = el.getBoundingClientRect().top + window.scrollY - 16;
     window.scrollTo({ top: Math.max(0, topo), behavior: "instant" as ScrollBehavior });
   }, [vista]);
