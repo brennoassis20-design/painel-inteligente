@@ -1,5 +1,6 @@
 "use client";
 
+import { aoTopo } from "./rolagem";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CHAVE_BIBLIA_FONTE, CREDITO_BIBLIA, FONTE_PADRAO, FONTES_BIBLIA, lerUltimo, LINK_LICENCA_BIBLIA, salvarUltimo,
@@ -162,7 +163,7 @@ export function Biblia({ biblia, onAtivarPush, abrirEm, onVoltarDevocional, link
     setLeitura({ ...p, ...opcoes });
     salvarUltimo(p);
     setErro("");
-    window.scrollTo({ top: 0 });
+    aoTopo();
   }, []);
   const pedidoK = abrirEm?.k;
   useEffect(() => {
@@ -260,7 +261,7 @@ export function Biblia({ biblia, onAtivarPush, abrirEm, onVoltarDevocional, link
       {(
         [["ler", "Ler"], ["marcados", "Marcados"], ["notas", "Notas"]] as const
       ).map(([id, nome]) => (
-        <button key={id} type="button" role="tab" aria-selected={secao === id} className={secao === id ? "on" : ""} onClick={() => { setSecao(id); setLivro(null); setBuscaAtiva(false); window.scrollTo({ top: 0 }); }}>
+        <button key={id} type="button" role="tab" aria-selected={secao === id} className={secao === id ? "on" : ""} onClick={() => { setSecao(id); setLivro(null); setBuscaAtiva(false); aoTopo(); }}>
           {nome}
         </button>
       ))}
@@ -289,7 +290,7 @@ export function Biblia({ biblia, onAtivarPush, abrirEm, onVoltarDevocional, link
             if (l) {
               setSecao("ler");
               setLivro(l);
-              window.scrollTo({ top: 0 });
+              aoTopo();
             }
           }}
           onPlanos={() => setSecao("planos")}
@@ -358,7 +359,7 @@ export function Biblia({ biblia, onAtivarPush, abrirEm, onVoltarDevocional, link
       {!indice && !erro && <p className="ch-suave">Abrindo…</p>}
       {indice && (
         <>
-          <BibliaBusca indice={indice} carregarLivro={carregarLivro} onAbrirLivro={(l) => { setLivro(l); window.scrollTo({ top: 0 }); }} onAbrirCap={(p, o) => abrir(p, o)} onAtiva={setBuscaAtiva} />
+          <BibliaBusca indice={indice} carregarLivro={carregarLivro} onAbrirLivro={(l) => { setLivro(l); aoTopo(); }} onAbrirCap={(p, o) => abrir(p, o)} onAtiva={setBuscaAtiva} />
           {!buscaAtiva && (
             <>
               {continuar && (
@@ -384,8 +385,8 @@ export function Biblia({ biblia, onAtivarPush, abrirEm, onVoltarDevocional, link
               </div>
               {biblia && (
                 <div className="ch-biblia-atalhos">
-                  <button type="button" onClick={() => { setSecao("planos"); window.scrollTo({ top: 0 }); }}>Planos de leitura</button>
-                  <button type="button" onClick={() => { setSecao("progresso"); window.scrollTo({ top: 0 }); }}>Meu progresso</button>
+                  <button type="button" onClick={() => { setSecao("planos"); aoTopo(); }}>Planos de leitura</button>
+                  <button type="button" onClick={() => { setSecao("progresso"); aoTopo(); }}>Meu progresso</button>
                 </div>
               )}
               <p className="ch-suave" style={{ margin: 0 }}>Grátis para sempre. Ler aqui não acende a chama, mas cada capítulo conta na sua Palavra no coração.</p>

@@ -1,13 +1,14 @@
 "use client";
 // Desafio da Palavra (27/11): 5 perguntas do banco de versículos, sequência de acertos, versículo inteiro depois de cada
 // resposta, resultado com a lista (abre na Bíblia), treino dos errados (sem XP) e versículos guardados no coração.
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ACERTOS_PARA_GUARDAR, montarSessao, sessaoDosErrados, versiculosGuardados, type Pergunta } from "@/lib/chama-acesa/pratica";
 import { XP } from "@/lib/chama-acesa/regras";
 import { RODADAS_COM_XP, TALENTOS_GANHO } from "@/lib/chama-acesa/talentos";
 import { tocarSom } from "@/lib/chama-acesa/sons";
 import { Chama } from "./Chama";
 import { IconeCheck } from "./Icones";
+import { aoTopo } from "./rolagem";
 
 type Banco = Parameters<typeof montarSessao>[0];
 interface Resposta { id: string; referencia: string; texto: string; certo: boolean }
@@ -38,6 +39,11 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
   const [enviando, setEnviando] = useState(false);
   // Guarda a 1ª sessão (a que vale XP) para o "treinar os que errei" e para os guardados.
   const [principal, setPrincipal] = useState<{ perguntas: Pergunta[]; respostas: Resposta[] } | null>(null);
+
+  // Cada pergunta (e o resultado) começa no topo: a resposta anterior deixou a tela rolada até o versículo.
+  const descer = useRef(0);
+  useLayoutEffect(() => { window.clearTimeout(descer.current); aoTopo(); }, [i, fim, rodada]);
+  useEffect(() => () => window.clearTimeout(descer.current), []);
 
   const { perguntas, treino } = rodada;
   const total = perguntas.length;
@@ -131,8 +137,12 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
     tocarSom(certo ? "certo" : "errado");
     setSeguidas((s) => (certo ? s + 1 : 0));
     setRespostas((rs) => [...rs, { id: p.id, referencia: p.referencia, texto: p.texto, certo }]);
-    // Mostra o versículo inteiro (fica abaixo das opções, acima do botão Continuar).
-    window.setTimeout(() => document.querySelector(".ch-desafio .ch-feedback")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    // Mostra o versículo inteiro (fica abaixo das opções, acima do botão Continuar). Já aparece todo: não mexe na tela.
+    descer.current = window.setTimeout(() => {
+      const f = document.querySelector(".ch-desafio .ch-feedback")?.getBoundingClientRect();
+      const botao = document.querySelector(".ch-desafio .ch-rodape")?.getBoundingClientRect().top ?? window.innerHeight;
+      if (f && f.bottom > botao - 8) window.scrollBy({ top: f.bottom - botao + 16, behavior: "smooth" });
+    }, 60);
   };
 
   const continuar = async () => {

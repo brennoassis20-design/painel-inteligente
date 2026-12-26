@@ -2,7 +2,7 @@
 
 import { AvisoNoite, BarraTesouro, LeituraVoltaTela, RestaurarCard, TesouroTela } from "./Tesouro";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bricolage_Grotesque, Inter, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import type { Armazem, RespostaAcao } from "@/lib/chama-acesa/armazem";
 import { aplicarAcao, type Acao } from "@/lib/chama-acesa/regras";
@@ -54,6 +54,7 @@ import { comprar, playBillingLigado, restaurarCompras, type PlanoCompra } from "
 import { ehPremium, podeConvidarPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import { ContaTela } from "./Conta";
+import { aoTopo } from "./rolagem";
 import { AmigosTela, PerfilAmigoTela, type AbaAmigos } from "./Amigos";
 import { OfensivaAmigos } from "./OfensivaAmigos";
 import { ExtrasCard, FaixaVigilia, PocaoCard } from "./Extras";
@@ -470,7 +471,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     const el = document.querySelector(".ch-dia");
     // Sem "return window.scrollTo()": no Chrome novo ele devolve uma Promise, e o React quebra a tela ao tratá-la como limpeza do efeito.
     if (!el) {
-      window.scrollTo({ top: 0 });
+      aoTopo();
       return;
     }
     const topo = el.getBoundingClientRect().top + window.scrollY - 16;
@@ -491,7 +492,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     // eslint-disable-next-line react-hooks/set-state-in-effect -- o baú "pula" na tela quando a pessoa volta às abas
     setVista({ v: "bau", baus: bausNovos, depois: { v: "abas" } });
     setBausNovos([]);
-    window.scrollTo({ top: 0 });
+    aoTopo();
   }, [bausNovos, vista.v, cena]);
 
   const toast = (t: string) => {
@@ -533,9 +534,13 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   }, [armazem]);
   // Telas abertas a partir do Perfil voltam para o Perfil; as demais voltam para as abas.
   const voltarRef = useRef<Vista>({ v: "abas" });
+  // Topo duas vezes: na hora do toque e depois que a tela nova entrou (antes de aparecer), senão ela herda a rolagem da anterior.
+  const subir = useRef(false);
+  useLayoutEffect(() => { if (subir.current) { subir.current = false; aoTopo(); } }, [vista]);
   const irPara = (v: Vista) => {
+    subir.current = true;
     setVista(v);
-    window.scrollTo({ top: 0 });
+    aoTopo();
   };
   const doPerfil = (v: Vista) => { voltarRef.current = { v: "perfil" }; irPara(v); };
   const voltar = () => { const alvo = voltarRef.current; voltarRef.current = { v: "abas" }; irPara(alvo); };
@@ -574,7 +579,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     pedirAvisos("pos-tour"); // e o cartão "Ative as notificações" entra logo depois do tour (ou de pular)
     setReverTour(false);
     setAba("hoje");
-    window.scrollTo({ top: 0 });
+    aoTopo();
     if (!acender) return;
     const st = statusDoDia(estado, diaAtual(estado), hoje, pago, plataforma);
     const proximo = (["leu", "orou", "missao"] as Check[]).find((k) => !estado.checks[diaAtual(estado)]?.[k]);
@@ -594,7 +599,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     else if (destino === "batepapo") irAba("batepapo");
     else irAba(destino);
   };
-  const abrirFichaLiga = (l: Linha) => { if (l.voce) irPara({ v: "perfil" }); else { setFichaLiga(l); window.scrollTo({ top: 0 }); } };
+  const abrirFichaLiga = (l: Linha) => { if (l.voce) irPara({ v: "perfil" }); else { setFichaLiga(l); aoTopo(); } };
   const metaDe = (dia: number): Meta | null => metaDoDia(dia, painel.marcos ?? [], diasMetas);
 
   const agir: (a: Parameters<Armazem["agir"]>[0]) => Promise<RespostaAcao | null> = async (a) => {
@@ -1091,7 +1096,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   }
 
   // ------------------------------------------------------------ abas
-  const irAba = (id: Aba) => { setAbrirEm(null); setAba(id); setFichaLiga(null); window.scrollTo({ top: 0 }); };
+  const irAba = (id: Aba) => { setAbrirEm(null); setAba(id); setFichaLiga(null); aoTopo(); };
   const ABAS: { id: Aba; icone: IdAba; nome: string }[] = [
     { id: "hoje", icone: "hoje", nome: "Hoje" },
     { id: "biblia", icone: "biblia", nome: "Bíblia" },
@@ -1135,7 +1140,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
               hoje={hoje}
               talentos={estado.talentos ?? 0}
               onLeitura={() => irPara({ v: "volta" })}
-              onPratica={() => setVista({ v: "pratica" })}
+              onPratica={() => irPara({ v: "pratica" })}
               onFazerDia={() => document.querySelector(".ch-missao")?.scrollIntoView({ behavior: "smooth", block: "start" })}
               onTalentos={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) toast("A chama voltou!"); }}
             />
@@ -1173,7 +1178,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
               <span><b>Crie seu personagem</b><small>Monte seu avatar do tempo de Jesus: é assim que os irmãos te encontram.</small></span>
             </button>
           )}
-          <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => setVista({ v: "pratica" })}>
+          <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => irPara({ v: "pratica" })}>
             <span>Desafio da Palavra</span>
             <small>{rodadasComXpRestantes(estado.extras, hoje) > 0 ? `5 perguntas · ${rodadasComXpRestantes(estado.extras, hoje) === 1 ? "1 rodada" : `${rodadasComXpRestantes(estado.extras, hoje)} rodadas`} com XP hoje` : "Treino: o XP volta amanhã"}</small>
           </button>
