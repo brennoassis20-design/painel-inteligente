@@ -81,4 +81,27 @@ def _pop(f0,f1,dur,curva=.35):
 def botao():
     m=Mix(.24); m.por(_pop(260,760,.09),0,.8,rev=.04,fade=.01); m.por(_pop(480,1300,.07),.07,.55,rev=.04,fade=.01)
     m.s('plop_01.ogg',0,.45,1.1,rev=.04,dur=.08); m.fim('botao',.46,.24*.35,1.05)
-for f in (sys.argv[1:] or 'bauToque1 bauToque2 bauAbreA bauAbreB premio premioRaro mana chama conquista passo certo errado compra botao'.split()): globals()[f]()
+# --- virada da liga
+I['cel']=banco(r'susvib_([A-G])(\d)_v1_1',24); I['piz']=banco(r'pizzT_([A-G])(\d)_v2',24)
+def ligaSubiu():  # vitoria: a chama sobe, rufo cresce e a fanfarra chega
+    m=Mix(4.0); m.s('Timpani3_Roll_v5_rr1_Sum.wav',0,.4,dur=.95,fade=.15,ataque=.7); m.s('susp_hit_softmall_roll2_cresc.wav',0,.3,dur=1.0,fade=.2,ataque=.6)
+    m.s('spell_fire_04.ogg',.1,.45,.9); corre(m,'harpa',[55,60,64,67,72,76,79,84,88,91],.3,.06,.36,1.3); corre(m,'glock',[84,88,91,96],.65,.08,.16,.9)
+    for t,qs in ((.95,(67,72,76)),(1.1,(67,72,76)),(1.25,(72,76,79))):
+        for q in qs: nota(m,'tst',q,t,.3,.14,fade=.05)
+        nota(m,'vpz',60,t,.3,.4)
+    for q,p in ((67,-.4),(72,-.15),(76,.15),(79,.4),(84,0)): nota(m,'tsu',q,1.45,.28,1.6,fade=.9,pan=p,rev=.45)
+    for q in (48,55,60,67,72,76,84): nota(m,'vsu',q,1.45,.2,2.4,fade=1.4,ataque=.04,rev=.5)
+    timp(m,43,.95,.5,.3); timp(m,43,1.25,.5,.25); timp(m,48,1.45,1,1.9)
+    corre(m,'glock',[96,100,103,108,112],1.6,.09,.2,1.4); m.s('windchimes_fastAsc1.wav',1.45,.3,dur=2,fade=1.2,rev=.5); m.s('tambourine_shake.wav',1.45,.16,dur=.9,fade=.8); m.fim('ligaSubiu',.92,.9)
+def ligaDesceu():  # leve: tres passinhos para baixo, "ahh..."
+    m=Mix(2.6)
+    for q,t,v in ((67,0,1),(63,.28,.95),(60,.56,.9)):
+        nota(m,'vpz',q,t,.45*v,.6); nota(m,'marimba',q,t,.4*v,.7); nota(m,'piz',q-12,t,.4*v,.6)
+    for q in (43,50,55,59): nota(m,'cel' if q<52 else 'vsu',q,.92,.26,1.5,fade=1.0,ataque=.08,rev=.45)
+    nota(m,'marimba',55,.92,.45,1.1); nota(m,'harpa',59,.95,.35,1.4); m.fim('ligaDesceu',.7,.8)
+def ligaFicou():  # chama acesa: sopro de fogo e dois toques calmos
+    m=Mix(2.0); m.s('spell_fire_07.ogg',0,.5,.95,dur=.8,fade=.5)
+    for qs,t in (((60,67),.12),((64,72),.42)):
+        for q in qs: nota(m,'vpz',q,t,.4,.7); nota(m,'marimba',q+12,t,.3,.8)
+    nota(m,'harpa',79,.6,.3,1.3); nota(m,'glock',84,.62,.12,1.1); m.fim('ligaFicou',.7,.6)
+for f in (sys.argv[1:] or 'bauToque1 bauToque2 bauAbreA bauAbreB premio premioRaro mana chama conquista passo certo errado compra botao ligaSubiu ligaDesceu ligaFicou'.split()): globals()[f]()

@@ -9,7 +9,8 @@ import { MiniChama } from "./Icones";
 import { Talento } from "./Tesouro";
 import { PRECO } from "@/lib/chama-acesa/talentos";
 import { oferecerBrasa, textoBrasaSalvou, textoBrasasRestantes, type DiaSemana } from "@/lib/chama-acesa/cenas";
-import type { Restauravel } from "@/lib/chama-acesa/regras";
+import type { Restauravel, ResultadoLiga } from "@/lib/chama-acesa/regras";
+import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import "./cenas.css";
 
 const diasTxt = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
@@ -341,6 +342,34 @@ export function CenaMeta({ dia, nome, temEstudo, onEstudo, onCompartilhar, onCon
         {temEstudo && <button type="button" className="ch-btn ch-btn-claro" disabled={fase < 2} onClick={onEstudo}>Abrir o estudo de hoje</button>}
         <button type="button" className="ch-btn ch-btn-claro" disabled={fase < 2} onClick={onCompartilhar}>Compartilhar minha chama</button>
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- virada da liga
+
+const VIRADA = {
+  subiu: { som: "ligaSubiu", titulo: "Você subiu de liga!", texto: "A disputa agora é mais forte. Vamos!" },
+  desceu: { som: "ligaDesceu", titulo: "Você desceu de liga", texto: "Semana nova, chance nova: volte a ganhar XP todo dia." },
+  ficou: { som: "ligaFicou", titulo: "Você ficou na liga", texto: "Mais uma semana para tentar subir." },
+} as const;
+
+/** Resultado da semana em dois tempos: o toque em "Ver meu resultado" libera o som (celular bloqueia áudio antes do primeiro toque). */
+export function CenaLiga({ chama, res, de, para, onContinuar }: { chama: number; res: ResultadoLiga; de: string; para: string; onContinuar: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const v = VIRADA[res.resultado];
+  useEffect(() => prepararSons([v.som]), [v.som]);
+  return (
+    <div className="ch-cheia">
+      <Chama key={aberto ? "depois" : "antes"} dias={Math.max(chama, 1)} tamanho={96} acendendo={aberto && res.resultado === "subiu"} />
+      <h1 aria-live="polite">{aberto ? v.titulo : "A semana terminou!"}</h1>
+      <p className="ch-grande">{!aberto || res.resultado === "ficou" ? `Liga ${de}` : `${de} → ${para}`}</p>
+      <p className="ch-suave">{aberto ? `Você terminou a semana em ${res.posicao}º lugar com ${res.xp} XP. ${v.texto}` : "Veja como você ficou na disputa."}</p>
+      {aberto ? (
+        <button key="continuar" type="button" className="ch-btn ch-btn-grande" onClick={onContinuar}>Começar a nova semana</button>
+      ) : (
+        <button key="ver" type="button" className="ch-btn ch-btn-grande" onClick={() => { tocarSom(v.som); setAberto(true); }}>Ver meu resultado</button>
+      )}
     </div>
   );
 }

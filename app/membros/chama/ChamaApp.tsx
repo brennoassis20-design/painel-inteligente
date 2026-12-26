@@ -46,7 +46,7 @@ import { baus as lerBaus, contarBaus, textoBausParaAbrir, type NivelBau } from "
 import { Avatar } from "./Avatar";
 import { JornadaTela, MetaSemanaCard, MetasTela, MissaoCard, PerfilTela, Topo, ChamaHero } from "./Telas";
 import { Chama } from "./Chama";
-import { CenaApagando, CenaBrasa, CenaMeta } from "./Cenas";
+import { CenaApagando, CenaBrasa, CenaLiga, CenaMeta } from "./Cenas";
 import { OuvirDevocional } from "./Ouvir";
 import { Anuncio } from "./Anuncio";
 import { ConvitePremium, PremiumTela, PremiumWebTela, RestaurarCompras } from "./Premium";
@@ -747,15 +747,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   if (vista.v === "abas" && res) {
     const de = painel.ligas.ligas[Math.min(res.liga, painel.ligas.ligas.length - 1)];
     const para = painel.ligas.ligas[Math.min(res.para, painel.ligas.ligas.length - 1)];
-    corpo = (
-      <div className="ch-cheia">
-        <Chama dias={Math.max(estado.chama, 1)} tamanho={96} acendendo={res.resultado === "subiu"} />
-        <h1>{res.resultado === "subiu" ? "Você subiu de liga!" : res.resultado === "desceu" ? "Você desceu de liga" : "Você ficou na liga"}</h1>
-        <p className="ch-grande">{res.resultado === "ficou" ? `Liga ${de.nome}` : `${de.nome} → ${para.nome}`}</p>
-        <p className="ch-suave">Você terminou a semana em {res.posicao}º lugar com {res.xp} XP. {res.resultado === "subiu" ? "A disputa agora é mais forte. Vamos!" : res.resultado === "desceu" ? "Semana nova, chance nova: volte a ganhar XP todo dia." : "Mais uma semana para tentar subir."}</p>
-        <button type="button" className="ch-btn ch-btn-grande" onClick={() => void agir({ tipo: "limparResultadoLiga" })}>Começar a nova semana</button>
-      </div>
-    );
+    corpo = <CenaLiga key={res.semana} chama={estado.chama} res={res} de={de.nome} para={para.nome} onContinuar={() => void agir({ tipo: "limparResultadoLiga" })} />;
   } else if (vista.v === "pratica") {
     corpo = (
       <Desafio

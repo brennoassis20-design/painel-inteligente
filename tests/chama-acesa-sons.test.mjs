@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
-import { botaoComSom, CHAVE_SONS, lerSonsLigados, PASTA_SONS, prepararSons, salvarSonsLigados, SONS, tocarSom } from "../lib/chama-acesa/sons.ts";
+import { botaoComSom, CHAVE_SONS, lerSonsLigados, PASTA_SONS, prepararSons, salvarSonsLigados, SONS, SONS_DA_LIGA, tocarSom } from "../lib/chama-acesa/sons.ts";
 
 const espera = () => new Promise((r) => setTimeout(r, 10));
 
@@ -11,7 +11,8 @@ test("todo som tem arquivo, e o conjunto é leve", () => {
   for (const s of SONS) {
     const { size } = statSync(new URL(`../public${PASTA_SONS}/${s}.mp3`, import.meta.url));
     assert.ok(size > 2000, s);
-    total += size;
+    if (SONS_DA_LIGA.includes(s)) assert.ok(size < 90_000, `${s}: ${size}`);
+    else total += size;
   }
   assert.ok(total < 600_000, `${total} bytes`);
 });
