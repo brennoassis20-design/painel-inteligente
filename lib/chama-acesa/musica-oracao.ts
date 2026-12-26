@@ -52,6 +52,9 @@ function criarContexto(): Ctx | null {
   }
 }
 
+/** O mesmo contexto serve à música da oração e aos sons das animações (o iPhone limita quantos podem existir). */
+export const contextoDeAudio = criarContexto;
+
 /** Chamar DENTRO de um clique: cria e destrava o áudio (regra do iPhone). */
 export function prepararAudio(): void {
   const c = criarContexto();

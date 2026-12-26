@@ -5,6 +5,7 @@
 // Só transform/opacity; navigator.vibrate quando existe; com "reduzir movimento" não há tremida nem faíscas (só fade).
 import { useEffect, useRef, useState } from "react";
 import { PREMIO_NIVEL, TOQUES_PARA_ABRIR, type NivelBau, type PremioBau } from "@/lib/chama-acesa/bau";
+import { tocarSom } from "@/lib/chama-acesa/sons";
 import { Talento } from "./Tesouro";
 import "./bau.css";
 
@@ -50,7 +51,10 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar, onFechar }: { origem
     setErro("");
     try {
       const p = await onAbrir();
-      if (p) setPremio(p);
+      if (p) {
+        setPremio(p);
+        tocarSom(nivel === "ouro" || nivel === "prata" || p.brasa ? "premioRaro" : "premio");
+      }
       else setErro("Não deu para abrir o baú agora. Toque para tentar de novo.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu para abrir o baú agora. Toque para tentar de novo.");
@@ -69,6 +73,7 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar, onFechar }: { origem
     setToques(n);
     setSacode((s) => s + 1);
     vibrar(n >= TOQUES_PARA_ABRIR ? [30, 40, 70] : 18);
+    tocarSom(n >= TOQUES_PARA_ABRIR ? "bauAbre" : n === 1 ? "bauToque1" : "bauToque2");
     if (n >= TOQUES_PARA_ABRIR) void abrirNoServidor();
   };
 

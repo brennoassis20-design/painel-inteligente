@@ -7,6 +7,7 @@ import { reduzirFoto } from "@/lib/chama-acesa/foto";
 import { precosDe } from "@/lib/chama-acesa/precos";
 import { ehPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
+import { lerSonsLigados, salvarSonsLigados, tocarSom } from "@/lib/chama-acesa/sons";
 import type { Letra, Tema } from "@/lib/chama-acesa/tema";
 import { Avatar } from "./Avatar";
 import { CodigoConta } from "./Amigos";
@@ -54,6 +55,12 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
   const [nome, setNome] = useState("");
   const [msg, setMsg] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [sons, setSons] = useState(lerSonsLigados);
+  const mudarSons = (v: boolean) => {
+    salvarSonsLigados(v);
+    setSons(v);
+    tocarSom("certo"); // desligado, não toca
+  };
   const arquivo = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -158,6 +165,13 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
           <div className="ch-segm" role="radiogroup" aria-labelledby="ch-rotulo-aparencia">
             <button type="button" role="radio" aria-checked={tema === "claro"} onClick={() => onTema("claro")}>Claro</button>
             <button type="button" role="radio" aria-checked={tema === "escuro"} onClick={() => onTema("escuro")}>Escuro</button>
+          </div>
+        </div>
+        <div className="ch-item">
+          <span id="ch-rotulo-sons">Sons do app</span>
+          <div className="ch-segm" role="radiogroup" aria-labelledby="ch-rotulo-sons">
+            <button type="button" role="radio" aria-checked={sons} onClick={() => mudarSons(true)}>Ligados</button>
+            <button type="button" role="radio" aria-checked={!sons} onClick={() => mudarSons(false)}>Desligados</button>
           </div>
         </div>
         {onLetra && (

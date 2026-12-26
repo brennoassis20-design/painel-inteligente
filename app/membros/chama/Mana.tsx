@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DIAS_SABADO, diasParaSabado, textoPremio, type EstadoMana, type PremioMana } from "@/lib/chama-acesa/mana";
 import { comparacaoVersos } from "@/lib/chama-acesa/versos-lidos";
+import { tocarSom } from "@/lib/chama-acesa/sons";
 import { Talento } from "./Tesouro";
 
 const dataCurta = (d: string | null) => (d ? d.split("-").reverse().slice(0, 2).join("/") : "");
@@ -59,7 +60,7 @@ export function ManaTela({ mana, hoje, ontem, onRecolher, onVoltar }: {
                   setAbrindo(true);
                   const p = await onRecolher();
                   setAbrindo(false);
-                  if (p) setPremios(p);
+                  if (p) { setPremios(p); tocarSom("mana"); }
                 }}
               >
                 {abrindo ? "Recolhendo…" : "Recolher o maná"}

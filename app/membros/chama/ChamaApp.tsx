@@ -17,6 +17,7 @@ import { CHAVE_ADIADO, CHAVE_METAS_VISTAS, cenaDeAbertura, deveComemorarMeta, di
 import type { Restauravel } from "@/lib/chama-acesa/regras";
 import { diasDasMetas, idEstudo, metaDoDia, metasAlcancadas, proximaMeta, type Meta } from "@/lib/chama-acesa/marcos";
 import { montarDiaContinuo } from "@/lib/chama-acesa/continuo";
+import { tocarSom } from "@/lib/chama-acesa/sons";
 import { situacaoDoPlano, type LeituraDoDia } from "@/lib/chama-acesa/biblia-estudo";
 import { situacaoNaLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { posicaoDaReferencia, versiculosGuardados } from "@/lib/chama-acesa/pratica";
@@ -207,6 +208,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
       vivo = false;
     };
   }, [vista.v, armazem]);
+  // Som das telas de comemoração (as outras tocam no próprio toque).
+  useEffect(() => {
+    if (vista.v === "acendeu") tocarSom("chama");
+    else if (vista.v === "meta" || vista.v === "celebracao" || vista.v === "marcoVersos") tocarSom("conquista");
+  }, [vista.v]);
   // O título da aba é sempre o do app (a área pode ainda estar com o nome do Gênio Play).
   useEffect(() => {
     document.title = marca === "Gênio Play" ? "Chama Acesa" : marca;
@@ -594,6 +600,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
       fila.current = envio.then(() => undefined, () => undefined);
       const r = await envio;
       if (naFila.current === 0) setPainel(r); // há passo mais novo a caminho: a resposta dele é que vale
+      if (a.tipo.startsWith("comprar")) tocarSom("compra");
       if (r.xpGanho > 0) {
         const k = Date.now();
         setXpPop({ n: r.xpGanho, k });
@@ -648,6 +655,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const marcar = (dia: number, check: Check) => {
     const r = agirOtimista({ tipo: "check", dia, check }, receberBaus);
     if (r.erro) return;
+    if (!r.completouDia) tocarSom("passo"); // dia completo tem o som da chama, na tela dela
     if (r.completouDia) irPara({ v: "acendeu", r: { completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho } });
     else voltarAoDia();
   };
@@ -930,7 +938,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         hoje={hoje}
         onVoltar={voltar}
         extras={<><PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} /><LojaPersonagemCard estado={estado} onAbrir={() => { voltarRef.current = { v: "tesouro" }; irPara({ v: "personagem" }); }} /><ExtrasCard estado={estado} hoje={hoje} agir={agir} toast={toast} amigos={painel.amigosBrasa} onPraticar={() => irPara({ v: "pratica" })} /></>}
-        onComprarBrasa={() => { if (!agirOtimista({ tipo: "comprarBrasa" }).erro) toast("Brasa guardada. Sua chama está mais protegida."); }}
+        onComprarBrasa={() => { if (!agirOtimista({ tipo: "comprarBrasa" }).erro) { tocarSom("compra"); toast("Brasa guardada. Sua chama está mais protegida."); } }}
         baus={contarBaus(estado.extras)}
         onAbrirBaus={() => irPara({ v: "bau", baus: lerBaus(estado.extras).pendentes.map((b) => ({ id: b.id, origem: b.origem, nivel: b.nivel })), depois: { v: "tesouro" } })}
         onRestaurar={async () => { if (await agir({ tipo: "restaurar", modo: "talentos" })) { toast("A chama voltou!"); voltar(); } }}

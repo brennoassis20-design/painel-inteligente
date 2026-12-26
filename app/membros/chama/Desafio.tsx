@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ACERTOS_PARA_GUARDAR, montarSessao, sessaoDosErrados, versiculosGuardados, type Pergunta } from "@/lib/chama-acesa/pratica";
 import { XP } from "@/lib/chama-acesa/regras";
 import { RODADAS_COM_XP, TALENTOS_GANHO } from "@/lib/chama-acesa/talentos";
+import { tocarSom } from "@/lib/chama-acesa/sons";
 import { Chama } from "./Chama";
 import { IconeCheck } from "./Icones";
 
@@ -127,6 +128,7 @@ export function Desafio({ banco, vistos, versos, onFim, onSair, onAbrirVersiculo
     if (respondeu) return;
     setEscolha(k);
     const certo = k === p.correta;
+    tocarSom(certo ? "certo" : "errado");
     setSeguidas((s) => (certo ? s + 1 : 0));
     setRespostas((rs) => [...rs, { id: p.id, referencia: p.referencia, texto: p.texto, certo }]);
     // Mostra o versículo inteiro (fica abaixo das opções, acima do botão Continuar).
