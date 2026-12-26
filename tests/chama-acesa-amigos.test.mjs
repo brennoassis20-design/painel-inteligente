@@ -226,3 +226,47 @@ test("estado vazio: aba Amigos com amigos mostra a lista; sem amigos e Todos mos
   assert.match(vazioDoFeed("todos", 0).titulo, /Ainda não tem conquista por aqui/);
   assert.match(vazioDoFeed("todos", 0).texto, /Cumpra o dia de hoje/);
 });
+
+// ---- comentários prontos
+import { podeVerComentario } from "../lib/chama-acesa/amigos.ts";
+import { FRASES, frasesDe, podeUsarFrase, textoDaFrase } from "../lib/chama-acesa/frases.ts";
+import { TIPOS_FEED } from "../lib/chama-acesa/amigos.ts";
+
+test("frases: todo tipo de conquista tem opções, sem repetir, e o código cabe no banco", () => {
+  for (const t of [...TIPOS_FEED, "novo", "constructor"]) {
+    const l = frasesDe(t);
+    assert.ok(l.length >= 3, t);
+    assert.equal(new Set(l).size, l.length);
+    for (const f of l) assert.ok(textoDaFrase(f), f);
+  }
+  for (const f of Object.keys(FRASES)) assert.match(f, /^[a-z0-9_]{1,40}$/);
+  assert.equal(podeUsarFrase("dia", "subida"), false);
+  assert.equal(podeUsarFrase("liga", "subida"), true);
+  assert.equal(podeUsarFrase("dia", "toString"), false);
+  assert.equal(textoDaFrase("toString"), null);
+});
+
+test("quem vê o comentário: nome escondido só para o dono e amigos; bloqueio esconde sempre", () => {
+  assert.equal(podeVerComentario("eu", "ana", true, "bia", R()), true);
+  assert.equal(podeVerComentario("eu", "ana", false, "bia", R()), false);
+  assert.equal(podeVerComentario("eu", "ana", false, "eu", R()), true);
+  assert.equal(podeVerComentario("eu", "ana", false, "bia", R({ seguindo: S("ana"), seguidores: S("ana") })), true);
+  assert.equal(podeVerComentario("eu", "eu", false, "bia", R()), true);
+  assert.equal(podeVerComentario("eu", "ana", true, "eu", R({ bloqueei: S("ana") })), false);
+  assert.equal(podeVerComentario("eu", "ana", true, "eu", R({ bloqueadoPor: S("ana") })), false);
+});
+
+test("comentar: um por pessoa, trocar, apagar; o dono apaga os que recebe e ninguém comenta em si mesmo", async () => {
+  const mem = new Map();
+  const a = criarAmigosLocal("com", { semear: true, storage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) } });
+  const n0 = (await a.feedGlobal()).itens.find((x) => x.id === "e1").comentarios.length;
+  let r = await a.agir({ tipo: "comentar", feed: "e1", frase: "gloria" });
+  assert.equal(r.comentarios.length, n0 + 1);
+  r = await a.agir({ tipo: "comentar", feed: "e1", frase: "nao_apaga" });
+  assert.deepEqual([r.comentarios.length, r.comentarios.find((c) => c.voce).frase], [n0 + 1, "nao_apaga"]);
+  await assert.rejects(a.agir({ tipo: "comentar", feed: "e1", frase: "texto livre" }), /frases da lista/);
+  await assert.rejects(a.agir({ tipo: "comentar", feed: "e12", frase: "gloria" }), /não pode comentar/);
+  await assert.rejects(a.agir({ tipo: "apagarComentario", feed: "e1", codigo: "b2c3d4e5" }), /das suas conquistas/);
+  assert.equal((await a.agir({ tipo: "apagarComentario", feed: "e1" })).comentarios.length, n0);
+  assert.deepEqual((await a.agir({ tipo: "apagarComentario", feed: "e12", codigo: "b2c3d4e5" })).comentarios.map((c) => c.nome), ["Ana"]);
+});

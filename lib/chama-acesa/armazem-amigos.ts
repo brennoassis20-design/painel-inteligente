@@ -4,9 +4,10 @@
 import type { Chamada } from "./armazem.ts";
 import { diaSP } from "./chat-regra.ts";
 import {
-  TAMANHO_FEED, aplicarBloqueio, interpretarBusca, normalizarCodigo, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerNoFeedGlobal, podeVerPerfilCompleto, relacaoCom, textoDoFeed,
-  type AcaoAmigos, type ArmazemAmigos, type ItemFeed, type PerfilAmigo, type PessoaAmigo, type Relacoes, type TipoReacao,
+  TAMANHO_FEED, aplicarBloqueio, interpretarBusca, normalizarCodigo, podeReagirGlobal, podeSeguir, podeVerComentario, podeVerFeedDe, podeVerNoFeedGlobal, podeVerPerfilCompleto, relacaoCom, textoDoFeed,
+  type AcaoAmigos, type ArmazemAmigos, type Comentario, type ItemFeed, type PerfilAmigo, type PessoaAmigo, type Relacoes, type TipoReacao,
 } from "./amigos.ts";
+import { podeUsarFrase, textoDaFrase } from "./frases.ts";
 
 export function criarAmigosRemoto(chamar: Chamada): ArmazemAmigos {
   return {
@@ -15,7 +16,7 @@ export function criarAmigosRemoto(chamar: Chamada): ArmazemAmigos {
     perfil: (codigo) => chamar(`/api/membros/chama-amigos?o=perfil&codigo=${encodeURIComponent(codigo)}`),
     feed: (cursor) => chamar(`/api/membros/chama-amigos?o=feed${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
     feedGlobal: (cursor) => chamar(`/api/membros/chama-amigos?o=feedGlobal${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
-    agir: (a: AcaoAmigos) => chamar("/api/membros/chama-amigos", { body: { acao: a.tipo, ...("codigo" in a ? { codigo: a.codigo } : {}), ...("feed" in a ? { feed: a.feed, reacao: a.reacao } : {}), ...("n" in a ? { n: a.n } : {}) } }),
+    agir: (a: AcaoAmigos) => chamar("/api/membros/chama-amigos", { body: { acao: a.tipo, ...("codigo" in a ? { codigo: a.codigo } : {}), ...("feed" in a ? { feed: a.feed } : {}), ...("reacao" in a ? { reacao: a.reacao } : {}), ...("frase" in a ? { frase: a.frase } : {}), ...("n" in a ? { n: a.n } : {}) } }),
   };
 }
 
@@ -34,7 +35,7 @@ export const FALSOS: Record<string, Fake> = {
 const porCodigo = (c: string) => Object.entries(FALSOS).find(([, f]) => f.codigo === c);
 
 interface EventoLocal { id: string; autor: string; tipo: string; dados: Record<string, unknown>; criado: string }
-interface Guardado { seguindo: string[]; seguidores: string[]; bloqueei: string[]; eventos: EventoLocal[]; reacoes: { feed: string; quem: string; tipo: TipoReacao }[]; buscas: number }
+interface Guardado { seguindo: string[]; seguidores: string[]; bloqueei: string[]; eventos: EventoLocal[]; reacoes: { feed: string; quem: string; tipo: TipoReacao }[]; comentarios: { feed: string; quem: string; frase: string }[]; buscas: number }
 type Mem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** Estado inicial da prévia: eu sigo Ana, Bruno e Carla; Ana, Bruno e Davi me seguem (amigos mútuos: Ana e Bruno). */
@@ -63,13 +64,17 @@ export function inicialAmigos(agora = Date.now()): Guardado {
       { feed: "e1", quem: "bruno", tipo: "aquecer" }, { feed: "e1", quem: "davi", tipo: "aquecer" }, { feed: "e1", quem: "carla", tipo: "amem" },
       { feed: "e2", quem: "ana", tipo: "amem" }, { feed: "e4", quem: "ana", tipo: "aquecer" }, { feed: "e4", quem: "bruno", tipo: "amem" },
     ],
+    comentarios: [
+      { feed: "e1", quem: "bruno", frase: "proxima_meta" }, { feed: "e1", quem: "davi", frase: "gloria" }, { feed: "e1", quem: "elisa", frase: "constancia" },
+      { feed: "e2", quem: "ana", frase: "de_volta" }, { feed: "e12", quem: "ana", frase: "juntos" }, { feed: "e12", quem: "bruno", frase: "abencoe" },
+    ],
   };
 }
 
 export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?: boolean } = {}): ArmazemAmigos & { dev: { zerar(): void; semear(): void } } {
   const k = `chama-acesa:amigos:v1:${chave}`;
   const st: Mem | undefined = opcoes.storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
-  const vazio = (): Guardado => ({ seguindo: [], seguidores: [], bloqueei: [], eventos: [], reacoes: [], buscas: 0 });
+  const vazio = (): Guardado => ({ seguindo: [], seguidores: [], bloqueei: [], eventos: [], reacoes: [], comentarios: [], buscas: 0 });
   const ler = (): Guardado => {
     try {
       const b = st?.getItem(k);
@@ -81,6 +86,10 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
   const rel = (g: Guardado): Relacoes => ({ seguindo: new Set(g.seguindo), seguidores: new Set(g.seguidores), bloqueei: new Set(g.bloqueei), bloqueadoPor: new Set() });
   const pessoa = (id: string, g: Guardado): PessoaAmigo => ({ codigo: FALSOS[id].codigo, nome: FALSOS[id].nome, foto: FALSOS[id].foto, chama: FALSOS[id].chama, relacao: relacaoCom(EU, id, rel(g)), acendeuHoje: g.eventos.some((e) => e.autor === id && e.tipo === "dia" && diaSP(Date.parse(e.criado)) === diaSP(Date.now())) });
   const contagem = (g: Guardado, id: string) => ({ aquecer: g.reacoes.filter((r) => r.feed === id && r.tipo === "aquecer").length, amem: g.reacoes.filter((r) => r.feed === id && r.tipo === "amem").length });
+  const comentariosDe = (g: Guardado, id: string): Comentario[] => {
+    const dono = g.eventos.find((e) => e.id === id)?.autor ?? "";
+    return g.comentarios.filter((c) => c.feed === id && podeVerComentario(EU, c.quem, FALSOS[c.quem]?.mostra ?? true, dono, rel(g))).map((c) => ({ codigo: FALSOS[c.quem]?.codigo ?? "", nome: c.quem === EU ? "Você" : FALSOS[c.quem].nome, foto: null, texto: textoDaFrase(c.frase) ?? "", frase: c.frase, voce: c.quem === EU }));
+  };
   const pagina = (g: Guardado, eventos: EventoLocal[], cursor?: string | null) => {
     const ok = eventos.filter((e) => !cursor || e.criado < cursor).sort((a, b) => (a.criado < b.criado ? 1 : -1));
     const fatia = ok.slice(0, TAMANHO_FEED);
@@ -93,6 +102,7 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
         texto: textoDoFeed(nome, e.tipo, e.dados),
         reacoes: contagem(g, e.id),
         minhas: g.reacoes.filter((x) => x.feed === e.id && x.quem === EU).map((x) => x.tipo),
+        comentarios: comentariosDe(g, e.id),
         relacao: voce ? ("voce" as const) : relacaoCom(EU, e.autor, rel(g)),
       };
     });
@@ -149,6 +159,24 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
         else g.reacoes.push({ feed: a.feed, quem: EU, tipo: a.reacao });
         gravar(g);
         return { ok: true, reacoes: contagem(g, a.feed), minhas: g.reacoes.filter((x) => x.feed === a.feed && x.quem === EU).map((x) => x.tipo) };
+      }
+      if (a.tipo === "comentar" || a.tipo === "apagarComentario") {
+        const ev = g.eventos.find((e) => e.id === a.feed);
+        if (!ev) throw new Error("Conquista não encontrada.");
+        const i = (quem: string) => g.comentarios.findIndex((c) => c.feed === ev.id && c.quem === quem);
+        if (a.tipo === "comentar") {
+          if (!podeUsarFrase(ev.tipo, a.frase)) throw new Error("Escolha uma das frases da lista.");
+          if (!podeReagirGlobal(EU, ev.autor, FALSOS[ev.autor]?.mostra ?? true, r)) throw new Error("Você não pode comentar nesta conquista.");
+          if (i(EU) >= 0) g.comentarios[i(EU)].frase = a.frase;
+          else g.comentarios.push({ feed: ev.id, quem: EU, frase: a.frase });
+        } else {
+          const autor = a.codigo ? idDe(a.codigo) : EU;
+          if (!autor) throw new Error("Não encontramos essa pessoa.");
+          if (autor !== EU && ev.autor !== EU) throw new Error("Você só pode apagar comentários das suas conquistas.");
+          if (i(autor) >= 0) g.comentarios.splice(i(autor), 1);
+        }
+        gravar(g);
+        return { ok: true, comentarios: comentariosDe(g, ev.id) };
       }
       if (a.tipo === "marcoVersos") return { ok: true };
       const id = idDe(a.codigo);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ROTULO_AMIZADE, filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
 import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { Avatar } from "./Avatar";
+import { FolhaComentarios, ResumoComentarios } from "./Comentarios";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
 
@@ -89,6 +90,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
   const [proximo, setProximo] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [animando, setAnimando] = useState<string | null>(null);
+  const [comentando, setComentando] = useState<string | null>(null);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const ocupado = useRef(false);
 
@@ -164,6 +166,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
       </div>
     );
   }
+  const aberto = itens.find((x) => x.id === comentando);
   return (
     <div className="ch-am-feed">
       {erro && <p role="alert" className="ch-nota">{erro}</p>}
@@ -197,10 +200,17 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
                   </button>
                 );
               })}
+              {it.comentarios && !(it.quem.voce && !it.comentarios.length) && (
+                <button type="button" className="ch-am-reacao" onClick={() => setComentando(it.id)} aria-label={`${it.quem.voce ? "Ver comentários" : "Comentar"}${it.comentarios.length ? `: ${it.comentarios.length}` : ""}`}>
+                  <span className="e" aria-hidden="true">💬</span>{it.comentarios.length > 0 ? <b>{it.comentarios.length}</b> : " Comentar"}
+                </button>
+              )}
             </div>
+            <ResumoComentarios comentarios={it.comentarios ?? []} onAbrir={() => setComentando(it.id)} />
           </li>
         ))}
       </ul>
+      {aberto && <FolhaComentarios item={aberto} amigos={amigos} onFechar={() => setComentando(null)} onMudou={(comentarios) => setItens((l) => (l ?? []).map((x) => (x.id === aberto.id ? { ...x, comentarios } : x)))} />}
       {proximo && <button type="button" className="ch-btn ch-btn-claro" disabled={carregandoMais} onClick={() => void mais()}>{carregandoMais ? "Carregando…" : "Ver mais"}</button>}
     </div>
   );

@@ -2,10 +2,11 @@
 import { findAuthAccount, supabaseRest } from "@/lib/panel-server";
 import { pushParaUsuarios } from "@/lib/membros-avisos";
 import {
-  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushAmizade, textoPushReacao,
-  type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
+  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerComentario, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushAmizade, textoPushReacao,
+  type Comentario, type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
 } from "./amigos";
 import { diaSP } from "./chat-regra";
+import { podeUsarFrase, textoDaFrase } from "./frases";
 import { MARCOS_VERSOS } from "./versos-lidos";
 
 const enc = encodeURIComponent;
@@ -215,14 +216,14 @@ export async function feed(eu: string, areaId: number, cursor?: string | null): 
     `/chama_feed?user_id=in.(${autores.join(",")})${filtroCursor}&select=id,user_id,tipo,dados,criado&order=criado.desc&limit=${TAMANHO_FEED + 1}`,
   );
   const pagina = linhas.slice(0, TAMANHO_FEED);
-  const itens = await montarItens(pagina, perfis, eu, r);
+  const itens = await montarItens(pagina, perfis, areaId, eu, r);
   return { itens, proximo: linhas.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : null };
 }
 
 type LinhaFeed = { id: string; user_id: string; tipo: string; dados: Record<string, unknown>; criado: string };
 
-async function montarItens(pagina: LinhaFeed[], perfis: Map<string, LinhaPerfil>, eu: string, r: Relacoes): Promise<ItemFeed[]> {
-  const { cont, minhas } = await agregarReacoes(pagina.map((x) => x.id), eu);
+async function montarItens(pagina: LinhaFeed[], perfis: Map<string, LinhaPerfil>, areaId: number, eu: string, r: Relacoes): Promise<ItemFeed[]> {
+  const [{ cont, minhas }, coment] = await Promise.all([agregarReacoes(pagina.map((x) => x.id), eu), agregarComentarios(pagina, areaId, eu, r)]);
   return pagina.map((x) => {
     const p = perfis.get(x.user_id);
     const voce = x.user_id === eu;
@@ -233,6 +234,7 @@ async function montarItens(pagina: LinhaFeed[], perfis: Map<string, LinhaPerfil>
       texto: textoDoFeed(nome, x.tipo, x.dados),
       reacoes: cont.get(x.id) ?? { aquecer: 0, amem: 0 },
       minhas: minhas.get(x.id) ?? [],
+      comentarios: coment.get(x.id) ?? [],
       relacao: relacaoCom(eu, x.user_id, r),
     };
   });
@@ -263,9 +265,64 @@ export async function feedGlobal(eu: string, areaId: number, cursor?: string | n
     ate = linhas[linhas.length - 1].criado;
   }
   const pagina = aceitos.slice(0, TAMANHO_FEED);
-  const itens = await montarItens(pagina, perfis, eu, r);
+  const itens = await montarItens(pagina, perfis, areaId, eu, r);
   const proximo = aceitos.length > TAMANHO_FEED ? pagina[pagina.length - 1].criado : esgotou ? null : ate;
   return { itens, proximo };
+}
+
+// ---------------------------------------------------------------- comentários prontos
+
+type Conquista = { id: string; user_id: string };
+
+/** Comentários de cada conquista, do mais antigo ao mais novo, só os que `eu` pode ver. Falha aqui não derruba o feed. */
+async function agregarComentarios(conquistas: readonly Conquista[], areaId: number, eu: string, r: Relacoes): Promise<Map<string, Comentario[]>> {
+  const out = new Map<string, Comentario[]>();
+  if (!conquistas.length) return out;
+  try {
+    // Os mais novos primeiro: se passar do limite, o que falta são os antigos.
+    const l = await supabaseRest<{ feed_id: string; user_id: string; frase: string }[]>(`/chama_comentarios?feed_id=in.(${conquistas.map((x) => x.id).join(",")})&select=feed_id,user_id,frase&order=criado.desc&limit=1000`);
+    const dono = new Map(conquistas.map((x) => [x.id, x.user_id]));
+    const perfis = await perfisPorIds(l.map((x) => x.user_id), areaId);
+    for (const x of l.reverse()) {
+      const p = perfis.get(x.user_id);
+      const texto = textoDaFrase(x.frase);
+      if (!p || !texto || !podeVerComentario(eu, x.user_id, mostra(p), dono.get(x.feed_id) ?? "", r)) continue;
+      const voce = x.user_id === eu;
+      out.set(x.feed_id, [...(out.get(x.feed_id) ?? []), { codigo: p.codigo ?? "", nome: voce ? "Você" : nomeDe(p), foto: p.foto_url ?? null, texto, frase: x.frase, voce }]);
+    }
+  } catch (e) {
+    console.error("chama-comentarios", e instanceof Error ? e.message.slice(0, 200) : e);
+  }
+  return out;
+}
+
+async function conquistaPorId(feedId: string) {
+  const ev = UUID.test(feedId) ? (await supabaseRest<(Conquista & { tipo: string })[]>(`/chama_feed?id=eq.${feedId}&select=id,user_id,tipo&limit=1`))[0] : undefined;
+  if (!ev) throw new Error("Conquista não encontrada.");
+  return ev;
+}
+
+/** Comenta com uma frase pronta (ou troca a que já tinha). Vale para tudo a que a pessoa pode reagir. */
+export async function comentar(eu: string, areaId: number, feedId: string, frase: string) {
+  const ev = await conquistaPorId(feedId);
+  if (!podeUsarFrase(ev.tipo, frase)) throw new Error("Escolha uma das frases da lista.");
+  const [r, perfis] = await Promise.all([carregarRelacoes(eu), perfisPorIds([ev.user_id], areaId)]);
+  const dono = perfis.get(ev.user_id);
+  if (!dono || !podeReagirGlobal(eu, ev.user_id, mostra(dono), r)) throw new Error("Você não pode comentar nesta conquista.");
+  await supabaseRest(`/chama_comentarios?on_conflict=feed_id,user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ feed_id: ev.id, user_id: eu, frase }) });
+  return (await agregarComentarios([ev], areaId, eu, r)).get(ev.id) ?? [];
+}
+
+/** Apaga o meu comentário; com `codigo`, o de outra pessoa (só o dono da conquista). */
+export async function apagarComentario(eu: string, areaId: number, feedId: string, codigo: string | null) {
+  const ev = await conquistaPorId(feedId);
+  let autor = eu;
+  if (codigo) {
+    autor = (await alvoPorCodigo(areaId, codigo)).user_id;
+    if (autor !== eu && ev.user_id !== eu) throw new Error("Você só pode apagar comentários das suas conquistas.");
+  }
+  await supabaseRest(`/chama_comentarios?feed_id=eq.${ev.id}&user_id=eq.${autor}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  return (await agregarComentarios([ev], areaId, eu, await carregarRelacoes(eu))).get(ev.id) ?? [];
 }
 
 // ---------------------------------------------------------------- reações e push

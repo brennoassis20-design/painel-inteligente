@@ -284,6 +284,15 @@ export interface PerfilAmigo extends PessoaAmigo {
   diasFeitos?: number;
   medalhas?: string[];
 }
+/** Comentário pronto numa conquista (um por pessoa). */
+export interface Comentario { codigo: string; nome: string; foto: string | null; texto: string; frase: string; voce: boolean }
+
+/** Quem vê o comentário de `autor`: ele mesmo, o dono da conquista e quem o veria no feed "Todos"; bloqueio esconde sempre. */
+export function podeVerComentario(eu: string, autor: string, autorMostra: boolean, dono: string, r: Relacoes): boolean {
+  if (relacaoCom(eu, autor, r) === "bloqueado") return false;
+  return eu === dono || podeVerNoFeedGlobal(eu, autor, autorMostra, r);
+}
+
 export interface ItemFeed {
   id: string;
   tipo: string;
@@ -293,6 +302,8 @@ export interface ItemFeed {
   texto: string;
   reacoes: Record<TipoReacao, number>;
   minhas: TipoReacao[];
+  /** Do mais antigo ao mais novo. Ausente em servidores antigos. */
+  comentarios?: Comentario[];
   /** Relação de quem leu com o autor (para "+ Adicionar" / "Amigo ✓"). Ausente em servidores antigos. */
   relacao?: Relacao;
 }
@@ -307,6 +318,10 @@ export type AcaoAmigos =
   | { tipo: "desfazerAmizade"; codigo: string }
   | { tipo: "bloquear"; codigo: string }
   | { tipo: "reagir"; feed: string; reacao: TipoReacao }
+  /** Comenta ou troca o meu comentário. */
+  | { tipo: "comentar"; feed: string; frase: string }
+  /** Sem `codigo` = o meu; com `codigo` = o de outra pessoa numa conquista minha. */
+  | { tipo: "apagarComentario"; feed: string; codigo?: string }
   | { tipo: "marcoVersos"; n: number };
 
 /** Interface do armazém de amigos (remoto = servidor; local = bancada). */
@@ -318,7 +333,7 @@ export interface ArmazemAmigos {
   feed(cursor?: string | null): Promise<PaginaFeed>;
   /** Feed global (aba "Todos"): conquistas de todos, respeitando ranking escondido e bloqueios. */
   feedGlobal(cursor?: string | null): Promise<PaginaFeed>;
-  agir(acao: AcaoAmigos): Promise<{ ok: true; relacao?: Relacao; reacoes?: Record<TipoReacao, number>; minhas?: TipoReacao[] }>;
+  agir(acao: AcaoAmigos): Promise<{ ok: true; relacao?: Relacao; reacoes?: Record<TipoReacao, number>; minhas?: TipoReacao[]; comentarios?: Comentario[] }>;
 }
 
 // ---------------------------------------------------------------- lista de amigos (aba Amigos de Irmãos)

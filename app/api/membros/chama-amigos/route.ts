@@ -2,11 +2,11 @@ import { OpError, areaUrl } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
 import { interpretarBusca, normalizarCodigo, TIPOS_REACAO, type TipoReacao } from "@/lib/chama-acesa/amigos";
-import { bloquear, buscar, deixarDeSeguir, desfazerAmizade, feed, feedGlobal, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
+import { apagarComentario, bloquear, buscar, comentar, deixarDeSeguir, desfazerAmizade, feed, feedGlobal, listar, perfilDe, reagir, registrarMarcoVersos, removerSeguidor, seguir } from "@/lib/chama-acesa/amigos-servidor";
 
 // Amigos e feed do Chama Acesa. Tudo pelo servidor (chave de serviço), sempre com o usuário logado; nunca devolve e-mail.
-// GET ?o=lista | ?o=feed&cursor=... (quem eu sigo) | ?o=feedGlobal&cursor=... (todos) | ?o=perfil&codigo=...   POST { acao: buscar | seguir | deixarDeSeguir | removerSeguidor | bloquear | reagir | marcoVersos }
-// SQL: supabase/migrations/20261212_chama_amigos.sql.
+// GET ?o=lista | ?o=feed&cursor=... (quem eu sigo) | ?o=feedGlobal&cursor=... (todos) | ?o=perfil&codigo=...   POST { acao: buscar | seguir | deixarDeSeguir | removerSeguidor | bloquear | reagir | comentar | apagarComentario | marcoVersos }
+// SQL: supabase/migrations/20261212_chama_amigos.sql e 20261226_chama_comentarios.sql.
 type Area = Parameters<typeof acessoDoUsuario>[1];
 
 async function exigir(user: { email: string }, area: Area) {
@@ -21,7 +21,7 @@ async function seguro<T>(fn: () => Promise<T>): Promise<T> {
   } catch (e) {
     const m = e instanceof Error ? e.message : "";
     if (e instanceof OpError) throw e;
-    if (/relation|does not exist|chama_(seguindo|feed|bloqueios|reacoes|buscas)/i.test(m)) throw new OpError("Amigos ainda não está disponível. Tente mais tarde.");
+    if (/relation|does not exist|chama_(seguindo|feed|bloqueios|reacoes|buscas|comentarios)/i.test(m)) throw new OpError("Amigos ainda não está disponível. Tente mais tarde.");
     if (m.length < 120 && !/[{}"]/.test(m)) throw new OpError(m);
     console.error("chama-amigos", m.slice(0, 300));
     throw new OpError("Não deu certo agora. Tente de novo.");
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { acao?: string; texto?: string; codigo?: string; feed?: string; reacao?: string; n?: number };
+  const body = (await request.json().catch(() => ({}))) as { acao?: string; texto?: string; codigo?: string; feed?: string; reacao?: string; frase?: string; n?: number };
   return withUser(request, async (user, area) => {
     await exigir(user, area);
     return seguro(async () => {
@@ -66,7 +66,12 @@ export async function POST(request: Request) {
         if (!(TIPOS_REACAO as readonly string[]).includes(String(body.reacao))) throw new OpError("Reação inválida.");
         return { ok: true, ...(await reagir(user.id, area, areaUrl(area), String(body.feed ?? ""), body.reacao as TipoReacao)) };
       }
+      if (body.acao === "comentar") return { ok: true, comentarios: await comentar(user.id, area.id, String(body.feed ?? ""), String(body.frase ?? "")) };
       const codigo = normalizarCodigo(body.codigo);
+      if (body.acao === "apagarComentario") {
+        if (body.codigo && !codigo) throw new OpError("Código inválido."); // nunca cair no "apagar o meu" por engano
+        return { ok: true, comentarios: await apagarComentario(user.id, area.id, String(body.feed ?? ""), codigo) };
+      }
       if (!codigo) throw new OpError("Código inválido.");
       if (body.acao === "seguir") return { ok: true, relacao: await seguir(user.id, area, areaUrl(area), codigo) };
       if (body.acao === "desfazerAmizade") return { ok: true, relacao: await desfazerAmizade(user.id, area.id, codigo) };
