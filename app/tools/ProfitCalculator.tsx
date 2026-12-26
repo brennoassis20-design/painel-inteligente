@@ -224,7 +224,7 @@ export function ProfitCalculator({ onOpenLaunch }: { onOpenLaunch: () => void })
         )}
 
         <button type="button" className="pi-btn-soft pi-calc-next" onClick={onOpenLaunch}>
-          Próximo passo: checklist de lançamento
+          Próximo passo: colocar à venda
         </button>
       </div>
     </div>

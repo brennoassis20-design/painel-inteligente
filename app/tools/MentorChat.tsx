@@ -113,7 +113,7 @@ export function MentorChat({
       setMessages([...next, { role: "assistant", content: data.answer || "" }]);
       if (data.usage) setUsage(data.usage);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "O Mentor não conseguiu responder agora.";
+      const message = err instanceof Error ? err.message : "Não foi possível responder agora. Tente de novo em instantes.";
       setError(message);
       if (/perguntas de hoje/.test(message) && usage) setUsage({ ...usage, used: usage.limit });
     } finally {
@@ -134,7 +134,7 @@ export function MentorChat({
             <div className="pi-mentor-empty">
               <span className="pi-ico" style={{ "--c": "var(--pi-cyan)" } as CSSProperties}><Icon name="bot" /></span>
               <h4>Pergunte o que quiser sobre o seu produto e as vendas</h4>
-              <p>Preço, página, anúncios, criativos, WhatsApp. O Mentor já conhece o projeto que está aberto no painel.</p>
+              <p>Preço, página, anúncios, imagens, WhatsApp. As respostas já consideram o produto que está aberto no painel.</p>
               <div className="pi-mentor-sugs">
                 {suggestions.map((item) => (
                   <button type="button" key={item} onClick={() => send(item)} disabled={blocked || loading}>
@@ -174,7 +174,7 @@ export function MentorChat({
             maxLength={1200}
             placeholder={blocked ? "Perguntas de hoje esgotadas. Volte amanhã." : "Escreva sua pergunta…"}
             disabled={blocked}
-            aria-label="Pergunta para o Mentor"
+            aria-label="Sua pergunta"
           />
           <button type="submit" className="pi-btn-grad" disabled={!draft.trim() || loading || blocked} aria-label="Enviar">
             <Icon name="send" />
@@ -193,9 +193,9 @@ export function MentorChat({
         </div>
         {context.title && (
           <div className="pi-card">
-            <span>Projeto em foco</span>
+            <span>Produto em foco</span>
             <strong className="pi-mentor-proj">{context.title}</strong>
-            <p>Abra outro projeto em Meus arquivos para mudar o foco.</p>
+            <p>Abra outro produto em Meus produtos para mudar o foco.</p>
           </div>
         )}
         {messages.length > 0 && (

@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-export type IconName = "home" | "spark" | "trend" | "chat" | "doc" | "folder" | "play" | "external" | "arrow" | "plus" | "mail" | "lock" | "shield" | "logout" | "menu" | "download" | "check" | "star" | "search" | "target" | "close" | "calendar" | "map" | "steps" | "list" | "page" | "code" | "copy" | "calc" | "rocket" | "cube" | "bot" | "send" | "image" | "bell" | "key";
+export type IconName = "home" | "spark" | "trend" | "chat" | "doc" | "folder" | "play" | "external" | "arrow" | "plus" | "mail" | "lock" | "shield" | "logout" | "menu" | "download" | "check" | "star" | "search" | "target" | "close" | "calendar" | "map" | "steps" | "list" | "page" | "code" | "copy" | "calc" | "rocket" | "cube" | "bot" | "send" | "image" | "bell" | "key" | "pencil" | "bulb" | "globe" | "text";
 
 const iconPaths: Record<IconName, ReactNode> = {
   home: <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />,
@@ -66,6 +66,15 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="M10 20a2 2 0 0 0 4 0" />
     </>
   ),
+  pencil: <path d="m4 20 1-5L16 4l4 4L9 19zM13 7l4 4" />,
+  bulb: <path d="M9 18h6M10 21h4M7.500 14a6 6 0 1 1 9 0c-1 1-1.500 2-1.500 4H9c0-2-.5-3-1.500-4z" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
+    </>
+  ),
+  text: <path d="M4 5h16M4 10h16M4 15h10M4 20h7" />,
   key: (
     <>
       <circle cx="8" cy="15" r="4" />

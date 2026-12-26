@@ -251,7 +251,7 @@ export function GoldLamp({
             ))}
           </div>
         )}
-        {step === "done" && <p className="gold-note">Seus anúncios com as fotos já estão em Criativos prontos (mesmo produto).</p>}
+        {step === "done" && <p className="gold-note">Seus anúncios com as fotos já estão em Imagens para anunciar (mesmo produto).</p>}
       </section>
     </div>
   );

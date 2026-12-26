@@ -31,11 +31,11 @@ const tabs: { id: Tab; label: string; icon: "page" | "list" | "play" }[] = [
 ];
 
 const mockChoices: { id: MockChoice; label: string }[] = [
-  { id: "livro", label: "Livro" },
+  { id: "livro", label: "Impresso" },
   { id: "tablet", label: "Tablet" },
   { id: "celular", label: "Celular" },
   { id: "kit", label: "Kit completo" },
-  { id: "nenhum", label: "Sem mockup" },
+  { id: "nenhum", label: "Sem capa em 3D" },
 ];
 
 const durations = [
@@ -531,7 +531,7 @@ export function ImageCreatives({
                 </p>
                 <button type="button" className="pi-btn-grad" disabled={!fontsReady || busy !== ""} onClick={downloadGoldZip}>
                   <Icon name="download" />
-                  {busy === "ouro" ? "Preparando..." : "Baixar tudo (ZIP)"}
+                  {busy === "ouro" ? "Preparando..." : "Baixar tudo"}
                 </button>
               </div>
               <div className={`pi-cr-grid ${format}`}>
@@ -576,7 +576,7 @@ export function ImageCreatives({
                   </article>
                 ))}
               </div>
-              <p className="pi-mock-tip">O ZIP traz os anúncios em feed, quadrado e story, com as legendas. Suba todos no mesmo conjunto e deixe o Meta mostrar o que vende mais.</p>
+              <p className="pi-mock-tip">O arquivo traz os anúncios em feed, quadrado e story, com as legendas. Suba todos no mesmo conjunto e deixe o Meta mostrar o que vende mais.</p>
             </>
           )}
 
@@ -592,8 +592,8 @@ export function ImageCreatives({
               Criativos da Lâmpada de Ouro (fotos reais)
             </label>
           )}
-          <span className="pi-mock-cap">Mockup do produto</span>
-          {options(mockChoices, mock, setMock, "Mockup", running)}
+          <span className="pi-mock-cap">Capa em 3D</span>
+          {options(mockChoices, mock, setMock, "Capa em 3D", running)}
 
           <p className="pi-step-title"><span>2</span>Oferta <em className="pi-cr-opt">opcional</em></p>
           <div className="pi-form-grid">
@@ -632,7 +632,7 @@ export function ImageCreatives({
                 <p>5 variações com ângulos diferentes. Clique em <b>Editar texto</b> para ajustar qualquer uma.</p>
                 <button type="button" className="pi-btn-grad" disabled={!mainTheme || busy !== ""} onClick={() => downloadZip("tudo")}>
                   <Icon name="download" />
-                  {busy === "tudo" ? "Preparando..." : "Baixar tudo (ZIP)"}
+                  {busy === "tudo" ? "Preparando..." : "Baixar tudo"}
                 </button>
               </div>
               <div className={`pi-cr-grid ${format}`}>
@@ -661,7 +661,7 @@ export function ImageCreatives({
                 ))}
               </div>
               <p className="pi-mock-tip">
-                O ZIP traz as 5 variações em feed, quadrado e story, o carrossel e as legendas. Suba todas no mesmo conjunto de anúncios e deixe o Meta mostrar a que vende mais.
+                O arquivo traz as 5 variações em feed, quadrado e story, o carrossel e as legendas. Suba todas no mesmo conjunto de anúncios e deixe o Meta mostrar a que vende mais.
               </p>
             </>
           )}
@@ -672,7 +672,7 @@ export function ImageCreatives({
                 <p>6 lâminas em sequência: gancho, problema, virada, conteúdo, antes e depois, oferta. Poste na ordem.</p>
                 <button type="button" className="pi-btn-grad" disabled={!mainTheme || busy !== ""} onClick={() => downloadZip("carrossel")}>
                   <Icon name="download" />
-                  {busy === "carrossel" ? "Preparando..." : "Baixar carrossel (ZIP)"}
+                  {busy === "carrossel" ? "Preparando..." : "Baixar carrossel"}
                 </button>
               </div>
               <div className={`pi-cr-strip ${carouselFormat}`}>

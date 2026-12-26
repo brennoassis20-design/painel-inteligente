@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Sora } from "next/font/google";
+import { Figtree, Sora } from "next/font/google";
 import "./globals.css";
 import "./genio.css";
+import "./painel.css";
 
 const sora = Sora({
   subsets: ["latin"],
   variable: "--font-sora",
   display: "swap",
+});
+
+// Letra só do painel do aluno: sem preload para não pesar nas outras páginas.
+const figtree = Figtree({
+  subsets: ["latin"],
+  variable: "--font-painel",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -28,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={sora.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${sora.variable} ${figtree.variable}`} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

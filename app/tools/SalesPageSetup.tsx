@@ -110,7 +110,7 @@ export function SalesPageSetup({
         </button>
       </div>
       <small className="pi-page-setup-note">
-        Depois é só arrastar o arquivo no Netlify Drop (app.netlify.com/drop) para ter o link da página. O ZIP do projeto também sai com estes valores.
+        Depois é só arrastar o arquivo no Netlify Drop (app.netlify.com/drop) para ter o link da página. O arquivo completo do produto também sai com estes valores.
       </small>
     </div>
   );

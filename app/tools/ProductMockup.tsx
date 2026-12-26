@@ -10,7 +10,7 @@ type Background = "escuro" | "claro" | "transparente";
 type Size = "quadrado" | "largo";
 
 const shapes: { id: Shape; label: string }[] = [
-  { id: "livro", label: "Livro" },
+  { id: "livro", label: "Impresso" },
   { id: "tablet", label: "Tablet" },
   { id: "celular", label: "Celular" },
   { id: "kit", label: "Kit completo" },
@@ -148,7 +148,7 @@ export function ProductMockup({ title, subtitle, label }: { title: string; subti
 
         <p className="pi-step-title"><span>2</span>Visual</p>
         <span className="pi-mock-cap">Formato</span>
-        {options(shapes, shape, setShape, "Formato do mockup")}
+        {options(shapes, shape, setShape, "Formato da capa")}
         <span className="pi-mock-cap">Cor da capa</span>
         <div className="pi-mock-colors" role="radiogroup" aria-label="Cor da capa">
           {palettes.map((item) => (

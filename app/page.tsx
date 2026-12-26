@@ -1,10 +1,10 @@
 "use client";
 
-import { CSSProperties, FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, IconName } from "./icons";
 import { ImageCreatives, type GoldKit } from "./tools/ImageCreatives";
 import type { CreativeCopy } from "./tools/creative-render";
-import { LaunchChecklist } from "./tools/LaunchChecklist";
+import { LaunchChecklist, launchAdsItem, launchSaleItems, readLaunchDone } from "./tools/LaunchChecklist";
 import { GoldLamp } from "./tools/GoldLamp";
 import { MentorChat } from "./tools/MentorChat";
 import { OPEN_SUGGEST_EVENT, PanelUpdates, type PanelUpdate } from "./tools/PanelUpdates";
@@ -112,37 +112,35 @@ const toneOptions = [
 ];
 
 const menuGroups: { title?: string; items: { id: ActiveView; label: string; icon: IconName }[] }[] = [
-  { items: [{ id: "inicio", label: "Início", icon: "home" }] },
+  {
+    items: [
+      { id: "inicio", label: "Início", icon: "home" },
+      { id: "arquivos", label: "Meus produtos", icon: "folder" },
+    ],
+  },
   {
     title: "Criar",
     items: [
-      { id: "gerador", label: "Fazer o pedido", icon: "spark" },
-      { id: "radar", label: "Nichos em alta", icon: "trend" },
-      { id: "criativos", label: "Criativos prontos", icon: "image" },
-      { id: "ouro", label: "Lâmpada de Ouro", icon: "star" },
-      { id: "copy", label: "Copy de vendas", icon: "chat" },
+      { id: "radar", label: "Ideias que vendem", icon: "trend" },
+      { id: "gerador", label: "Fazer o pedido", icon: "pencil" },
+      { id: "ouro", label: "Lâmpada de Ouro", icon: "bulb" },
     ],
   },
   {
-    title: "Produtos em dólar",
+    title: "Vender em dólar",
     items: [
-      { id: "radarLatam", label: "Nichos América Latina", icon: "trend" },
-      { id: "geradorLatam", label: "Pedido em espanhol", icon: "spark" },
-    ],
-  },
-  {
-    title: "Meus projetos",
-    items: [
-      { id: "produto", label: "Produto criado", icon: "doc" },
-      { id: "arquivos", label: "Meus arquivos", icon: "folder" },
+      { id: "radarLatam", label: "Ideias em espanhol", icon: "globe" },
+      { id: "geradorLatam", label: "Pedido em espanhol", icon: "pencil" },
     ],
   },
   {
     title: "Vender",
     items: [
-      { id: "mockup", label: "Mockup 3D", icon: "cube" },
+      { id: "lancamento", label: "Colocar à venda", icon: "list" },
+      { id: "copy", label: "Textos de venda", icon: "text" },
+      { id: "criativos", label: "Imagens para anunciar", icon: "image" },
+      { id: "mockup", label: "Capa em 3D", icon: "cube" },
       { id: "calculadora", label: "Calculadora de lucro", icon: "calc" },
-      { id: "lancamento", label: "Checklist de lançamento", icon: "rocket" },
     ],
   },
 ];
@@ -150,26 +148,19 @@ const menuGroups: { title?: string; items: { id: ActiveView; label: string; icon
 const viewLabels: Record<ActiveView, string> = {
   inicio: "Início",
   gerador: "Fazer o pedido",
-  radar: "Nichos em alta",
-  radarLatam: "Nichos América Latina",
+  radar: "Ideias que vendem",
+  radarLatam: "Ideias em espanhol",
   geradorLatam: "Pedido em espanhol",
-  criativos: "Criativos prontos",
-  copy: "Copy de vendas",
-  produto: "Produto criado",
-  arquivos: "Meus arquivos",
-  mockup: "Mockup 3D",
+  criativos: "Imagens para anunciar",
+  copy: "Textos de venda",
+  produto: "Meus produtos",
+  arquivos: "Meus produtos",
+  mockup: "Capa em 3D",
   calculadora: "Calculadora de lucro",
-  lancamento: "Checklist de lançamento",
-  mentor: "Mentor",
+  lancamento: "Colocar à venda",
+  mentor: "Tirar dúvidas",
   ouro: "Lâmpada de Ouro",
 };
-
-const homeTools: { id: ActiveView; label: string; text: string; icon: IconName; color: string }[] = [
-  { id: "mockup", label: "Mockup 3D", text: "Capa em livro, tablet e celular", icon: "cube", color: "var(--pi-violet)" },
-  { id: "calculadora", label: "Calculadora de lucro", text: "Preço, custo por venda e meta", icon: "calc", color: "var(--pi-green)" },
-  { id: "lancamento", label: "Checklist de lançamento", text: "Do produto ao primeiro anúncio", icon: "rocket", color: "var(--pi-pink)" },
-  { id: "mentor", label: "Mentor", text: "Tire dúvidas na hora", icon: "bot", color: "var(--pi-cyan)" },
-];
 
 // Link da area de membros (Cakto Members V3) aberto pelo botao "Ir para as aulas".
 const lessonsUrl = process.env.NEXT_PUBLIC_LESSONS_URL || "https://aluno.cakto.com.br/app/courses";
@@ -222,9 +213,9 @@ const productTypeHints: Record<string, string> = {
 
 const packageItems: { label: string; icon: IconName }[] = [
   { label: "Produto pronto em PDF (10+ páginas)", icon: "doc" },
-  { label: "Versão editável do produto", icon: "code" },
-  { label: "Página de vendas em HTML", icon: "page" },
-  { label: "Copy da página e prompts", icon: "chat" },
+  { label: "Arquivo para você editar", icon: "code" },
+  { label: "Página de vendas", icon: "page" },
+  { label: "Textos de venda e prompts", icon: "chat" },
   { label: "Revisão e direção visual", icon: "check" },
 ];
 
@@ -235,8 +226,8 @@ const generationSteps: Record<"product" | "copy", string[]> = {
     "Escrevendo o conteúdo do produto",
     "Diagramando o PDF",
     "Montando a página de vendas",
-    "Criando a copy e os prompts",
-    "Revisando e empacotando o ZIP",
+    "Escrevendo os textos de venda",
+    "Revisando e juntando os arquivos",
   ],
   copy: [
     "Lendo o produto selecionado",
@@ -265,15 +256,10 @@ function GenerationOverlay({ kind }: { kind: "product" | "copy" }) {
     <div className="pi-gen" role="status" aria-live="polite">
       <div className="pi-gen-card">
         <div className="pi-gen-lamp">
-          <span className="pi-gen-ring" />
-          <span className="pi-gen-ring r2" />
           <LampMark />
-          <i className="pi-spark s1" />
-          <i className="pi-spark s2" />
-          <i className="pi-spark s3" />
         </div>
-        <p className="pi-kicker">{kind === "product" ? "Pedido em andamento" : "Copy em andamento"}</p>
-        <h2>{kind === "product" ? "Seu produto está sendo criado" : "Sua copy está sendo escrita"}</h2>
+        <p className="pi-kicker">{kind === "product" ? "Pedido em andamento" : "Textos em andamento"}</p>
+        <h2>{kind === "product" ? "Seu produto está sendo criado" : "Seus textos estão sendo escritos"}</h2>
         <div className="pi-gen-bar">
           <i style={{ width: `${progress}%` }} />
         </div>
@@ -287,7 +273,7 @@ function GenerationOverlay({ kind }: { kind: "product" | "copy" }) {
           ))}
         </ul>
         <p className="pi-gen-note">
-          {kind === "product" ? "Mantenha esta aba aberta. O pacote ZIP baixa sozinho ao final." : "Mantenha esta aba aberta. A copy aparece aqui ao final."}
+          {kind === "product" ? "Mantenha esta aba aberta. Os arquivos baixam sozinhos no final." : "Mantenha esta aba aberta. Os textos aparecem aqui no final."}
         </p>
       </div>
     </div>
@@ -295,18 +281,9 @@ function GenerationOverlay({ kind }: { kind: "product" | "copy" }) {
 }
 
 function LampMark() {
-  const gradientId = useId();
-
   return (
     <svg viewBox="0 0 120 80" aria-hidden="true" className="pi-lamp">
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9fe9ff" />
-          <stop offset=".55" stopColor="#b79bff" />
-          <stop offset="1" stopColor="#ff7ad9" />
-        </linearGradient>
-      </defs>
-      <g fill="none" stroke={`url(#${gradientId})`} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
         <path d="M24 38c0-6 14-10 34-10s30 3 36 8l18-2-14 10c-4 8-14 14-36 14S24 52 24 38z" />
         <path d="M24 40c-12-2-16 4-14 9 2 5 8 6 14 4" />
         <path d="M48 28c0-6 5-11 10-11s10 5 10 11" />
@@ -2097,20 +2074,29 @@ export default function Home() {
     };
   }, [accessStatus, usage.copyEditsPerProductLimit, usage.productsLimit, usage.productsUsed]);
 
+  // Caminho do aluno em 5 passos. "Colocar à venda" e "Divulgar" leem o que ele marcou na lista de lançamento.
   const trailSteps = useMemo(() => {
     const hasProject = savedProjects.length > 0 || usage.productsUsed > 0;
-    const hasCopy = Object.values(usage.copyUsage || {}).some((count) => count > 0);
+    const launch = typeof window === "undefined" || activeView !== "inicio" ? {} : readLaunchDone(email);
+    const onSale = launchSaleItems.every((id) => launch[id]);
 
     return [
-      { id: "radar", label: "Escolha um nicho em alta", hint: "Nichos em alta", view: "radar" as ActiveView, done: Boolean(trailFlags.radar) || hasProject },
-      { id: "pedido", label: "Faça o pedido do produto", hint: "Fazer o pedido", view: "gerador" as ActiveView, done: hasProject },
-      { id: "pacote", label: "Baixe e revise o pacote", hint: "Meus arquivos", view: "arquivos" as ActiveView, done: Boolean(trailFlags.pacote) || Boolean(lastPackageName) },
-      { id: "copy", label: "Gere a copy e anuncie", hint: "Copy de vendas", view: "copy" as ActiveView, done: hasCopy },
+      { id: "radar", label: "Escolher o que vender", done: Boolean(trailFlags.radar) || hasProject },
+      { id: "pedido", label: "Fazer o pedido", done: hasProject },
+      { id: "pacote", label: "Receber e baixar", done: hasProject && (Boolean(trailFlags.pacote) || Boolean(lastPackageName)) },
+      { id: "venda", label: "Colocar à venda", done: hasProject && onSale },
+      { id: "divulgar", label: "Divulgar", done: hasProject && Boolean(launch[launchAdsItem]) },
     ];
-  }, [lastPackageName, savedProjects.length, trailFlags, usage.copyUsage, usage.productsUsed]);
+  }, [activeView, email, lastPackageName, savedProjects.length, trailFlags, usage.productsUsed]);
 
-  const trailDone = trailSteps.filter((step) => step.done).length;
   const trailCurrent = trailSteps.findIndex((step) => !step.done);
+  const lastProject = savedProjects[0];
+  const nextStep = {
+    pacote: { title: "Seu produto está pronto", text: "Abra, leia do começo ao fim e baixe os arquivos.", label: "Abrir o produto" },
+    venda: { title: "Continue de onde parou", text: "Falta colocar seu produto à venda.", label: "Colocar à venda" },
+    divulgar: { title: "Falta divulgar", text: "Seu produto já está à venda. Agora mostre para as pessoas certas.", label: "Divulgar" },
+    fim: { title: "Seu produto está no ar", text: "Crie mais imagens e textos para continuar divulgando.", label: "Continuar divulgando" },
+  }[(trailSteps[trailCurrent]?.id || "fim") as "pacote" | "venda" | "divulgar" | "fim"];
   const firstName = name.trim().split(/\s+/)[0] || "";
   const productsLeft = Math.max(usage.productsLimit - usage.productsUsed, 0);
   const expiresLabel = accessExpiresAt ? new Date(accessExpiresAt).toLocaleDateString("pt-BR") : "";
@@ -2390,12 +2376,12 @@ export default function Home() {
 
   async function generateCopyWithAi() {
     if (!currentProjectId) {
-      setCopiedLabel("Crie ou abra um produto antes de alterar a copy");
+      setCopiedLabel("Crie ou abra um produto antes de alterar os textos");
       return;
     }
 
     setActiveGeneration("copy");
-    setCopiedLabel("Criando copy completa...");
+    setCopiedLabel("Escrevendo os textos...");
 
     try {
       const data = await authenticatedJson("/api/generate/copy", {
@@ -2407,10 +2393,10 @@ export default function Home() {
       setUsage(data.usage);
       updateSavedProject(data.project);
       setGenerationSource("Copy criada com automação");
-      setCopiedLabel("Copy completa criada");
+      setCopiedLabel("Textos criados");
       setActiveView("copy");
     } catch (error) {
-      setCopiedLabel(error instanceof Error ? error.message.slice(0, 120) : "Erro ao gerar copy");
+      setCopiedLabel(error instanceof Error ? error.message.slice(0, 120) : "Erro ao criar os textos");
     } finally {
       setActiveGeneration(null);
     }
@@ -2430,8 +2416,13 @@ export default function Home() {
     setResult(buildProduct(product.niche, product.productType, product.audience, "Direto e popular"));
     setGenerationSource("Oportunidade aplicada do radar");
     setSelectedTrendProduct(null);
-    setCopiedLabel("Oportunidade aplicada no pedido");
-    setActiveView(isLatam ? "geradorLatam" : "gerador");
+    setCopiedLabel("Ideia levada para o pedido");
+    goTo(isLatam ? "geradorLatam" : "gerador");
+    if (!trailFlags.radar) {
+      const nextTrail = { ...trailFlags, radar: true };
+      setTrailFlags(nextTrail);
+      saveTrail(nextTrail);
+    }
   }
 
   function selectSavedProject(projectId: string, view: ActiveView = "copy") {
@@ -2480,6 +2471,14 @@ export default function Home() {
     window.scrollTo({ top: 0 });
   }
 
+  function continueTrail() {
+    const step = trailSteps[trailCurrent]?.id;
+    if (!lastProject) goTo("gerador");
+    else if (step === "pacote") selectSavedProject(lastProject.id, "produto");
+    else if (step === "venda") goTo("lancamento");
+    else selectSavedProject(lastProject.id, "criativos");
+  }
+
   function startOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = quickNiche.trim();
@@ -2505,13 +2504,12 @@ export default function Home() {
 
   if (!isLoggedIn || mode === "set-password") {
     return (
-      <main className="pi-login">
-        <div className="pi-bg" aria-hidden="true" />
+      <main className="pn pi-login">
         <form className="pi-login-card" onSubmit={submitAccess}>
-          <div className="pi-lamp-glow">
+          <p className="pi-eyebrow">
             <LampMark />
-          </div>
-          <p className="pi-eyebrow">Painel Inteligente</p>
+            Método Gênio
+          </p>
           <h1>
             {mode === "login" && "Bem-vindo de volta"}
             {mode === "forgot" && "Recuperar acesso"}
@@ -2614,18 +2612,13 @@ export default function Home() {
   }
 
   return (
-    <main className="pi-shell">
-      <div className="pi-bg" aria-hidden="true" />
-
+    <main className="pn pi-shell">
       <aside className={`pi-side ${menuOpen ? "open" : ""}`}>
         <div className="pi-brand">
-          <span className="pi-mark">
-            <LampMark />
-          </span>
-          <div>
-            <strong>Painel Inteligente</strong>
-            <small>Faça o pedido</small>
-          </div>
+          <strong>Método Gênio</strong>
+          <button type="button" className="pi-side-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
+            <Icon name="close" />
+          </button>
         </div>
 
         <nav className="pi-nav" aria-label="Navegação principal">
@@ -2634,7 +2627,8 @@ export default function Home() {
               {group.title && <p className="pi-sec">{group.title}</p>}
               {group.items.map((item) => (
                 <button
-                  className={activeView === item.id ? "on" : ""}
+                  className={activeView === item.id || (item.id === "arquivos" && activeView === "produto") ? "on" : ""}
+                  aria-current={activeView === item.id ? "page" : undefined}
                   key={item.id}
                   onClick={() => goTo(item.id)}
                   type="button"
@@ -2646,14 +2640,14 @@ export default function Home() {
             </div>
           ))}
           <div>
-            <p className="pi-sec">Aprender</p>
+            <p className="pi-sec">Ajuda</p>
             <button className={activeView === "mentor" ? "on" : ""} onClick={() => goTo("mentor")} type="button">
-              <Icon name="bot" />
-              Mentor
+              <Icon name="chat" />
+              Tirar dúvidas
             </button>
             <a href={lessonsUrl} target="_blank" rel="noreferrer">
               <Icon name="play" />
-              Ir para as aulas
+              Aulas
               <span className="pi-ext">
                 <Icon name="external" />
               </span>
@@ -2665,11 +2659,11 @@ export default function Home() {
                 window.dispatchEvent(new Event(OPEN_SUGGEST_EVENT));
               }}
             >
-              <Icon name="spark" />
+              <Icon name="send" />
               Sugerir melhoria
             </button>
             <a href="/manual" target="_blank" rel="noreferrer">
-              <Icon name="list" />
+              <Icon name="doc" />
               Manual das aulas
               <span className="pi-ext">
                 <Icon name="external" />
@@ -2677,8 +2671,6 @@ export default function Home() {
             </a>
           </div>
         </nav>
-
-        <div className="pi-side-spacer" />
 
         <div className={`pi-status ${accessStatus}`}>
           <p className="pi-status-row">
@@ -2721,28 +2713,16 @@ export default function Home() {
             <Icon name="menu" />
           </button>
           <div className="pi-mbrand">
-            <span className="pi-mark">
-              <LampMark />
-            </span>
-            Painel Inteligente
+            Método Gênio
           </div>
-          <p className="pi-crumb">
-            Painel / <b>{viewLabels[activeView]}</b>
-          </p>
           <div className="pi-grow" />
           <PanelUpdates updates={panelUpdates} email={email} token={sessionToken} onGo={(view) => view in viewLabels && goTo(view as ActiveView)} />
-          <span className={`pi-pill pi-live ${canAccess ? "" : "inactive"}`}>
-            <span className="pi-dot" />
-            {canAccess ? "Ativo" : statusCopy.label}
-          </span>
-          <a className="pi-pill pi-hide-sm" href={lessonsUrl} target="_blank" rel="noreferrer">
-            <Icon name="play" />
-            Aulas
-          </a>
-          <button type="button" className="pi-pill pi-cta pi-hide-sm" onClick={() => goTo("gerador")}>
-            <Icon name="plus" />
-            Novo produto
-          </button>
+          {!canAccess && (
+            <span className="pi-pill pi-live inactive">
+              <span className="pi-dot" />
+              {statusCopy.label}
+            </span>
+          )}
         </header>
 
         <div className="pi-content">
@@ -2756,156 +2736,100 @@ export default function Home() {
 
         {activeView === "inicio" && (
           <div className="pi-home">
-            <section className="pi-hero">
-              <p className="pi-hello">
-                <Icon name="star" />
-                {firstName ? `Olá, ${firstName}` : "Olá"}
-              </p>
-              <h1>
-                O que vamos <span className="pi-gt">criar hoje?</span>
-              </h1>
-              <p>Faça o pedido e receba o pacote completo: produto em PDF, página de vendas e copy prontos para publicar.</p>
-              <form className="pi-wish" onSubmit={startOrder}>
-                <Icon name="star" />
-                <input
-                  value={quickNiche}
-                  onChange={(event) => setQuickNiche(event.target.value)}
-                  placeholder="Qual é o nicho? Ex.: marmitas fit para quem trabalha fora"
-                  aria-label="Nicho do produto"
-                />
-                <button type="submit">
-                  Fazer o pedido
-                  <Icon name="arrow" />
-                </button>
-              </form>
-              {canAccess && trendOpportunities.length > 0 && (
-                <div className="pi-chips">
-                  <span>Em alta:</span>
-                  {trendOpportunities.slice(0, 3).map((product) => (
-                    <button type="button" key={product.title} onClick={() => applyTrendProduct(product)}>
-                      <i />
-                      {product.niche.charAt(0).toUpperCase() + product.niche.slice(1)}
+            <h1>{lastProject ? nextStep.title : "Vamos criar seu primeiro produto"}</h1>
+            <p className="pi-home-sub">{lastProject ? nextStep.text : "Escreva a sua ideia ou escolha uma pronta mais abaixo."}</p>
+
+            <section className={`pi-now ${lastProject ? "has-product" : ""}`} aria-label="Próximo passo">
+              {lastProject ? (
+                <>
+                  <div className="pi-now-cover" aria-hidden="true">
+                    <span>{lastProject.title}</span>
+                  </div>
+                  <div className="pi-now-text">
+                    <h2>{lastProject.title}</h2>
+                    <p>
+                      Produto, página e textos prontos
+                      {lastProject.created_at ? `. Criado ${formatRelativeDate(lastProject.created_at)}.` : "."}
+                    </p>
+                    <button type="button" className="pi-btn-main" onClick={continueTrail}>
+                      {nextStep.label}
                     </button>
-                  ))}
-                </div>
+                  </div>
+                </>
+              ) : (
+                <form className="pi-now-text" onSubmit={startOrder}>
+                  <label htmlFor="pi-ideia">O que você quer vender?</label>
+                  <input
+                    id="pi-ideia"
+                    required
+                    value={quickNiche}
+                    onChange={(event) => setQuickNiche(event.target.value)}
+                    placeholder="Ex.: receitas de bolo de pote"
+                  />
+                  <button type="submit" className="pi-btn-main">
+                    Continuar
+                  </button>
+                </form>
               )}
+              <ol className="pi-path" aria-label="Seu caminho">
+                {trailSteps.map((step, index) => (
+                  <li key={step.id} className={step.done ? "done" : index === trailCurrent ? "now" : ""} aria-current={index === trailCurrent ? "step" : undefined}>
+                    <span>{step.done ? <Icon name="check" /> : index + 1}</span>
+                    {step.label}
+                  </li>
+                ))}
+              </ol>
             </section>
 
-            <div className="pi-home-grid">
-              <section>
-                <h2 className="pi-h2">Módulos</h2>
-                <div className="pi-mods">
-                  <button type="button" className="pi-mod feat" style={{ "--c": "var(--pi-violet)" } as CSSProperties} onClick={() => goTo("gerador")}>
-                    <span className="pi-badge">{canAccess ? `${productsLeft} disponíveis` : "1 clique"}</span>
-                    <span className="pi-ico"><Icon name="spark" /></span>
-                    <strong>Fazer o pedido</strong>
-                    <span className="pi-mod-text">Nicho, público e formato. A IA cria o produto e o pacote completo.</span>
-                    <span className="pi-go">Criar produto <Icon name="arrow" /></span>
-                  </button>
-                  <button type="button" className="pi-mod" style={{ "--c": "var(--pi-cyan)" } as CSSProperties} onClick={() => goTo("radar")}>
-                    <span className="pi-ico"><Icon name="trend" /></span>
-                    <strong>Nichos em alta</strong>
-                    <span className="pi-mod-text">Oportunidades low ticket para aplicar direto no pedido.</span>
-                    <span className="pi-go">Ver oportunidades <Icon name="arrow" /></span>
-                  </button>
-                  <button type="button" className="pi-mod" style={{ "--c": "var(--pi-pink)" } as CSSProperties} onClick={() => goTo("criativos")}>
-                    <span className="pi-ico"><Icon name="image" /></span>
-                    <strong>Criativos prontos</strong>
-                    <span className="pi-mod-text">Imagens, carrossel e vídeo para anunciar, sem gravar nada.</span>
-                    <span className="pi-go">Criar criativos <Icon name="arrow" /></span>
-                  </button>
-                  <button type="button" className="pi-mod" style={{ "--c": "var(--pi-amber)" } as CSSProperties} onClick={() => goTo("arquivos")}>
-                    {savedProjects.length > 0 && <span className="pi-badge">{savedProjects.length} {savedProjects.length === 1 ? "projeto" : "projetos"}</span>}
-                    <span className="pi-ico"><Icon name="folder" /></span>
-                    <strong>Meus arquivos</strong>
-                    <span className="pi-mod-text">Baixe de novo os pacotes ZIP dos seus projetos.</span>
-                    <span className="pi-go">Abrir arquivos <Icon name="arrow" /></span>
-                  </button>
+            {canAccess && trendOpportunities.length > 0 && (
+              <>
+                <div className="pi-h2-row">
+                  <h2 className="pi-h2">{lastProject ? "Ideias para o próximo" : "Ou comece por uma destas"}</h2>
+                  <button type="button" onClick={() => goTo("radar")}>Ver todas</button>
                 </div>
-
-                <h2 className="pi-h2 pi-h2-gap">Ferramentas para vender</h2>
-                <div className="pi-tools">
-                  {homeTools.map((tool) => (
-                    <button type="button" key={tool.id} style={{ "--c": tool.color } as CSSProperties} onClick={() => goTo(tool.id)}>
-                      <span className="pi-ico"><Icon name={tool.icon} /></span>
-                      <span>
-                        <strong>{tool.label}</strong>
-                        <small>{tool.text}</small>
-                      </span>
-                      <Icon name="arrow" />
+                <div className="pi-ideas">
+                  {trendOpportunities.slice(0, 4).map((product) => (
+                    <button type="button" key={product.title} onClick={() => applyTrendProduct(product)}>
+                      <small>{displayText(product.category)}</small>
+                      <strong>{product.title}</strong>
+                      <span>Usar esta ideia</span>
                     </button>
                   ))}
                 </div>
-              </section>
+              </>
+            )}
 
-              <section>
-                <h2 className="pi-h2">Sua trilha</h2>
-                <div className="pi-track">
-                  <span className="pi-track-label">Seu primeiro produto</span>
-                  <p className="pi-track-title">
-                    {trailDone === trailSteps.length ? "Trilha concluída" : `Etapa ${trailCurrent + 1} de ${trailSteps.length}`}
-                    <em>{Math.round((trailDone / trailSteps.length) * 100)}%</em>
-                  </p>
-                  <div className="pi-bar big">
-                    <i style={{ width: `${(trailDone / trailSteps.length) * 100}%` }} />
-                  </div>
-                  {trailSteps.map((step, index) => (
-                    <button
-                      type="button"
-                      key={step.id}
-                      className={`pi-step ${step.done ? "done" : ""} ${index === trailCurrent ? "now" : ""}`}
-                      onClick={() => goTo(step.view)}
-                    >
-                      <span className="pi-step-n">{step.done ? <Icon name="check" /> : index + 1}</span>
-                      <span className="pi-step-text">
-                        {step.label}
-                        {index === trailCurrent && <small>{step.hint}</small>}
-                      </span>
-                    </button>
-                  ))}
-                  <a className="pi-btn-ghost" href={lessonsUrl} target="_blank" rel="noreferrer">
-                    <Icon name="play" />
-                    Ir para as aulas
-                  </a>
+            {savedProjects.length > 1 && (
+              <>
+                <div className="pi-h2-row">
+                  <h2 className="pi-h2">Outros produtos seus</h2>
+                  <button type="button" onClick={() => goTo("arquivos")}>Ver todos</button>
                 </div>
-
-                {savedProjects.length > 0 && (
-                  <div className="pi-recent">
-                    <div className="pi-h2-row">
-                      <h2 className="pi-h2">Recentes</h2>
-                      <button type="button" onClick={() => goTo("arquivos")}>Ver todos</button>
-                    </div>
-                    {savedProjects.slice(0, 3).map((project, index) => (
-                      <div className="pi-ritem" key={project.id}>
-                        <button type="button" className="pi-ritem-main" onClick={() => selectSavedProject(project.id, "produto")}>
-                          <span className={`pi-thumb t${index % 3}`} />
-                          <span>
-                            <strong>{project.title}</strong>
-                            <small>
-                              Pacote completo
-                              {project.created_at ? ` · ${formatRelativeDate(project.created_at)}` : ""}
-                            </small>
-                          </span>
-                        </button>
-                        <button type="button" className="pi-dl" aria-label="Baixar pacote" onClick={() => downloadSavedProject(project)}>
-                          <Icon name="download" />
+                <div className="pi-files-list">
+                  {savedProjects.slice(1, 4).map((project) => (
+                    <div className="pi-file" key={project.id}>
+                      <div className="pi-file-info">
+                        <strong>{project.title}</strong>
+                        <small>{project.created_at ? `Criado ${formatRelativeDate(project.created_at)}` : "Pronto para baixar"}</small>
+                      </div>
+                      <div className="pi-file-actions">
+                        <button type="button" className="pi-btn-soft" onClick={() => selectSavedProject(project.id, "produto")}>
+                          Abrir
                         </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
 
         {canAccess && activeView === "criativos" && (
           <section className="pi-view">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-pink)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="image" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">Criar</p>
-                <h2>Criativos prontos</h2>
+                <h2>Imagens para anunciar</h2>
                 <p>Imagens, carrossel e vídeo para anunciar o produto, sem gravar e sem aparecer. Escolha o produto, ajuste a cor e baixe.</p>
               </div>
             </header>
@@ -2937,12 +2861,10 @@ export default function Home() {
 
         {canAccess && activeView === "mockup" && (
           <section className="pi-view">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-violet)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="cube" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">Vender</p>
-                <h2>Mockup 3D do produto</h2>
-                <p>A capa do seu produto em livro, tablet e celular, pronta para a página de vendas e para os anúncios. Ajuste o texto e baixe a imagem.</p>
+                <h2>Capa em 3D</h2>
+                <p>A capa do seu produto impressa, no tablet e no celular, pronta para a página de vendas e para os anúncios. Ajuste o texto e baixe a imagem.</p>
               </div>
             </header>
             <ProductMockup title={result?.title || ""} subtitle={result?.subtitle || ""} label={displayText(productType)} />
@@ -2951,10 +2873,8 @@ export default function Home() {
 
         {canAccess && activeView === "calculadora" && (
           <section className="pi-view">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-green)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="calc" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">Vender</p>
                 <h2>Calculadora de lucro</h2>
                 <p>Descubra quanto sobra por venda, o custo por venda máximo nos anúncios e quantas vendas por dia você precisa para bater a meta.</p>
               </div>
@@ -2965,11 +2885,9 @@ export default function Home() {
 
         {canAccess && activeView === "lancamento" && (
           <section className="pi-view">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-pink)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="rocket" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">Vender</p>
-                <h2>Checklist de lançamento</h2>
+                <h2>Colocar à venda</h2>
                 <p>Do produto pronto ao primeiro anúncio no ar, na ordem certa. Marque cada etapa: o progresso fica salvo neste aparelho.</p>
               </div>
             </header>
@@ -2979,11 +2897,9 @@ export default function Home() {
 
         {canAccess && (
           <section className={`pi-view view-panel ${activeView === "mentor" ? "" : "is-hidden"}`}>
-            <header className="pi-view-head" style={{ "--c": "var(--pi-cyan)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="bot" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">Aprender</p>
-                <h2>Mentor</h2>
+                <h2>Tirar dúvidas</h2>
                 <p>Tire dúvidas sobre o seu produto, preço, página, anúncios e vendas. Respostas curtas e práticas, na hora.</p>
               </div>
             </header>
@@ -2998,10 +2914,8 @@ export default function Home() {
 
         {activeView === "ouro" && canAccess && (
           <section className="pi-view view-panel">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-amber)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="star" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">Edição premium</p>
                 <h2>Lâmpada de Ouro</h2>
                 <p>Seu produto reescrito por uma IA mais forte, com fotos reais e diagramação de designer. As fotos também viram fundo dos seus criativos.</p>
               </div>
@@ -3023,15 +2937,13 @@ export default function Home() {
 
         <div className={canAccess ? "content-grid single-view" : "content-grid single-view locked"}>
           <section className={`pi-view view-panel ${activeView === "radar" || activeView === "radarLatam" ? "" : "is-hidden"} ${canAccess ? "" : "is-locked"}`} id="tendencias">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-cyan)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="trend" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">{isLatam ? "Produtos em dólar · América Latina" : "Radar de oportunidades"}</p>
-                <h2>{isLatam ? "Nichos em alta na América Latina" : "Nichos em alta"}</h2>
+                <h2>{isLatam ? "Ideias em espanhol" : "Ideias que vendem"}</h2>
                 <p>
                   {isLatam
                     ? "Anúncios em espanhol ativos há mais de 30 dias no México, Colômbia, Argentina, Chile e Peru. O produto sai em espanhol e você vende em dólar."
-                    : "Oportunidades de produtos até R$ 97 com promessa, público, ângulo e canal definidos. Escolha uma e aplique no pedido."}
+                    : "Ideias de produtos de até R$ 97. Escolha uma e ela já vai preenchida para o pedido."}
                 </p>
               </div>
             </header>
@@ -3067,7 +2979,7 @@ export default function Home() {
                 {filteredTrendProducts.length === 0 && (
                   <p className="pi-empty">
                     {isLatam && !visibleTrends.length
-                      ? "A primeira coleta da América Latina sai no próximo dia 1º ou 15. Enquanto isso, faça o pedido em espanhol com o nicho que você quiser."
+                      ? "A primeira coleta da América Latina sai no próximo dia 1º ou 15. Enquanto isso, faça o pedido em espanhol com o assunto que você quiser."
                       : "Nenhuma oportunidade encontrada para essa busca."}
                   </p>
                 )}
@@ -3097,7 +3009,7 @@ export default function Home() {
                           <dd>{displayText(product.productType)}</dd>
                         </div>
                         <div>
-                          <dt>Ticket</dt>
+                          <dt>Preço</dt>
                           <dd>{product.price}</dd>
                         </div>
                         <div className="wide">
@@ -3194,8 +3106,8 @@ export default function Home() {
               <div className="pi-locked" aria-live="polite">
                 <div className="pi-locked-copy">
                   <span className="pi-ico" style={{ "--c": "var(--pi-amber)" } as CSSProperties}><Icon name="lock" /></span>
-                  <h3>Radar liberado após a confirmação</h3>
-                  <p>Os nichos em alta e os planos de oportunidade ficam disponíveis assim que o pagamento for aprovado.</p>
+                  <h3>Ideias liberadas após a confirmação</h3>
+                  <p>As ideias e os planos ficam disponíveis assim que o pagamento for aprovado.</p>
                 </div>
                 <div className="pi-trend-grid" aria-hidden="true">
                   {lockedTrendCards.map((item) => (
@@ -3213,15 +3125,13 @@ export default function Home() {
           </section>
 
           <section className={`pi-view view-panel ${activeView === "gerador" || activeView === "geradorLatam" ? "" : "is-hidden"}`} id="gerador">
-            <header className="pi-view-head" style={{ "--c": "var(--pi-violet)" } as CSSProperties}>
-              <span className="pi-ico"><Icon name="spark" /></span>
+            <header className="pi-view-head">
               <div>
-                <p className="pi-kicker">{isLatam ? "Produtos em dólar · América Latina" : "Gerador"}</p>
-                <h2>{isLatam ? "Pedido em espanhol" : "Faça o seu pedido"}</h2>
+                <h2>{isLatam ? "Pedido em espanhol" : "Faça o seu pedido ao gênio"}</h2>
                 <p>
                   {isLatam
-                    ? "Descreva o produto em português. A IA entrega tudo em espanhol (produto, PDF, página de vendas, copy e criativos) com preço em dólar, e um resumo em português para você."
-                    : "Descreva o produto. A IA cria o conteúdo, a página de vendas e a copy, e o pacote ZIP baixa sozinho."}
+                    ? "Escreva em português. Você recebe tudo em espanhol, com preço em dólar, e um resumo em português para entender o produto."
+                    : "Responda como se estivesse contando para um amigo. O produto, a página e os textos baixam sozinhos no final."}
                 </p>
               </div>
               {canAccess && (
@@ -3235,8 +3145,8 @@ export default function Home() {
               <div className="pi-applied">
                 <Icon name="check" />
                 <div>
-                  <strong>Oportunidade aplicada</strong>
-                  <span>O pacote será criado com a promessa, o público, o ângulo, o canal e o formato de página desta oportunidade.</span>
+                  <strong>Ideia escolhida</strong>
+                  <span>O pedido já está preenchido com ela. Você pode mudar o que quiser.</span>
                 </div>
               </div>
             )}
@@ -3244,10 +3154,10 @@ export default function Home() {
             <div className="pi-order">
               <div className="pi-order-form">
                 <div className="pi-card">
-                  <p className="pi-step-title"><span>1</span>Sobre o que é o produto?</p>
+                  <p className="pi-step-title"><span>1</span>O que você quer vender?</p>
                   <div className="pi-form-grid">
                     <label className="pi-label">
-                      Nicho
+                      Produto ou assunto
                       <input
                         value={niche}
                         onChange={(event) => {
@@ -3258,7 +3168,7 @@ export default function Home() {
                       />
                     </label>
                     <label className="pi-label">
-                      Público
+                      Para quem é?
                       <input
                         value={audience}
                         onChange={(event) => {
@@ -3272,7 +3182,7 @@ export default function Home() {
                 </div>
 
                 <div className="pi-card">
-                  <p className="pi-step-title"><span>2</span>Escolha o formato</p>
+                  <p className="pi-step-title"><span>2</span>Como o produto deve ser?</p>
                   <div className="pi-formats" role="radiogroup" aria-label="Formato do produto">
                     {productTypes.map((type) => (
                       <button
@@ -3289,7 +3199,7 @@ export default function Home() {
                       </button>
                     ))}
                   </div>
-                  <p className="pi-sub-label">Tom da comunicação</p>
+                  <p className="pi-sub-label">Jeito de falar</p>
                   <div className="pi-filter" role="radiogroup" aria-label="Tom da comunicação">
                     {toneOptions.map((option) => (
                       <button
@@ -3307,7 +3217,7 @@ export default function Home() {
                 </div>
 
                 <div className="pi-card">
-                  <p className="pi-step-title"><span>3</span>Detalhes do pedido <em>opcional</em></p>
+                  <p className="pi-step-title"><span>3</span>Quer pedir mais alguma coisa? <em>opcional</em></p>
                   <textarea
                     className="pi-textarea"
                     value={studentProductInfo}
@@ -3321,8 +3231,8 @@ export default function Home() {
 
               <aside className="pi-order-side">
                 <div className="pi-card pi-summary">
-                  <p className="pi-kicker">Seu pacote</p>
-                  <h3>{niche.trim() ? `${displayText(productType)}: ${niche.trim()}` : "Preencha o nicho"}</h3>
+                  <p className="pi-kicker">O que você recebe</p>
+                  <h3>{niche.trim() ? `${displayText(productType)}: ${niche.trim()}` : "Escreva o que você quer vender"}</h3>
                   <ul className="pi-files">
                     {packageItems.map((item) => (
                       <li key={item.label}>
@@ -3332,7 +3242,6 @@ export default function Home() {
                     ))}
                   </ul>
                   <button type="button" className="pi-btn-main" onClick={generateProductWithAi} disabled={activeGeneration !== null}>
-                    <Icon name="star" />
                     {activeGeneration === "product" ? "Criando..." : "Fazer o pedido"}
                   </button>
                   {!isLatam && (
@@ -3359,10 +3268,8 @@ export default function Home() {
           {result && (
             <>
               <section className={`pi-view view-panel ${activeView === "produto" ? "" : "is-hidden"}`} id="produto">
-                <header className="pi-view-head" style={{ "--c": "var(--pi-pink)" } as CSSProperties}>
-                  <span className="pi-ico"><Icon name="doc" /></span>
+                <header className="pi-view-head">
                   <div>
-                    <p className="pi-kicker">{languageOf(result) === "es" ? "Produto criado · em espanhol · vender em dólar" : "Produto criado"}</p>
                     <h2>{result.title}</h2>
                     <p>{result.subtitle}</p>
                   </div>
@@ -3371,7 +3278,7 @@ export default function Home() {
                 {!currentProjectId && (
                   <div className="pi-draft">
                     <Icon name="star" />
-                    <p>Esta é uma prévia em rascunho. Faça o pedido para gerar o pacote completo com PDF, página de vendas e copy.</p>
+                    <p>Esta é uma prévia em rascunho. Faça o pedido para receber o produto completo, com PDF, página de vendas e textos.</p>
                     <button type="button" className="pi-btn-grad" onClick={() => goTo("gerador")}>
                       Fazer o pedido
                     </button>
@@ -3407,11 +3314,17 @@ export default function Home() {
                     <div className="pi-actions">
                       <button type="button" className="pi-btn-grad" onClick={downloadProject}>
                         <Icon name="download" />
-                        Baixar pacote ZIP
+                        Baixar tudo
                       </button>
+                      {currentProjectId && (
+                        <button type="button" className="pi-btn-soft" onClick={() => goTo("lancamento")}>
+                          <Icon name="list" />
+                          Colocar à venda
+                        </button>
+                      )}
                       <button type="button" className="pi-btn-soft" onClick={() => goTo("copy")}>
                         <Icon name="chat" />
-                        Gerar copy
+                        Criar textos
                       </button>
                     </div>
                   </div>
@@ -3421,7 +3334,7 @@ export default function Home() {
                   <div className="pi-card pi-summary-pt">
                     <h3 className="pi-card-title">Resumo em português</h3>
                     <p>{result.resumoPt}</p>
-                    <small>O produto, o PDF, a página de vendas, a copy e os criativos estão em espanhol. Na Cakto, crie o produto com a moeda em dólar.</small>
+                    <small>O produto, o PDF, a página de vendas, os textos e as imagens estão em espanhol. Na Cakto, crie o produto com a moeda em dólar.</small>
                   </div>
                 )}
 
@@ -3473,12 +3386,10 @@ export default function Home() {
               </section>
 
               <section className={`pi-view view-panel ${activeView === "copy" ? "" : "is-hidden"}`} id="copy">
-                <header className="pi-view-head" style={{ "--c": "var(--pi-pink)" } as CSSProperties}>
-                  <span className="pi-ico"><Icon name="chat" /></span>
+                <header className="pi-view-head">
                   <div>
-                    <p className="pi-kicker">Copy de vendas</p>
-                    <h2>Copy para vender o produto</h2>
-                    <p>Textos de anúncio e, para quem quiser aparecer, roteiros para gravar. As imagens prontas ficam em Criativos prontos.</p>
+                    <h2>Textos de venda</h2>
+                    <p>Textos de anúncio e, para quem quiser aparecer, roteiros para gravar. As imagens ficam em Imagens para anunciar.</p>
                   </div>
                   {currentProjectId && (
                     <span className="pi-quota">
@@ -3501,8 +3412,8 @@ export default function Home() {
                       </select>
                     </label>
                     <div className="pi-label">
-                      Tipo de copy
-                      <div className="pi-segment" role="group" aria-label="Tipo de copy">
+                      O que você precisa
+                      <div className="pi-segment" role="group" aria-label="O que você precisa">
                         <button className={copyMode === "ad" ? "on" : ""} onClick={() => setCopyMode("ad")} type="button">
                           <Icon name="page" />
                           Textos de anúncio
@@ -3520,21 +3431,20 @@ export default function Home() {
                       className="pi-textarea"
                       value={copyBrief}
                       onChange={(event) => setCopyBrief(event.target.value)}
-                      placeholder="Ex.: copy mais direta, foco na dor financeira, tom popular e CTA para o WhatsApp."
+                      placeholder="Ex.: texto mais direto, falando de falta de tempo e chamando para o WhatsApp."
                       rows={3}
                     />
                   </label>
                   <div className="pi-actions">
                     <button type="button" className="pi-btn-grad" onClick={generateCopyWithAi} disabled={activeGeneration !== null}>
-                      <Icon name="star" />
-                      {activeGeneration === "copy" ? "Criando..." : "Gerar variações"}
+                      {activeGeneration === "copy" ? "Criando..." : "Criar textos"}
                     </button>
                     <button
                       type="button"
                       className="pi-btn-soft"
                       onClick={() =>
                         copyText(
-                          "Copy copiada",
+                          "Textos copiados",
                           copyMode === "video"
                             ? formatVideoCreatives(buildVideoCreatives(result, copyBrief))
                             : formatAdCopies(buildAdCopies(result, copyBrief)),
@@ -3602,12 +3512,10 @@ export default function Home() {
               </section>
 
               <section className={`pi-view view-panel ${activeView === "arquivos" ? "" : "is-hidden"}`} id="arquivos">
-                <header className="pi-view-head" style={{ "--c": "var(--pi-amber)" } as CSSProperties}>
-                  <span className="pi-ico"><Icon name="folder" /></span>
+                <header className="pi-view-head">
                   <div>
-                    <p className="pi-kicker">Downloads e histórico</p>
-                    <h2>Meus arquivos</h2>
-                    <p>Baixe de novo o pacote completo de cada projeto. Os pacotes ficam disponíveis por 30 dias após a criação.</p>
+                    <h2>Meus produtos</h2>
+                    <p>Abra ou baixe de novo o que você já criou. Cada produto fica disponível por 30 dias.</p>
                   </div>
                 </header>
 
@@ -3620,7 +3528,7 @@ export default function Home() {
                     </div>
                   </div>
                   <div className="pi-card">
-                    <span>Alterações de copy neste produto</span>
+                    <span>Alterações de texto neste produto</span>
                     <b>{currentProjectId ? usage.copyUsage[currentProjectId] || 0 : 0}<small>/{usage.copyEditsPerProductLimit}</small></b>
                     <div className="pi-bar">
                       <i style={{ width: `${currentProjectId ? Math.min(((usage.copyUsage[currentProjectId] || 0) / Math.max(usage.copyEditsPerProductLimit, 1)) * 100, 100) : 0}%` }} />
@@ -3633,12 +3541,12 @@ export default function Home() {
                   </div>
                 </div>
 
-                <h3 className="pi-section-title">Projetos</h3>
+                <h3 className="pi-section-title">Seus produtos</h3>
                 {savedProjects.length === 0 ? (
                   <div className="pi-card pi-empty-state">
                     <span className="pi-ico" style={{ "--c": "var(--pi-violet)" } as CSSProperties}><Icon name="folder" /></span>
-                    <h4>Nenhum projeto ainda</h4>
-                    <p>Faça o primeiro pedido e o pacote aparece aqui para baixar quando quiser.</p>
+                    <h4>Nenhum produto ainda</h4>
+                    <p>Faça o primeiro pedido e ele aparece aqui para baixar quando quiser.</p>
                     <button type="button" className="pi-btn-grad" onClick={() => goTo("gerador")}>
                       Fazer o pedido
                       <Icon name="arrow" />
@@ -3652,7 +3560,7 @@ export default function Home() {
                         <div className="pi-file-info">
                           <strong>{project.title}</strong>
                           <small>
-                            Pacote ZIP
+                            Produto completo
                             {languageOf(project.payload) === "es" ? " · espanhol, em dólar" : ""}
                             {project.created_at ? ` · criado ${formatRelativeDate(project.created_at)}` : ""}
                           </small>
@@ -3662,7 +3570,7 @@ export default function Home() {
                             Abrir
                           </button>
                           <button type="button" className="pi-btn-soft pi-hide-xs" onClick={() => selectSavedProject(project.id, "copy")}>
-                            Copy
+                            Textos
                           </button>
                           <button type="button" className="pi-btn-grad" onClick={() => downloadSavedProject(project)}>
                             <Icon name="download" />
@@ -3676,7 +3584,7 @@ export default function Home() {
 
                 {currentProjectId && result.prompts.length > 0 && (
                   <>
-                    <h3 className="pi-section-title">Prompts do projeto aberto</h3>
+                    <h3 className="pi-section-title">Prompts do produto aberto</h3>
                     <div className="pi-prompts">
                       {result.prompts.map((prompt) => (
                         <button type="button" key={prompt} onClick={() => copyText("Prompt copiado", prompt)}>
@@ -3706,29 +3614,6 @@ export default function Home() {
         </div>
       </section>
 
-      <nav className="pi-mnav" aria-label="Navegação rápida">
-        <button type="button" className={activeView === "inicio" ? "on" : ""} onClick={() => goTo("inicio")}>
-          <Icon name="home" />
-          Início
-        </button>
-        <button type="button" className={activeView === "radar" ? "on" : ""} onClick={() => goTo("radar")}>
-          <Icon name="trend" />
-          Nichos
-        </button>
-        <button type="button" className="pi-fab-wrap" aria-label="Fazer o pedido" onClick={() => goTo("gerador")}>
-          <span className="pi-fab">
-            <Icon name="star" />
-          </span>
-        </button>
-        <button type="button" className={activeView === "copy" ? "on" : ""} onClick={() => goTo("copy")}>
-          <Icon name="chat" />
-          Copy
-        </button>
-        <button type="button" className={activeView === "arquivos" ? "on" : ""} onClick={() => goTo("arquivos")}>
-          <Icon name="folder" />
-          Arquivos
-        </button>
-      </nav>
     </main>
   );
 }

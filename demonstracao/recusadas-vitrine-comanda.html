@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Painel do Método Gênio: 2 direções</title>
+<meta name="claude:search" content="Demonstração clicável da tela inicial de um painel para criar e vender produtos digitais, em duas direções de visual: Vitrine (cartaz amarelo com a capa grande) e Comanda (pedido em papel com cinco passos). A pessoa alterna a direção, o tipo de aluno e o tamanho da tela. Dados de exemplo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=Zilla+Slab:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dcdcde;color:#111;font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+:focus-visible{outline:3px solid #1557d6;outline-offset:3px}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}img{display:block;width:100%}
+
+/* barra da demonstração: não faz parte do painel */
+#barra{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:8px 12px;background:#fff;border-bottom:1px solid #bbb;font:500 14px/1.2 Barlow,sans-serif}
+#barra div{display:flex;background:#e9e9eb;border-radius:8px;padding:3px}
+#barra button{min-height:40px;padding:0 13px;border-radius:6px;text-align:center}
+#barra [aria-pressed=true]{background:#111;color:#fff}
+#telas{display:none!important}
+@media(min-width:900px){#telas{display:flex!important}}
+
+#painel{container-type:inline-size;position:relative;min-height:calc(100vh - 63px);display:flex;flex-direction:column}
+#painel.cel{width:390px;min-height:844px;margin:28px auto;border-radius:30px;overflow:clip;box-shadow:0 0 0 9px #111}
+.miolo{width:100%;max-width:1160px;margin:0 auto;padding:0 20px}
+.topo .miolo{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:24px}
+.topo nav{display:none;gap:4px}
+.topo nav button{min-height:44px;padding:0 14px}
+.abas{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);margin-top:auto;z-index:2}
+.abas button{min-height:62px;text-align:center;font-size:13px;font-weight:600;line-height:1.15;display:grid;justify-items:center;align-content:center;gap:4px}
+svg.i{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.miolo.resto{padding-block:32px 44px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.link{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.exemplo{font-size:14px;margin-top:30px;opacity:.75}
+#aviso{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#111;color:#fff;padding:13px 18px;border-radius:8px;font:500 15px/1.35 Barlow,sans-serif;z-index:9}
+#aviso:empty{display:none}
+
+/* A: VITRINE */
+.A{background:#fff;color:#141414}
+.A h1,.A h2,.A .marca{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:.98}
+.A .topo,.A .cartaz{background:#ffd400}
+.A .marca{font-size:26px}
+.A .topo nav button{font-weight:600}
+.A nav [aria-current]{box-shadow:inset 0 -4px #141414}
+.A .cartaz .miolo{display:grid;gap:22px;padding-block:14px 0}
+.A h1{font-size:46px;text-wrap:balance}
+.A .cartaz p{font-size:18px;margin-top:10px;max-width:34ch}
+.A .bt{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:0 26px;background:#141414;color:#fff;font-weight:700;font-size:19px;border-radius:6px;margin-top:20px}
+.A .bt:hover{background:#383838}
+.A .capas{position:relative;height:250px;overflow:hidden}
+.A .capas img{position:absolute;width:225px;top:16px;box-shadow:0 6px 0 #0002}
+.A .capas .tras{left:51%;transform:rotate(6deg);top:34px;width:200px}
+.A .capas .frente{left:8%;transform:rotate(-3deg)}
+.A .passos{background:#141414;color:#fff}
+.A .passos ol{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding-top:18px}
+.A .passos li{border-top:7px solid #5c5c5c}
+.A .passos li.ok{border-color:#ffd400}
+.A .passos li.ja{border-color:#fff}
+.A .passos li span{display:none}
+.A .agora{padding:9px 0 16px;font-size:17px;font-weight:600}
+.A h2{font-size:32px}
+.A .estante{display:grid;align-items:start;gap:22px 16px;margin-top:18px;grid-template-columns:1fr 1fr}
+.A .estante img{aspect-ratio:1;object-fit:cover;border-radius:4px}
+.A .estante b{display:block;font:700 23px/1.05 "Barlow Condensed",sans-serif;margin-top:10px}
+.A .estante small{display:block;font-size:15px;line-height:1.35;margin-top:3px;color:#4b4b4b}
+.A .estante button:hover b{text-decoration:underline}
+.A.novo .cartaz .miolo{padding-bottom:28px}
+.A.novo .escolha{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:148px 148px;gap:8px}
+.A.novo .escolha button{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border-radius:4px;background:#fff}
+.A.novo .escolha button:first-child{grid-row:span 2}
+.A.novo .escolha img{height:100%;object-fit:cover;object-position:62% 35%}
+.A.novo .escolha b{padding:8px 10px 7px;font:700 19px/1 "Barlow Condensed",sans-serif}
+.A.novo .escolha button:hover b{background:#141414;color:#fff}
+
+.A .campo{display:grid;gap:10px;margin-top:16px}
+.A .campo input{width:100%;min-height:58px;font:500 18px Barlow,sans-serif;padding:0 16px;border:2px solid #141414;border-radius:6px;background:#fff;color:#141414}
+.A .campo input::placeholder{color:#666}
+.A .campo .bt{margin:0}
+.A .abas{background:#fff;border-top:1px solid #cfcfcf}
+.A .abas [aria-current]{background:#ffd400;box-shadow:none}
+
+/* B: COMANDA */
+.B{background:#f7cfd6;color:#0d3440;font-family:"Hanken Grotesk",system-ui,sans-serif}
+.B h1,.B h2,.B .marca,.B .n{font-family:"Zilla Slab",Georgia,serif;font-weight:700;line-height:1.08}
+.B .topo{background:#0d3440;color:#fff}
+.B .marca{font-size:23px}
+.B nav [aria-current]{background:#fff;color:#0d3440;border-radius:6px}
+.B .corpo{display:grid;gap:34px;padding-block:24px 40px;align-items:start}
+.B .ola h1{font-size:33px;text-wrap:balance}
+.B .ola p{font-size:17px;margin-top:8px;max-width:40ch}
+.B .papel{background:#fff;margin-top:22px;padding:20px 18px 32px;--d:9px;
+ mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(var(--d)*2) 100%}
+.B .cab{display:flex;gap:14px;align-items:center;padding-bottom:16px;border-bottom:2px solid #0d3440}
+.B .cab img{width:62px;flex:none}
+.B .cab h2{font-size:23px}
+.B .cab p{font-size:15px}
+.B .papel li{display:grid;grid-template-columns:36px 1fr;gap:0 10px;padding:13px 0;border-bottom:1px dashed #7d9aa3;align-items:center}
+.B .papel li:last-child{border:0}
+.B .n{font-size:22px;color:#56727b}
+.B li.ok .n{color:#c81f3a}
+.B li.ok svg{width:27px;height:27px;stroke-width:3}
+.B li b{font-weight:600;font-size:17px}
+.B li small{font-size:15px;color:#3f5f69}
+.B li.ja{margin:0 -18px;padding:18px;background:#dcecf0;border-bottom:0}
+.B li.ja b{font:700 24px/1.1 "Zilla Slab",serif}
+.B li.ja .n{color:#0d3440;font-size:28px}
+.B li.ja p,.B li.ja .bt{grid-column:1/-1}
+.B li.ja p{margin-top:8px}
+.B .bt{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;background:#c81f3a;color:#fff;font-weight:700;font-size:18px;border-radius:28px;margin-top:14px;padding:0 24px}
+.B .bt:hover{background:#a5152c}
+.B li.ok{padding-block:7px}.B li.ok br,.B li.ok small{display:none}
+.B .lado h2{font-size:26px}
+.B .lista{margin-top:8px}
+.B .lista button{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;width:100%;padding:10px 0;border-bottom:1px solid #0d344055}
+.B .lista img{height:74px;object-fit:cover}
+.B .lista b{display:block;font-size:18px;line-height:1.2}
+.B .lista small{font-size:15px;line-height:1.3;display:block;margin-top:2px}
+.B .lista button:hover b{text-decoration:underline}
+.B .abas{background:#0d3440;color:#fff}
+.B .abas [aria-current]{border-radius:0}
+
+@container(min-width:760px){
+ .abas{display:none}.topo nav{display:flex}.miolo{padding:0 32px}
+ .A .cartaz .miolo{grid-template-columns:1.05fr 1fr;align-items:center;gap:48px;padding-top:20px}
+ .A h1{font-size:clamp(56px,7cqw,82px)}
+ .A .cartaz p{font-size:21px}
+ .A .bt{width:auto;display:inline-flex;min-height:64px;font-size:21px}
+ .A .capas{height:430px;order:2}
+ .A .capas img{width:330px}
+ .A .capas .tras{width:290px;left:46%}
+ .A .capas .frente{left:2%}
+ .A .passos ol{gap:10px;padding-bottom:20px}
+ .A .passos li span{display:block;padding-top:9px;font-weight:500;color:#d0d0d0;line-height:1.25}
+ .A .passos li.ja span{color:#fff;font-weight:700}
+ .A .agora{display:none}
+ .A h2{font-size:42px}
+ .A .estante{grid-template-columns:repeat(4,1fr);gap:20px}
+ .A .estante b{font-size:26px}
+ .A.novo .escolha{grid-template-rows:205px 205px;order:2}
+ .A.novo .escolha b{font-size:25px}
+ .A.novo .cartaz .miolo{padding-bottom:40px}
+ .B .corpo{grid-template-columns:1.25fr 1fr;gap:56px;padding-top:40px}
+ .B .ola h1{font-size:44px}
+ .B .papel{padding:26px 30px 38px}
+ .B li.ja{margin:0 -30px;padding:20px 30px}
+ .B li.ja .bt{width:auto;justify-self:start}
+ .B .cab img{width:84px}.B .cab h2{font-size:28px}
+ .B li.ok{padding-block:13px}.B li.ok br,.B li.ok small{display:revert}
+ .B .lado{padding-top:6px}
+ .A .campo{grid-template-columns:1fr auto;max-width:860px}
+}
+@media(max-width:480px){#barra{gap:6px;padding:6px;flex-wrap:nowrap}#barra button{padding:0 9px;font-size:13px}}
+</style></head><body>
+<div id="barra" aria-label="Controles da demonstração">
+ <div data-k="dir"><button data-v="A">A. Vitrine</button><button data-v="B">B. Comanda</button></div>
+ <div data-k="aluno"><button data-v="novo">Novo</button><button data-v="pronto">Com produto</button></div>
+ <div data-k="tela" id="telas"><button data-v="cel">Celular</button><button data-v="mac">Computador</button></div>
+</div>
+<main id="painel"></main>
+<div id="aviso" role="status"></div>
+<script>{
+const est={dir:'A',aluno:'novo',tela:'mac'};
+const [hd,ha]=location.hash.slice(1).split('-');
+if(hd==='comanda')est.dir='B';
+if(ha==='pronto')est.aluno='pronto';
+const passos=['Escolher o que vender','Fazer o pedido','Receber e baixar','Colocar à venda','Divulgar'];
+const ideias=[
+ ['cafe-sem-pao','Café da manhã sem pão','Receitas para quem quer variar'],
+ ['ingles-de-bolso','Inglês para viagem','Frases para quem vai viajar'],
+ ['contratos-prestadores','Contratos prontos','Modelos para quem presta serviço'],
+ ['30-dias-com-deus','30 dias com Deus','Um momento de oração por dia']];
+const ic={
+ casa:'<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',caixa:'<path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/>',
+ etiqueta:'<path d="M3 3h9l9 9-9 9-9-9zM8 8h.01"/>',ajuda:'<path d="M3 4h18v13H11l-5 4v-4H3zM8 9h8M8 12h5"/>',ok:'<path d="M4 13l5 5L20 6"/>'};
+const svg=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic[n]}</svg>`;
+const menu=[['Início','casa'],['Meus produtos','caixa'],['Ideias que vendem','etiqueta'],['Aulas e ajuda','ajuda']];
+const nav=(cls,icone)=>`<nav class="${cls}" aria-label="Menu">${menu.map(([t,i],n)=>`<button ${n?`data-ir="${t}"`:'aria-current="page"'}>${icone?svg(i):''}${t}</button>`).join('')}</nav>`;
+const topo=`<header class="topo"><div class="miolo"><span class="marca">Método Gênio</span>${nav('',0)}</div></header>`;
+const foto=i=>`<img src="img/${i[0]}.jpg" alt="">`;
+const exemplo='<p class="exemplo">Exemplo: nomes e produtos desta tela são de demonstração.</p>';
+
+function vitrine(novo){
+ const atual=novo?0:3;
+ const cartaz=novo
+ ?`<div><h1>Escolha o que você vai vender</h1><p>Toque em uma ideia. Depois é só fazer o pedido ao gênio.</p></div>
+   <div class="escolha">${ideias.slice(0,3).map(i=>`<button data-ir="Fazer o pedido: ${i[1]}">${foto(i)}<b>${i[1]}</b></button>`).join('')}</div>`
+ :`<div><h1>Marmitas da Semana está pronto</h1><p>Agora falta colocar à venda.</p><button class="bt" data-ir="Colocar à venda">Continuar de onde parei</button></div>
+   <div class="capas"><img class="tras" src="img/capa-marmitas-05.jpg" alt="Página de receitas do produto"><img class="frente" src="img/capa-marmitas-01.jpg" alt="Capa do produto Marmitas da Semana"></div>`;
+ return `${topo}<section class="cartaz"><div class="miolo">${cartaz}</div></section>
+ <section class="passos" aria-label="Seu caminho"><div class="miolo"><ol>${passos.map((p,n)=>`<li class="${n<atual?'ok':n===atual?'ja':''}"><span>${n+1}. ${p}</span></li>`).join('')}</ol><p class="agora">Passo ${atual+1} de 5: ${passos[atual].toLowerCase()}</p></div></section>
+ <section class="resto miolo">${novo
+ ?`<h2>Já tem uma ideia?</h2><p>Conte ao gênio o que você quer vender e para quem.</p><div class="campo"><input id="ideia" aria-label="O que você quer vender" placeholder="Ex.: receitas de bolo de pote"><button class="bt" data-ir="Fazer o pedido">Fazer o pedido</button></div>`
+ :`<div class="linha"><h2>Ideias para o próximo</h2><button class="link" data-ir="Ideias que vendem">Ver todas</button></div>
+   <div class="estante">${ideias.map(i=>`<button data-ir="Fazer o pedido: ${i[1]}">${foto(i)}<b>${i[1]}</b><small>${i[2]}</small></button>`).join('')}</div>`}
+ ${exemplo}</section>${nav('abas',1)}`;
+}
+
+function comanda(novo){
+ const atual=novo?0:3;
+ const texto=novo?['Veja as ideias e escolha uma. Dá para trocar depois.','Ver ideias para vender','Ideias que vendem']
+  :['Vamos criar a página, colocar o preço e ligar o pagamento.','Continuar de onde parei','Colocar à venda'];
+ const feito=['Marmitas para a semana','Pedido feito ao gênio','Produto, página e textos de venda'];
+ return `${topo}<div class="miolo corpo"><section>
+ <div class="ola"><h1>${novo?'Seu primeiro produto começa aqui':'Falta pouco para vender'}</h1><p>${novo?'São cinco passos, um de cada vez. A comanda mostra onde você está.':'Seu produto já está pronto.'}</p></div>
+ <div class="papel"><div class="cab">${novo?'':'<img src="img/capa-marmitas-01.jpg" alt="Capa do produto Marmitas da Semana">'}<div><h2>${novo?'Pedido em branco':'Marmitas da Semana'}</h2><p>${novo?'Você tem 5 pedidos este mês':'Criado hoje'}</p></div></div>
+ <ol>${passos.map((p,n)=>n===atual
+ ?`<li class="ja" aria-current="step"><span class="n">${n+1}</span><b>${p}</b><p>${texto[0]}</p><button class="bt" data-ir="${texto[2]}">${texto[1]}</button></li>`
+ :`<li class="${n<atual?'ok':''}"><span class="n">${n<atual?svg('ok'):n+1}</span><div><b>${p}</b>${n<atual?`<br><small>${feito[n]}</small>`:''}</div></li>`).join('')}</ol></div></section>
+ <section class="lado"><h2>${novo?'Comece por uma destas':'Ideias para o próximo pedido'}</h2><div class="lista">${ideias.map(i=>`<button data-ir="Fazer o pedido: ${i[1]}">${foto(i)}<span><b>${i[1]}</b><small>${i[2]}</small></span></button>`).join('')}</div>
+ <button class="link" data-ir="Fazer o pedido">Já tenho a minha ideia</button>${exemplo}</section></div>${nav('abas',1)}`;
+}
+
+const painel=document.getElementById('painel'),aviso=document.getElementById('aviso');let t;
+function desenha(){
+ painel.className=`${est.dir} ${est.aluno} ${est.tela==='cel'&&innerWidth>=900?'cel':''}`;
+ painel.innerHTML=(est.dir==='A'?vitrine:comanda)(est.aluno==='novo');
+ document.querySelectorAll('#barra button').forEach(b=>b.setAttribute('aria-pressed',est[b.parentNode.dataset.k]===b.dataset.v));
+ aviso.textContent='';
+}
+document.getElementById('barra').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ est[b.parentNode.dataset.k]=b.dataset.v;desenha();scrollTo(0,0);
+ try{history.replaceState(null,'',`#${est.dir==='A'?'vitrine':'comanda'}-${est.aluno}`)}catch{}});
+painel.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(!b)return;
+ aviso.textContent=`Abre a tela "${b.dataset.ir}". Ela entra depois que a direção for escolhida.`;clearTimeout(t);t=setTimeout(()=>aviso.textContent='',3500)});
+addEventListener('resize',()=>painel.classList.toggle('cel',est.tela==='cel'&&innerWidth>=900));
+desenha();
+}</script></body></html>

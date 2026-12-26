@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Painel do Método Gênio: menu lateral</title>
+<meta name="claude:search" content="Demonstração clicável de um painel para criar e vender produtos digitais, com menu lateral preto. A pessoa escolhe uma ideia, faz o pedido, recebe o produto, coloca à venda e divulga. Dados de exemplo, sem gerar nada de verdade.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--roxo:#5b2fd6;--tinta:#1d1a26;--fraco:#5f5b6b;--linha:#e2e0e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#cfced4;color:var(--tinta);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+:focus-visible{outline:3px solid #1f7ae0;outline-offset:2px}
+h1,h2,p,ol{margin:0;padding:0}ol{list-style:none}img{display:block;width:100%}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+
+#barra{display:flex;gap:8px 16px;justify-content:center;padding:6px;background:#fff;border-bottom:1px solid #b9b8bf;font-size:14px}
+#barra div{display:flex;background:#ececef;border-radius:8px;padding:3px}
+#barra button{min-height:38px;padding:0 12px}
+#barra [aria-pressed=true]{background:#1d1a26;color:#fff;border-radius:6px}
+#telas{display:none!important}
+@media(min-width:900px){#telas{display:flex!important}}
+@media(max-width:480px){#barra button{padding:0 9px;font-size:13px}}
+
+#painel{container-type:inline-size;position:relative;background:#fff;min-height:calc(100vh - 57px);overflow:clip}
+#painel.cel{width:390px;height:800px;min-height:0;margin:24px auto;border-radius:28px;box-shadow:0 0 0 9px #1d1a26;overflow:auto}
+.app{display:grid;min-height:inherit}
+/* menu */
+#menu{--m-bg:#000;--m-ink:#f4f3f7;--m-leve:#a19dad;--m-on:var(--roxo);--m-onink:#fff;--m-linha:#34323b;
+ background:var(--m-bg);color:var(--m-ink);padding:18px 12px;display:flex;flex-direction:column;border-right:1px solid var(--m-linha)}
+.marca{font-weight:800;font-size:20px;letter-spacing:-.02em;padding:0 12px 12px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+#menu p{font-size:14px;color:var(--m-leve);padding:14px 12px 3px}
+#menu button.op{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:0 12px;border-radius:8px;font-weight:500}
+#menu button.op:hover{background:color-mix(in srgb,var(--m-ink) 9%,transparent)}
+#menu button.op[aria-current]{background:var(--m-on);color:var(--m-onink);font-weight:700}
+.uso{margin-top:auto;padding:16px 12px 2px;font-size:14px}
+.uso i{display:flex;gap:4px;margin-top:7px}.uso i s{flex:1;height:6px;border-radius:3px;background:var(--m-linha)}.uso i s.x{background:#9a78ff}
+/* celular: menu vira gaveta */
+#menu{position:absolute;inset:0 auto 0 0;width:290px;z-index:5;transform:translateX(-101%);visibility:hidden;transition:transform .2s,visibility .2s}
+.aberto #menu{transform:none;visibility:visible}
+#veu{display:none;position:absolute;inset:0;background:#1d1a2699;z-index:4;width:100%}.aberto #veu{display:block}
+.topo{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--linha);font-weight:800;font-size:18px;position:sticky;top:0;background:#fff;z-index:3}
+.topo{background:#000!important;color:#fff;border-color:#000!important}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:8px}
+.topo .ico{margin-left:-10px}.topo svg{width:25px;height:25px}
+/* conteúdo */
+.corpo{padding:24px 18px 40px;max-width:1080px;width:100%}
+h1{font-size:29px;line-height:1.12;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.sub{color:var(--fraco);font-size:17px;margin-top:6px}
+h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:10px;background:var(--roxo);color:#fff;font-weight:700;font-size:17px;width:100%}
+.bt:hover{background:#4a22b8}
+.agora{margin-top:22px;border:1px solid var(--linha);border-radius:14px;overflow:hidden;display:grid}
+.agora .capa{background:#e9efe4;padding:20px 20px 0;height:200px;overflow:hidden}
+.agora .capa img{width:180px;margin:auto;box-shadow:0 2px 10px #0003}
+.agora .txt{padding:20px}
+.agora .txt h2{font-size:25px;line-height:1.15}
+.agora .txt p{color:var(--fraco);margin:5px 0 16px}
+.passos{border-top:1px solid var(--linha);padding:8px 20px 12px}
+.passos li{display:flex;align-items:center;gap:11px;min-height:42px;color:var(--fraco)}
+.passos em{width:26px;height:26px;border-radius:50%;border:2px solid #bdb9c9;display:grid;place-items:center;font:700 14px Figtree,sans-serif;flex:none}
+.passos .ok em{background:#e6defb;border-color:#e6defb;color:var(--roxo)}.passos svg{width:15px;height:15px;stroke-width:3.2}
+.passos .ja{color:var(--tinta);font-weight:700}.passos .ja em{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.pedido{margin-top:20px;display:grid;gap:10px}
+.pedido label{font-weight:600}
+.pedido input{width:100%;min-height:54px;border:1.5px solid #8f8a9e;border-radius:10px;padding:0 15px;font-size:17px;background:#fff}
+.pedido input::placeholder{color:#716c80}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:32px}
+.link{min-height:44px;color:var(--roxo);font-weight:600}.link:hover{text-decoration:underline}
+.ideias{display:grid;grid-template-columns:1fr 1fr;gap:20px 14px;margin-top:10px;align-items:start}
+.ideias img{aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.ideias b{display:block;margin-top:9px;line-height:1.25;font-weight:700}.ideias small{display:block;font-size:14px;line-height:1.35;color:var(--fraco);margin-top:2px}
+.ideias button:hover b{color:var(--roxo)}
+.nota{font-size:14px;color:var(--fraco);margin-top:30px}
+.vazia{margin-top:22px;padding:22px;background:#f6f5f8;border-radius:12px;max-width:60ch}
+@container(min-width:760px){
+ .app{grid-template-columns:256px minmax(0,1fr)}
+ #menu{position:static;width:auto;transform:none;visibility:visible}
+ .topo,.fechar,.aberto #veu{display:none}
+ .corpo{padding:38px 44px 48px}
+ h1{font-size:38px}
+ .bt{width:auto}
+ .agora{grid-template-columns:210px 1fr 260px}
+ .agora .capa{height:auto;padding:26px 24px 0}.agora .capa img{width:100%}
+ .agora .txt{padding:28px;align-self:center}.agora .txt h2{font-size:30px}
+ .passos{border:0;border-left:1px solid var(--linha);padding:20px}
+ .novo .agora{grid-template-columns:1fr 260px}
+ .ideias{grid-template-columns:repeat(4,1fr);gap:18px}
+}
+
+.volta{margin:-8px 0 6px;display:block}
+.cartao{border:1px solid var(--linha);border-radius:14px;padding:20px;margin-top:18px}
+.duas{display:grid;gap:18px;align-items:start;margin-top:22px}.duas .cartao{margin:0}
+.campos{display:grid;gap:18px}.campos label,.rot{font-weight:600;display:block}
+.campos input,.campos textarea,.colar input{display:block;width:100%;min-height:52px;margin-top:6px;border:1.5px solid #8f8a9e;border-radius:10px;padding:12px 15px;font:500 17px Figtree,sans-serif;background:#fff;color:inherit}
+.campos ::placeholder{color:#716c80}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opcoes button{min-height:44px;padding:0 15px;border:1.5px solid #bdb9c9;border-radius:9px;font-weight:500}
+.opcoes [aria-pressed=true]{border-color:var(--roxo);background:var(--roxo);color:#fff}
+.vem li{display:flex;gap:10px;padding:5px 0}.vem svg{color:var(--roxo);margin-top:2px}
+.capinha{aspect-ratio:210/297;width:100%;max-width:230px;margin:auto;background:#1d1a26;color:#fff;display:flex;flex-direction:column;box-shadow:0 2px 10px #0003;overflow:hidden}
+.capinha img{height:62%;object-fit:cover}.capinha b{padding:12px 14px;font-weight:800;font-size:20px;line-height:1.08;margin:auto 0;overflow-wrap:anywhere}
+img.capinha{display:block}
+.agora .capinha{max-width:180px}
+.barrinha{height:12px;border-radius:6px;background:#e9e6f0;overflow:hidden;margin:20px 0 10px}.barrinha i{display:block;height:100%;background:var(--roxo);transition:width .5s}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--linha)}
+.linha:first-child{border:0}.linha b{display:block;font-weight:600;line-height:1.3}.linha small{font-size:14px;color:var(--fraco);display:block;line-height:1.35}
+.b2{min-height:44px;padding:0 16px;border:1.5px solid var(--roxo);color:var(--roxo);border-radius:9px;font-weight:600;flex:none}.b2:hover{background:#f0eafc}
+.tarefa{border-top:1px solid var(--linha)}.tarefa:first-child{border:0}
+.tarefa>button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;font-weight:600}
+.tarefa em{width:28px;height:28px;border-radius:50%;border:2px solid #bdb9c9;display:grid;place-items:center;font:700 14px Figtree,sans-serif;flex:none}
+.tarefa.ok em{background:#e6defb;border-color:#e6defb;color:var(--roxo)}.tarefa svg{width:16px;height:16px;stroke-width:3}.tarefa.ok>button{color:var(--fraco)}
+.tarefa.ja em{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.tarefa div{padding:0 0 18px 40px}.tarefa p{color:var(--fraco);margin-bottom:12px}.colar{padding:0!important;margin-bottom:12px}
+.botoes{display:flex;flex-wrap:wrap;gap:10px;padding:0!important}.botoes>*{flex:1 1 auto}.b2{min-height:48px;text-align:center}
+.anuncios{display:grid;gap:18px;margin-top:22px}
+.anuncio{border:1px solid var(--linha);border-radius:12px;overflow:hidden}
+.anuncio .arte{background:#fff;text-align:center;aspect-ratio:1;display:flex;flex-direction:column}
+.arte strong{display:block;padding:14px 12px;color:#fff;font-weight:800;font-size:22px;line-height:1.1}
+.arte img{flex:1;min-height:0;object-fit:cover}.arte span{padding:10px;font-weight:800;font-size:21px}
+.anuncio .b2{display:block;width:calc(100% - 24px);margin:12px}
+.total{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d1a26;color:#fff;padding:13px 18px;border-radius:10px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);z-index:9}#aviso:empty{display:none}
+@container(min-width:760px){.duas{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.anuncios{grid-template-columns:repeat(3,1fr)}.cartao{padding:26px}.botoes>*{flex:none}.arte strong{font-size:19px}#menu{position:sticky;top:0;min-height:100vh;align-self:stretch}}
+@media(prefers-reduced-motion:reduce){#menu{transition:none}}
+</style></head><body>
+<div id="barra" aria-label="Controles da demonstração">
+ <div data-k="aluno"><button data-v="novo">Aluno novo</button><button data-v="pronto">Com produto pronto</button></div>
+ <div data-k="tela" id="telas"><button data-v="cel">Celular</button><button data-v="mac">Computador</button></div>
+</div>
+<main id="painel"></main><div id="aviso" role="status"></div>
+<script>{
+const est={aluno:location.hash==='#novo'?'novo':'pronto',tela:'mac'};
+let pag='Início';
+const D={
+ casa:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',caixa:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',etiqueta:'M3 3h9l9 9-9 9-9-9zM8 8h.01',
+ lapis:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',lamp:'M9 18h6M10 21h4M7 14a6 6 0 1110 0c-1 1-1 2-1 4H8c0-2 0-3-1-4z',mundo:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+ texto:'M4 5h16M4 10h16M4 15h10M4 20h7',foto:'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 4M16 9h.01',capa:'M5 3h11l3 3v15H5zM9 8h6M9 12h6',conta:'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01',
+ lista:'M4 6l1.500 1.500L8 5M4 13l1.500 1.500L8 12M12 6h8M12 13h8M12 19h8M5 19h1',duvida:'M3 4h18v13H11l-5 4v-4H3zM8 9h8M8 12h5',aula:'M3 5h18v14H3zM10 9l5 3-5 3z',menu:'M4 7h16M4 12h16M4 17h16',x:'M5 5l14 14M19 5L5 19',ok:'M4 13l5 5L20 6'};
+const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${D[n]}"/></svg>`;
+const menu=[
+ ['',[['Início','casa'],['Meus produtos','caixa','Os produtos que você já criou, para abrir e baixar.']]],
+ ['Criar',[['Ideias que vendem','etiqueta','Ideias de produto para usar direto no pedido.'],['Fazer o pedido','lapis','Conte o que quer vender e para quem.'],['Lâmpada de Ouro','lamp','O pedido com acabamento especial.']]],
+ ['Vender em dólar',[['Ideias em espanhol','mundo','Ideias de produto para a América Latina.'],['Pedido em espanhol','lapis','O produto e a página saem em espanhol.']]],
+ ['Vender',[['Colocar à venda','lista'],['Textos de venda','texto'],['Imagens para anunciar','foto'],['Capa em 3D','capa','A capa do produto em papel, tablet e celular.'],['Calculadora de lucro','conta','Quanto sobra por venda, com preço e custos.']]],
+ ['Ajuda',[['Tirar dúvidas','duvida','Pergunte e receba a resposta na hora.'],['Aulas','aula','As aulas do Método Gênio.']]]];
+const passos=['Escolher o que vender','Fazer o pedido','Receber e baixar','Colocar à venda','Divulgar'];
+const ideias=[['cafe-sem-pao','Café da manhã sem pão','Receitas para quem quer variar'],['ingles-de-bolso','Inglês para viagem','Frases para quem vai viajar'],['contratos-prestadores','Contratos prontos','Modelos para quem presta serviço'],['30-dias-com-deus','30 dias com Deus','Um momento de oração por dia']];
+
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const reais=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const marmitas={nome:'Marmitas da Semana',foto:'capa-marmitas-01',capa:1};
+const tarefas=[
+ ['Definir o preço','Veja quanto sobra por venda antes de decidir.','calc'],
+ ['Cadastrar na plataforma de pagamento','Coloque o nome, o preço e o arquivo do produto. É ela que recebe e entrega ao comprador.',''],
+ ['Ligar o botão de compra da página','Cole aqui o link de pagamento que a plataforma criou.','link'],
+ ['Colocar a página no ar','Baixe a página pronta e envie para a hospedagem. A aula mostra cada clique.','aula'],
+ ['Fazer uma compra de teste','Compre o seu próprio produto e veja se ele chega no e-mail.','']];
+let prod,passo,usados,pedido,feitas,aberta,relogio,espera=0,conta={preco:19.9,taxa:6,fixa:2.5,anuncio:8};
+function comeca(){const novo=est.aluno==='novo';clearInterval(relogio);prod=novo?null:marmitas;passo=novo?0:3;usados=novo?0:1;
+ pedido={nicho:'',publico:'',formato:'Passo a passo',jeito:'Direto e simples',mais:'',foto:''};feitas=[0,0,0,0,0];aberta=0;pag='Início'}
+
+function lateral(){const lugar=pag==='Seu produto está sendo criado'?'Fazer o pedido':pag==='Produto pronto'?'Meus produtos':pag;
+ return `<aside id="menu" aria-label="Menu"><div class="marca">Método Gênio<button class="ico fechar" data-menu aria-label="Fechar menu">${svg('x')}</button></div>
+ ${menu.map(([g,it])=>(g?`<p>${g}</p>`:'')+it.map(([t,i])=>`<button class="op" data-ir="${t}" ${t===lugar?'aria-current="page"':''}>${svg(i)}${t}</button>`).join('')).join('')}
+ <div class="uso">${usados} de 5 produtos este mês<i>${[0,1,2,3,4].map(n=>`<s class="${n<usados?'x':''}"></s>`).join('')}</i></div></aside>`}
+const lista=a=>`<ol class="passos" aria-label="Seu caminho">${passos.map((p,n)=>`<li class="${n<a?'ok':n===a?'ja':''}"><em>${n<a?svg('ok'):n+1}</em>${p}</li>`).join('')}</ol>`;
+const capa=()=>prod.capa?`<img class="capinha" src="img/${prod.foto}.jpg" alt="Capa do produto ${esc(prod.nome)}">`:`<div class="capinha">${prod.foto?`<img src="img/${prod.foto}.jpg" alt="">`:''}<b>${esc(prod.nome)}</b></div>`;
+const cab=(t,p)=>`<h1>${t}</h1><p class="sub">${p}</p>`;
+const grade=l=>`<div class="ideias">${l.map(i=>`<button data-ideia="${i[0]}"><img src="img/${i[0]}.jpg" alt=""><b>${i[1]}</b><small>${i[2]}</small></button>`).join('')}</div>`;
+const semProduto=()=>cab(pag,'Você ainda não tem um produto.')+`<div class="vazia"><p>Faça o primeiro pedido e volte aqui quando ele estiver pronto.</p><br><button class="bt" data-ir="Fazer o pedido">Fazer o pedido</button></div>`;
+
+const telas={
+'Início'(){const prox=passo>=5?['Seu produto está no ar','Crie mais imagens e textos para divulgar.','Imagens para anunciar','Continuar divulgando']
+  :passo===4?['Falta divulgar','Seu produto já está à venda.','Imagens para anunciar','Divulgar']:['Continue de onde parou','Falta colocar seu produto à venda.','Colocar à venda','Colocar à venda'];
+ return (prod?cab(prox[0],prox[1]):cab('Vamos criar seu primeiro produto','Escreva a sua ideia ou escolha uma pronta mais abaixo.'))
+ +`<section class="agora">${prod?`<div class="capa">${capa()}</div><div class="txt"><h2>${esc(prod.nome)}</h2><p>O produto, a página e os textos já estão prontos.</p><button class="bt" data-ir="${prox[2]}">${prox[3]}</button></div>`
+ :`<div class="txt"><div class="pedido" style="margin:0"><label for="ideia">O que você quer vender?</label><input id="ideia" data-p="nicho" value="${esc(pedido.nicho)}" placeholder="Ex.: receitas de bolo de pote"><button class="bt" data-ir="Fazer o pedido">Continuar</button></div></div>`}${lista(passo)}</section>
+ <div class="tit"><h2>${prod?'Ideias para o próximo':'Ou comece por uma destas'}</h2><button class="link" data-ir="Ideias que vendem">Ver todas</button></div>${grade(ideias)}`},
+
+'Ideias que vendem'(){return cab(pag,'Toque em uma ideia para levar ao pedido. Você pode mudar tudo depois.')+`<div style="margin-top:22px">${grade(ideias)}</div>
+ <div class="cartao linha"><span><b>Já tem a sua?</b><small>Escreva do seu jeito, com as suas palavras.</small></span><button class="b2" data-ir="Fazer o pedido">Escrever</button></div>`},
+
+'Fazer o pedido'(){const op=(k,l)=>`<div class="opcoes">${l.map(o=>`<button data-op="${k}" aria-pressed="${pedido[k]===o}">${o}</button>`).join('')}</div>`;
+ return cab('Faça o seu pedido ao gênio','Responda como se estivesse contando para um amigo.')+`<div class="duas"><div class="cartao campos">
+ <label>O que você quer vender?<input id="p1" data-p="nicho" value="${esc(pedido.nicho)}" placeholder="Ex.: receitas de bolo de pote"></label>
+ <label>Para quem é?<input id="p2" data-p="publico" value="${esc(pedido.publico)}" placeholder="Ex.: quem quer fazer doces em casa"></label>
+ <div><span class="rot">Como o produto deve ser?</span>${op('formato',['Passo a passo','Plano de 7 dias','Lista para marcar','Mapa visual'])}</div>
+ <div><span class="rot">Jeito de falar</span>${op('jeito',['Direto e simples','Sofisticado','Emocional','De especialista'])}</div>
+ <label>Quer pedir mais alguma coisa? (opcional)<textarea id="p3" data-p="mais" rows="3" placeholder="Ex.: incluir uma lista de compras">${esc(pedido.mais)}</textarea></label>
+ <button class="bt" data-pedir>Fazer o pedido</button></div>
+ <div class="cartao"><h2>O que você recebe</h2><ol class="vem" style="margin-top:8px">${['Produto pronto em PDF','Arquivo para você editar','Página de vendas','Textos de venda'].map(t=>`<li>${svg('ok')}${t}</li>`).join('')}</ol><p class="sub" style="font-size:15px">Este pedido usa 1 dos ${5-usados} que você ainda tem este mês.</p></div></div>`},
+
+'Seu produto está sendo criado'(){const e=['Escrevendo o conteúdo','Montando o PDF','Criando a página de vendas','Escrevendo os textos de venda'];const a=Math.min(3,Math.floor(espera/25));
+ return cab(pag,esc(pedido.nicho))+`<div class="cartao" style="max-width:640px"><div class="barrinha" role="progressbar" aria-valuenow="${espera}" aria-valuemin="0" aria-valuemax="100"><i style="width:${espera}%"></i></div>
+ <ol class="passos" style="border:0;padding:0">${e.map((p,n)=>`<li class="${n<a?'ok':n===a?'ja':''}"><em>${n<a?svg('ok'):n+1}</em>${p}</li>`).join('')}</ol><p class="sub" style="font-size:15px">Na demonstração leva poucos segundos. No painel de verdade demora mais.</p></div>`},
+
+'Produto pronto'(){if(!prod)return semProduto();return cab('Seu produto está pronto','Abra, leia do começo ao fim e depois coloque à venda.')+`<div class="duas"><div class="cartao"><h2>${esc(prod.nome)}</h2><div style="margin-top:8px">
+ ${[['Produto em PDF','É o que o comprador recebe'],['Arquivo para editar','Para mudar textos e detalhes'],['Página de vendas','Onde a pessoa conhece e compra'],['Textos de venda','Para a página e para os anúncios']].map(([a,b])=>`<div class="linha"><span><b>${a}</b><small>${b}</small></span>${a==='Textos de venda'?'<button class="b2" data-ir="Textos de venda">Ver</button>':`<button class="b2" data-baixar="${a}">Baixar</button>`}</div>`).join('')}</div>
+ <div class="botoes" style="margin-top:14px"><button class="bt" data-ir="Colocar à venda">Colocar à venda</button><button class="b2" data-baixar="Tudo">Baixar tudo</button></div></div><div>${capa()}</div></div>`},
+
+'Meus produtos'(){if(!prod)return semProduto();return cab(pag,'Tudo o que você já criou fica guardado aqui.')+`<div class="cartao"><div class="linha"><span style="display:flex;gap:16px;align-items:center"><span style="width:74px;flex:none">${prod.foto?`<img src="img/${prod.foto}.jpg" alt="" style="height:96px;object-fit:cover;border-radius:6px">`:''}</span><span><b style="font-size:19px">${esc(prod.nome)}</b><small>${passo>=4?'À venda':'Pronto, falta colocar à venda'}</small></span></span><button class="b2" data-ir="Produto pronto">Abrir</button></div></div><p style="margin-top:20px"><button class="bt" data-ir="Fazer o pedido">Criar outro produto</button></p>`},
+
+'Colocar à venda'(){if(!prod)return semProduto();const n=feitas.filter(Boolean).length;
+ if(n===5)return cab('Seu produto está à venda','Agora mostre para as pessoas certas.')+`<div class="duas"><div class="cartao"><h2>${esc(prod.nome)}</h2><p class="sub" style="margin-bottom:18px">Os cinco itens foram conferidos.</p><button class="bt" data-ir="Imagens para anunciar">Divulgar</button></div><div>${capa()}</div></div>`;
+ return cab(pag,`${esc(prod.nome)}: ${n} de 5 itens prontos.`)+`<div class="cartao">${tarefas.map(([t,p,k],i)=>`<div class="tarefa ${feitas[i]?'ok':i===aberta?'ja':''}"><button data-abre="${i}" aria-expanded="${i===aberta}"><em>${feitas[i]?svg('ok'):i+1}</em>${t}</button>${i===aberta?`<div><p>${p}</p>${k==='link'?'<div class="colar"><input id="lk" aria-label="Link de pagamento" placeholder="Cole o link de pagamento"></div>':''}<span class="botoes"><button class="bt" data-feito="${i}">${feitas[i]?'Desmarcar':'Já fiz'}</button>${k==='calc'?'<button class="b2" data-ir="Calculadora de lucro">Abrir calculadora</button>':k==='aula'?'<button class="b2" data-baixar="Página de vendas">Baixar página</button>':''}</span></div>`:''}</div>`).join('')}</div>`},
+
+'Textos de venda'(){if(!prod)return semProduto();const x=esc(prod.nome);return cab(pag,'Copie e use. Mude o que quiser para ficar com o seu jeito.')
+ +[['Título da página',`${x}: tudo pronto para começar hoje`],['Texto do anúncio',`Quer resolver isso sem complicação? ${x} vem organizado, direto ao ponto e você acessa pelo celular. Toque em "Saiba mais" para ver o que vem dentro.`],['Mensagem para WhatsApp',`Oi! Vi que você se interessou por ${x}. Posso te mostrar o que vem dentro?`]].map(([t,c])=>`<div class="cartao"><div class="linha" style="padding:0 0 8px"><h2>${t}</h2><button class="b2" data-copia>Copiar</button></div><p>${c}</p></div>`).join('')},
+
+'Imagens para anunciar'(){if(!prod)return semProduto();const x=esc(prod.nome),f=prod.foto?`<img src="img/${prod.capa?'arte-marmitas':prod.foto}.jpg" alt="">`:'<span style="flex:1"></span>';
+ return cab(pag,`Três opções para ${x}. Use todas e veja qual funciona melhor.`)+`<div class="anuncios">${[[x,'#1d1a26'],['Pronto para usar hoje','#1f7a45'],['Tudo no seu celular','#c22a2a']].map(([t,c],i)=>`<div class="anuncio"><div class="arte"><strong style="background:${c}">${t}</strong>${f}<span>Por apenas ${reais(conta.preco)}</span></div><button class="b2" data-baixar="Imagem ${i+1}">Baixar</button></div>`).join('')}</div>
+ <p style="margin-top:22px">${passo>=5?'<b>Tudo certo: este produto já está sendo divulgado.</b>':passo===4?'<button class="bt" data-divulguei>Já comecei a divulgar</button>':'<button class="bt" data-ir="Colocar à venda">Primeiro, colocar à venda</button>'}</p>`},
+
+'Calculadora de lucro'(){return cab(pag,'Troque os números pelos seus. Os valores abaixo são só exemplo.')+`<div class="duas"><div class="cartao campos">
+ ${[['preco','Preço do produto (R$)'],['taxa','Taxa da plataforma (%)'],['fixa','Taxa fixa por venda (R$)'],['anuncio','Gasto com anúncio por venda (R$)']].map(([k,t])=>`<label>${t}<input id="c-${k}" type="number" min="0" step="0.01" inputmode="decimal" data-c="${k}" value="${conta[k]}"></label>`).join('')}</div>
+ <div class="cartao"><p>Sobra por venda</p><p class="total" id="sobra">${sobra()}</p><p class="sub" style="font-size:15px">Preço menos taxas e anúncio. Não conta impostos nem reembolsos.</p></div></div>`}
+};
+const sobra=()=>reais(conta.preco-conta.preco*conta.taxa/100-conta.fixa-conta.anuncio);
+function outra(){const it=menu.flatMap(g=>g[1]).find(i=>i[0]===pag);
+ return cab(pag,it[2])+`<div class="vazia">Esta função continua no painel. A tela dela não faz parte desta demonstração.<br><button class="link" data-ir="Início">Voltar ao início</button></div>`}
+
+const painel=document.getElementById('painel'),aviso=document.getElementById('aviso');let ta;
+const diz=t=>{aviso.textContent=t;clearTimeout(ta);ta=setTimeout(()=>aviso.textContent='',3200)};
+const estreito=()=>est.tela==='cel'&&innerWidth>=900;
+function desenha(topo){
+ painel.className=`${prod?'pronto':'novo'} ${estreito()?'cel':''}`;
+ painel.innerHTML=`<div class="app">${lateral()}<button id="veu" data-menu aria-label="Fechar menu"></button><div><header class="topo"><button class="ico" data-menu aria-label="Abrir menu">${svg('menu')}</button>Método Gênio</header><div class="corpo">${(telas[pag]||outra)()}<p class="nota">Exemplo: produtos e números de demonstração. Nada é gerado nem publicado.</p></div></div></div>`;
+ document.querySelectorAll('#barra button').forEach(b=>b.setAttribute('aria-pressed',est[b.parentNode.dataset.k]===b.dataset.v));
+ if(topo){painel.scrollTop=0;scrollTo(0,0)}
+}
+const vai=p=>{pag=p;desenha(1)};
+function pedir(){
+ if(!pedido.nicho.trim()){diz('Escreva o que você quer vender.');document.getElementById('p1').focus();return}
+ if(usados>=5){diz('Os 5 pedidos deste mês já foram usados.');return}
+ espera=0;vai('Seu produto está sendo criado');clearInterval(relogio);
+ relogio=setInterval(()=>{espera+=10;if(espera<=100){if(pag==='Seu produto está sendo criado')desenha();return}
+  clearInterval(relogio);const n=pedido.nicho.trim();prod={nome:n[0].toUpperCase()+n.slice(1),foto:pedido.foto};passo=3;usados++;feitas=[0,0,0,0,0];aberta=0;
+  pedido.nicho=pedido.publico=pedido.mais=pedido.foto='';if(pag==='Seu produto está sendo criado')vai('Produto pronto');else{diz('Seu produto ficou pronto. Está em Meus produtos.')}},550)}
+document.getElementById('barra').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const k=b.parentNode.dataset.k;est[k]=b.dataset.v;if(k==='aluno')comeca();desenha(1);try{history.replaceState(null,'','#'+est.aluno)}catch{}});
+painel.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('menu' in d)painel.classList.toggle('aberto');
+ else if(d.ir){if(d.ir==='Fazer o pedido'&&!prod&&pedido.nicho.trim())passo=1;vai(d.ir)}
+ else if(d.ideia){const i=ideias.find(x=>x[0]===d.ideia);pedido.nicho=i[1];pedido.foto=i[0];pedido.publico=i[2].split('para ')[1]||'';if(!prod)passo=1;vai('Fazer o pedido')}
+ else if(d.op){pedido[d.op]=b.textContent;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+ else if('pedir' in d)pedir();
+ else if(d.abre){aberta=aberta===+d.abre?-1:+d.abre;desenha()}
+ else if(d.feito){const i=+d.feito;feitas[i]=!feitas[i];if(feitas[i])aberta=feitas.findIndex(x=>!x);const t=feitas.every(Boolean);if(t)passo=Math.max(passo,4);desenha(t)}
+ else if('divulguei' in d){passo=5;vai('Início')}
+ else if(d.baixar)diz(`${d.baixar}: no painel de verdade, o arquivo é baixado aqui.`);
+ else if('copia' in d){const t=b.closest('.cartao').querySelector('p').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>diz('Texto copiado.'),()=>diz('Não deu para copiar. Selecione o texto.'))}});
+painel.addEventListener('input',e=>{const d=e.target.dataset;
+ if(d.p){pedido[d.p]=e.target.value;if(d.p==='nicho'){const i=ideias.find(x=>x[1]===e.target.value);pedido.foto=i?i[0]:''}}
+ if(d.c){conta[d.c]=Math.max(0,parseFloat(e.target.value)||0);document.getElementById('sobra').textContent=sobra()}});
+painel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ideia'){passo=pedido.nicho.trim()?1:0;vai('Fazer o pedido')}});
+addEventListener('keydown',e=>{if(e.key==='Escape')painel.classList.remove('aberto')});
+addEventListener('resize',()=>painel.classList.toggle('cel',estreito()));
+comeca();desenha();
+
+}</script></body></html>

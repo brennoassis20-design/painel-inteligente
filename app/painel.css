@@ -1,0 +1,786 @@
+/*
+  Visual do painel do aluno (dez/2026): menu lateral preto, conteúdo claro, roxo liso.
+  Tudo preso em .pn (o aviso e a gaveta de novidades são desenhados fora dele, por isso entram na lista): a página de vendas (mg.css) e o manual usam as cores-base escuras de genio.css
+  e não podem mudar junto.
+*/
+.pn,
+.pi-upd,
+.pi-upd-pop {
+  --pi-bg: #ffffff;
+  --pi-line: #d9d6e2;
+  --pi-line2: #e7e4ed;
+  --pi-glass: #f7f6f9;
+  --pi-text: #1d1a26;
+  --pi-muted: #57536a;
+  --pi-dim: #696478;
+  --pi-cyan: #5b2fd6;
+  --pi-violet: #5b2fd6;
+  --pi-pink: #5b2fd6;
+  --pi-green: #1f7a45;
+  --pi-amber: #8a5a00;
+  --pi-ink: #ffffff;
+  --pi-grad: linear-gradient(#5b2fd6, #5b2fd6);
+  --background: #ffffff;
+  --foreground: #1d1a26;
+  --muted: #57536a;
+  --line: #d9d6e2;
+  --red: #b3261e;
+  --yellow: #8a5a00;
+  --green: #1f7a45;
+  background: #ffffff;
+  color: var(--pi-text);
+  color-scheme: light;
+  font-family: var(--font-painel), system-ui, sans-serif;
+}
+
+body:has(> .pn) {
+  background: #ffffff;
+}
+
+.pn :where(input, select, textarea) {
+  background-color: #ffffff;
+  border-color: #8f8a9e;
+  font-size: 16px;
+}
+
+.pn select option {
+  background: #ffffff;
+  color: #1d1a26;
+}
+
+.pn :where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #1f7ae0;
+  outline-offset: 2px;
+}
+
+.pn .form-error {
+  color: #b3261e;
+}
+
+.pn .toast {
+  border-color: #1d1a26;
+  background: #1d1a26;
+  color: #ffffff;
+  z-index: 90;
+}
+
+/* ---------- Entrada ---------- */
+.pi-login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.pn.pi-login {
+  background: #000000;
+}
+
+.pi-login-card {
+  display: grid;
+  gap: 16px;
+  width: min(440px, 100%);
+  padding: 32px 28px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.pi-login-card h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+.pi-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.pi-eyebrow .pi-lamp {
+  width: 34px;
+  height: auto;
+  color: var(--pi-violet);
+}
+
+/* ---------- Menu lateral ---------- */
+.pi-side {
+  --pi-text: #f4f3f7;
+  --pi-muted: #f4f3f7;
+  --pi-dim: #a19dad;
+  --pi-line: #34323b;
+  --pi-line2: #34323b;
+  --pi-green: #57c785;
+  --pi-amber: #f0b429;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 262px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 12px 12px 10px;
+  overflow: hidden;
+  background: #000000;
+  color: #f4f3f7;
+}
+
+.pi-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 0 6px 12px;
+}
+
+.pi-brand strong {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pi-side-close,
+.pi-burger,
+.pi-scrim {
+  display: none;
+}
+
+.pi-scrim.pi-upd-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: block;
+  border: 0;
+  background: rgba(20, 17, 28, 0.6);
+}
+
+.pi-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4753 #000000;
+}
+
+.pi-sec {
+  margin: 0;
+  padding: 9px 12px 2px;
+  color: var(--pi-dim);
+  font-size: 14px;
+}
+
+.pi-nav button,
+.pi-nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #f4f3f7;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.pi-nav svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.pi-nav button:hover,
+.pi-nav a:hover {
+  background: #232129;
+}
+
+.pi-nav button.on {
+  background: #5b2fd6;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.pi-ext {
+  display: flex;
+  margin-left: auto;
+  color: var(--pi-dim);
+}
+
+.pi-nav .pi-ext svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pi-status {
+  margin-top: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--pi-line);
+  font-size: 14px;
+}
+
+.pi-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.pi-status small {
+  display: block;
+  margin: 2px 0 8px 16px;
+  color: var(--pi-dim);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pi-side .pi-bar {
+  background: #34323b;
+}
+
+.pi-side .pi-bar i {
+  background: #9a78ff;
+}
+
+.pi-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pi-green);
+}
+
+.pi-status:not(.active) .pi-dot,
+.pi-live.inactive .pi-dot {
+  background: var(--pi-amber);
+}
+
+.pi-status.refunded .pi-dot,
+.pi-status.cancelled .pi-dot,
+.pi-status.blocked .pi-dot,
+.pi-status.expired .pi-dot {
+  background: #ff7b73;
+}
+
+.pi-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px 0 12px;
+  border-top: 1px solid var(--pi-line);
+}
+
+.pi-user > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.pi-user strong,
+.pi-user small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pi-user strong {
+  font-size: 15px;
+}
+
+.pi-user small {
+  color: var(--pi-dim);
+  font-size: 13px;
+}
+
+.pi-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #34323b;
+  font-weight: 700;
+}
+
+.pi-user button,
+.pi-side-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #f4f3f7;
+}
+
+.pi-user button {
+  display: grid;
+}
+
+.pi-user button:hover,
+.pi-side-close:hover {
+  background: #232129;
+}
+
+.pi-user button svg,
+.pi-side-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Topo ---------- */
+.pi-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  padding: 0 36px;
+}
+
+.pi-mbrand {
+  display: none;
+}
+
+.pi-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--pi-line);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pn .pi-content {
+  padding-top: 8px;
+}
+
+/* ---------- Início ---------- */
+.pi-home h1,
+.pn .pi-view-head h2 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.pi-home-sub {
+  margin: 6px 0 0;
+  color: var(--pi-muted);
+  font-size: 17px;
+}
+
+.pi-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 262px;
+  margin: 22px 0 34px;
+  overflow: hidden;
+  border: 1px solid var(--pi-line);
+  border-radius: 14px;
+}
+
+.pi-now.has-product {
+  grid-template-columns: 210px minmax(0, 1fr) 262px;
+}
+
+.pi-now-cover {
+  display: flex;
+  overflow: hidden;
+  align-items: flex-end;
+  padding: 24px 24px 0;
+  background: #ece7fa;
+}
+
+.pi-now-cover span {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 212px;
+  padding: 18px 16px;
+  overflow: hidden;
+  background: #5b2fd6;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.pi-now-text {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: 28px;
+}
+
+.pi-now-text h2,
+.pi-now-text p {
+  margin: 0;
+}
+
+.pi-now-text h2 {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.pi-now-text p {
+  margin-bottom: 8px;
+  color: var(--pi-muted);
+}
+
+.pi-now-text label {
+  font-weight: 600;
+}
+
+.pi-now-text input {
+  min-height: 54px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+.pn .pi-now-text .pi-btn-main {
+  width: auto;
+  padding: 0 26px;
+  justify-self: start;
+}
+
+.pi-path {
+  margin: 0;
+  padding: 18px 20px;
+  border-left: 1px solid var(--pi-line);
+  list-style: none;
+}
+
+.pi-path li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 42px;
+  color: var(--pi-muted);
+}
+
+.pi-path li > span {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  place-items: center;
+  border: 2px solid #bdb9c9;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pi-path svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+.pi-path .done > span {
+  border-color: #e6defb;
+  background: #e6defb;
+  color: #5b2fd6;
+}
+
+.pi-path .now {
+  color: var(--pi-text);
+  font-weight: 700;
+}
+
+.pi-path .now > span {
+  border-color: #5b2fd6;
+  background: #5b2fd6;
+  color: #ffffff;
+}
+
+.pi-ideas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0 34px;
+}
+
+.pi-ideas button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 168px;
+  padding: 16px;
+  border: 1px solid var(--pi-line);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--pi-text);
+  text-align: left;
+}
+
+.pi-ideas button:hover {
+  border-color: #5b2fd6;
+}
+
+.pi-ideas small {
+  color: var(--pi-muted);
+  font-size: 14px;
+}
+
+.pi-ideas strong {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.pi-ideas span {
+  margin-top: auto;
+  color: #5b2fd6;
+  font-weight: 600;
+}
+
+.pn .pi-h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.pn .pi-h2-row {
+  align-items: center;
+}
+
+.pn .pi-h2-row button {
+  min-height: 44px;
+  color: #5b2fd6;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pn .pi-view-head p {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+/* ---------- Botões: um só formato ---------- */
+.pn .pi-btn-main,
+.pn .pi-btn-grad {
+  min-height: 48px;
+  border-radius: 10px;
+  background: #5b2fd6;
+  box-shadow: none;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pn .pi-btn-main:hover,
+.pn .pi-btn-grad:hover {
+  background: #4a22b8;
+  box-shadow: none;
+  transform: none;
+}
+
+.pn .pi-btn-soft,
+.pn .pi-btn-ghost {
+  min-height: 48px;
+  border: 1.5px solid #5b2fd6;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #5b2fd6;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pn .pi-btn-soft:hover,
+.pn .pi-btn-ghost:hover {
+  background: #f1ecfd;
+}
+
+.pn .pi-cr-card,
+.pn .pi-cr-card > * {
+  min-width: 0;
+}
+
+.pn .pi-cr-actions {
+  flex-wrap: wrap;
+}
+
+.pn .pi-cr-actions .pi-btn-soft {
+  min-height: 44px;
+  padding: 0 11px;
+  font-size: 14px;
+}
+
+.pn .pi-calc-field,
+.pn .pi-label {
+  align-content: start;
+}
+
+@media (max-width: 1180px) {
+  .pi-ideas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pi-ideas button {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pi-side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: 290px;
+    visibility: hidden;
+    transform: translateX(-101%);
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+
+  .pi-side.open {
+    visibility: visible;
+    transform: none;
+  }
+
+  .pi-side-close,
+  .pi-burger {
+    display: grid;
+  }
+
+  .pi-nav button,
+  .pi-nav a {
+    min-height: 44px;
+  }
+
+  .pi-upd-pop {
+    z-index: 50;
+  }
+
+  .pi-top .pi-live {
+    display: none;
+  }
+
+  .pi-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: block;
+    border: 0;
+    background: rgba(20, 17, 28, 0.6);
+  }
+
+  .pi-top {
+    --pi-text: #ffffff;
+    --pi-line: #4a4753;
+    --pi-line2: #4a4753;
+    --pi-glass: #000000;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 58px;
+    margin-bottom: 20px;
+    padding: 0 12px 0 6px;
+    background: #000000;
+    color: #ffffff;
+  }
+
+  .pi-burger {
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: #ffffff;
+  }
+
+  .pi-burger svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .pi-mbrand {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .pn .pi-content {
+    padding: 0 16px 40px;
+  }
+
+  .pi-home h1,
+  .pn .pi-view-head h2 {
+    font-size: 29px;
+  }
+
+  .pi-now,
+  .pi-now.has-product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pi-now-cover {
+    justify-content: center;
+    height: 168px;
+    align-items: flex-start;
+  }
+
+  .pi-now-cover span {
+    width: 170px;
+  }
+
+  .pi-now-text {
+    padding: 20px;
+  }
+
+  .pn .pi-now-text .pi-btn-main {
+    width: 100%;
+  }
+
+  .pi-path {
+    padding: 8px 20px 12px;
+    border-top: 1px solid var(--pi-line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .pi-ideas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .pi-ideas button {
+    min-height: 0;
+  }
+}
+
+/* Campos com moldura própria: o foco aparece na moldura, não duas vezes. */
+.pn :is(.pi-input, .pi-search, .pi-calc-input, .gold-key) input:focus-visible {
+  outline: none;
+}
+
+.pn :is(.pi-input, .pi-search, .pi-calc-input, .gold-key):focus-within {
+  border-color: #1f7ae0;
+  box-shadow: 0 0 0 2px #1f7ae0;
+}
+
+.pi-login-card .pi-sub {
+  margin: 0;
+  text-align: left;
+}
