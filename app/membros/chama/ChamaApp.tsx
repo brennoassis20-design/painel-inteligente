@@ -576,8 +576,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     if (ocupado.current) return null;
     ocupado.current = true;
     try {
-      const r = await armazem.agir(a);
-      setPainel(r);
+      // Entra na mesma fila dos passos do dia: o maná (e as compras) só sai depois que o servidor gravou o que veio antes.
+      // Sem isso, quem tocava rápido ouvia "O maná abre depois que você faz o dia" e tinha de tocar de novo.
+      const envio = fila.current.then(() => armazem.agir(a));
+      fila.current = envio.then(() => undefined, () => undefined);
+      const r = await envio;
+      if (naFila.current === 0) setPainel(r); // há passo mais novo a caminho: a resposta dele é que vale
       if (r.xpGanho > 0) {
         const k = Date.now();
         setXpPop({ n: r.xpGanho, k });
