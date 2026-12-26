@@ -70,3 +70,15 @@ test("avatar 3D: toda roupa tem um boneco só, no tamanho e na posição das out
     assert.ok(data[(60 * 512 + 255) * 4 + 3] > 200, `${sexo}/${roupa}: cabeça fora do centro`);
   }
 });
+
+import { comporPartes, empilhar as empilhar3 } from "../lib/chama-acesa/avatar3d.ts";
+test("corpo e cabeça separados: juntos dão o mesmo personagem", () => {
+  for (const cabelo of ["cacheado", "liso", "careca"]) {
+    const a = { ...PADRAO3.m, cabelo };
+    const n = camadas(a).length;
+    const ls = () => Array.from({ length: n }, (_, i) => Uint8ClampedArray.from([40 * i, 200 - 20 * i, 60, i === 0 ? 255 : 90 * (i % 3), 200, 40, 200, 255 - 50 * i]));
+    const { corpo, cabeca } = comporPartes(ls(), a);
+    const junto = empilhar3(corpo, cabeca), inteiro = compor(ls(), a);
+    junto.forEach((v, i) => assert.ok(Math.abs(v - inteiro[i]) <= 3, `${cabelo} ${i}: ${v} ${inteiro[i]}`));
+  }
+});

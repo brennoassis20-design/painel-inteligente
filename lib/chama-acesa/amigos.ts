@@ -3,6 +3,7 @@
 import { primeiroNome } from "./conta.ts";
 import { ehMeta } from "./marcos.ts";
 import type { Estado } from "./regras.ts";
+import type { Avatar3 } from "./avatar3d.ts";
 
 // ---------------------------------------------------------------- busca (código ou e-mail)
 
@@ -256,6 +257,15 @@ export function textoPushReacao(reatores: readonly Reator[]): { titulo: string; 
   return { titulo: mesmo && primeiro.tipo === "amem" ? "🙏 Amém" : "🔥 Chama aquecida", corpo: `${quem} ${acao} sua conquista` };
 }
 
+/** Aviso ao dono com comentários (e as reações do mesmo intervalo). Uma pessoa só = mostra a frase; várias = resume. */
+export function textoPushComentario(comentarios: readonly { nome: string; texto: string }[], reatores: readonly Reator[] = []): { titulo: string; corpo: string } | null {
+  if (!comentarios.length) return textoPushReacao(reatores);
+  const primeiro = comentarios[0];
+  const outros = new Set([...comentarios, ...reatores].map((x) => x.nome)).size - 1;
+  if (!outros) return { titulo: "💬 Novo comentário", corpo: `${primeiro.nome}: ${primeiro.texto}` };
+  return { titulo: "💬 Novos comentários", corpo: `${primeiro.nome} e mais ${outros} ${reatores.length ? "reagiram a" : "comentaram"} sua conquista` };
+}
+
 /** Pode mandar push agora? No máximo 1 por evento a cada 30 min; as reações do intervalo entram juntas no próximo ("e mais 3"). */
 export function decidirPushReacao(ultimoPush: string | number | null | undefined, agora: number): boolean {
   if (ultimoPush === null || ultimoPush === undefined) return true;
@@ -298,7 +308,8 @@ export interface ItemFeed {
   tipo: string;
   dados: Record<string, unknown>;
   criado: string;
-  quem: { codigo: string; nome: string; foto: string | null; voce: boolean };
+  /** `avatar`: personagem 3D da pessoa (ausente ou null = não criou). */
+  quem: { codigo: string; nome: string; foto: string | null; voce: boolean; avatar?: Avatar3 | null };
   texto: string;
   reacoes: Record<TipoReacao, number>;
   minhas: TipoReacao[];

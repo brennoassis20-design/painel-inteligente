@@ -270,3 +270,14 @@ test("comentar: um por pessoa, trocar, apagar; o dono apaga os que recebe e ning
   assert.equal((await a.agir({ tipo: "apagarComentario", feed: "e1" })).comentarios.length, n0);
   assert.deepEqual((await a.agir({ tipo: "apagarComentario", feed: "e12", codigo: "b2c3d4e5" })).comentarios.map((c) => c.nome), ["Ana"]);
 });
+
+import { textoPushComentario } from "../lib/chama-acesa/amigos.ts";
+test("aviso de comentário: uma pessoa mostra a frase; várias resumem; sem comentário vale o texto da reação", () => {
+  const c = (nome) => ({ nome, texto: "Glória a Deus! 🙌" });
+  assert.equal(textoPushComentario([c("Ana")]).corpo, "Ana: Glória a Deus! 🙌");
+  assert.equal(textoPushComentario([c("Ana")], [{ nome: "Ana", tipo: "amem" }]).corpo, "Ana: Glória a Deus! 🙌");
+  assert.equal(textoPushComentario([c("Ana"), c("Bruno"), c("Carla")]).corpo, "Ana e mais 2 comentaram sua conquista");
+  assert.equal(textoPushComentario([c("Ana")], [{ nome: "Bruno", tipo: "amem" }]).corpo, "Ana e mais 1 reagiram a sua conquista");
+  assert.equal(textoPushComentario([], [{ nome: "Ana", tipo: "aquecer" }]).corpo, "Ana aqueceu sua conquista");
+  assert.equal(textoPushComentario([]), null);
+});

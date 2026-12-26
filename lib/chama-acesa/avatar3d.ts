@@ -89,7 +89,7 @@ export const ehAvatar3 = (x: unknown): boolean => Boolean(x && typeof x === "obj
 
 export const PASTA_AVATAR = "/chama-acesa/avatar";
 /** Subir ao trocar qualquer imagem: o servidor e o aparelho guardam as camadas antigas pelo endereço. */
-export const VERSAO_CAMADAS = 2;
+export const VERSAO_CAMADAS = 3;
 /** Cabelos com uma parte atrás do pescoço (camada embaixo do corpo). */
 const CABELO_ATRAS: Record<Sexo, readonly string[]> = { m: ["cacheado"], f: [] };
 const temAtras = (a: Avatar3) => CABELO_ATRAS[a.sexo].includes(a.cabelo);
@@ -141,6 +141,13 @@ export function compor(ls: Px[], a: Avatar3): Px {
   const roupa = temAtras(a) ? 1 : 0;
   ls.forEach((l, i) => pintar(l, corPele(a), corCabelo(a), i !== roupa));
   return empilhar(ls[0], ...ls.slice(1));
+}
+
+/** Como `compor`, mas em duas imagens que se encaixam: corpo (com a roupa) e cabeça (rosto, barba e cabelo). */
+export function comporPartes(ls: Px[], a: Avatar3): { corpo: Px; cabeca: Px } {
+  const roupa = temAtras(a) ? 1 : 0;
+  ls.forEach((l, i) => pintar(l, corPele(a), corCabelo(a), i !== roupa));
+  return { corpo: empilhar(ls[0], ...ls.slice(1, roupa + 1)), cabeca: empilhar(ls[roupa + 1], ...ls.slice(roupa + 2)) };
 }
 
 export const corPele = (a: Avatar3) => (PELES3[a.pele] ?? PELES3.media).cor;

@@ -23,6 +23,7 @@ export const IconeLivro = ({ tam = 22, largura = 2 }: P) => <svg {...base(tam, l
 export const IconeSeta = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M9 5l7 7-7 7" /></svg>;
 export const IconeVoltar = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M15 5l-7 7 7 7" /></svg>;
 export const IconeBusca = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
+export const IconeConvidar = ({ tam = 22, largura = 2 }: P) => <svg {...base(tam, largura)}><circle cx="9.5" cy="8" r="4" /><path d="M2.5 20c.6-4 3.4-6 7-6s6.4 2 7 6M19 7v6M16 10h6" /></svg>;
 export const IconeCamera = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
 export const IconeMicrofone = ({ tam = 20, largura = 2 }: P) => <svg {...base(tam, largura)}><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
 export const IconePlay = ({ tam = 20 }: P) => <svg width={tam} height={tam} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>;

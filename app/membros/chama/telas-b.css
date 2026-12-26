@@ -59,8 +59,6 @@
 .ch-am-add:disabled { opacity: 0.55; }
 .ch-am-amigo-ok { flex: none; font-size: calc(13px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-ok); }
 .ch-am-amigo-ok.pendente { color: var(--ch-suave); }
-.ch-am-item-topo { align-items: center; }
-.ch-am-item-txt { flex: 1; min-width: 0; }
 
 .ch-cab-voltar { display: flex; align-items: center; gap: 8px; }
 .ch-perfil-b { display: grid; gap: 14px; padding-top: 10px; }

@@ -2,6 +2,7 @@
 //  - remoto: servidor (rota /api/membros/chama-amigos)
 //  - local: no navegador (bancada /membros/chama-dev), com pessoas fictícias; roda as MESMAS regras (amigos.ts).
 import type { Chamada } from "./armazem.ts";
+import type { Avatar3 } from "./avatar3d.ts";
 import { diaSP } from "./chat-regra.ts";
 import {
   TAMANHO_FEED, aplicarBloqueio, interpretarBusca, normalizarCodigo, podeReagirGlobal, podeSeguir, podeVerComentario, podeVerFeedDe, podeVerNoFeedGlobal, podeVerPerfilCompleto, relacaoCom, textoDoFeed,
@@ -31,6 +32,15 @@ export const FALSOS: Record<string, Fake> = {
   carla: { codigo: "c3d4e5f6", nome: "Carla", foto: null, chama: 75, maior: 75, dias: 90, mostra: false, email: "carla@exemplo.com", medalhas: ["meta75"] },
   davi: { codigo: "d4e5f6a7", nome: "Davi", foto: null, chama: 5, maior: 8, dias: 14, mostra: true, email: "davi@exemplo.com", medalhas: ["meta3"] },
   elisa: { codigo: "e5f6a7b8", nome: "Elisa", foto: null, chama: 9, maior: 9, dias: 20, mostra: true, email: "elisa@exemplo.com", medalhas: ["meta3", "meta7"] },
+};
+/** Personagens da bancada; Davi não criou o dele. */
+const boneco = (sexo: "m" | "f", pele: string, corCabelo: string, cabelo: string, barba: string, roupa: string): Avatar3 => ({ v: 3, sexo, pele, corCabelo, cabelo, barba, rosto: "padrao", roupa });
+const AVATARES: Record<string, Avatar3> = {
+  [EU]: boneco("m", "media_clara", "castanho_escuro", "ondulado", "curta", "viajante"),
+  ana: boneco("f", "morena", "castanho_escuro", "tranca", "nenhuma", "linho"),
+  bruno: boneco("m", "morena", "preto", "cacheado", "cheia", "levita"),
+  carla: boneco("f", "escura", "preto", "cacheado", "nenhuma", "rute"),
+  elisa: boneco("f", "clara", "ruivo", "longo", "nenhuma", "galileia"),
 };
 const porCodigo = (c: string) => Object.entries(FALSOS).find(([, f]) => f.codigo === c);
 
@@ -98,7 +108,7 @@ export function criarAmigosLocal(chave: string, opcoes: { storage?: Mem; semear?
       const nome = voce ? "Você" : FALSOS[e.autor].nome;
       return {
         id: e.id, tipo: e.tipo, dados: e.dados, criado: e.criado,
-        quem: { codigo: voce ? "" : FALSOS[e.autor].codigo, nome, foto: null, voce },
+        quem: { codigo: voce ? "" : FALSOS[e.autor].codigo, nome, foto: null, voce, avatar: AVATARES[e.autor] ?? null },
         texto: textoDoFeed(nome, e.tipo, e.dados),
         reacoes: contagem(g, e.id),
         minhas: g.reacoes.filter((x) => x.feed === e.id && x.quem === EU).map((x) => x.tipo),

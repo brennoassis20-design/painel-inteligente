@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ROTULO_AMIZADE, filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDoFeed, type ArmazemAmigos, type ItemFeed, type ListaAmigos, type PerfilAmigo, type PessoaAmigo, type Relacao, type TipoReacao } from "@/lib/chama-acesa/amigos";
 import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { Avatar } from "./Avatar";
+import { Comemoracao } from "./Comemoracao";
 import { FolhaComentarios, ResumoComentarios } from "./Comentarios";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
@@ -84,12 +85,15 @@ const REACOES: { tipo: TipoReacao; emoji: string; nome: string }[] = [
 ];
 
 /** Feed de conquistas. modo "todos" = todos os irmãos (feed global); "amigos" = só quem eu sigo. */
-export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou, onIrHoje, listaAmigos }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void; onIrHoje?: () => void; listaAmigos?: PessoaAmigo[] }) {
+export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou, onIrHoje, onPersonagem, listaAmigos }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void; onIrHoje?: () => void; onPersonagem?: () => void; listaAmigos?: PessoaAmigo[] }) {
   const [itens, setItens] = useState<ItemFeed[] | null>(null);
   const buscarPagina = useCallback((cursor?: string | null) => (modo === "todos" ? amigos.feedGlobal(cursor) : amigos.feed(cursor)), [amigos, modo]);
   const [proximo, setProximo] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [animando, setAnimando] = useState<string | null>(null);
+  /** Quantas vezes cada publicação foi festejada por uma ação minha (mudar = o personagem comemora de novo). */
+  const [festas, setFestas] = useState<Record<string, number>>({});
+  const comemorar = (id: string) => setFestas((f) => ({ ...f, [id]: (f[id] ?? 0) + 1 }));
   const [comentando, setComentando] = useState<string | null>(null);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const ocupado = useRef(false);
@@ -121,7 +125,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
     const jaTinha = item.minhas.includes(tipo);
     const mexer = (x: ItemFeed): ItemFeed => ({ ...x, minhas: jaTinha ? x.minhas.filter((t) => t !== tipo) : [...x.minhas, tipo], reacoes: { ...x.reacoes, [tipo]: Math.max(0, x.reacoes[tipo] + (jaTinha ? -1 : 1)) } });
     setItens((l) => (l ?? []).map((x) => (x.id === item.id ? mexer(x) : x)));
-    if (!jaTinha) { tocarSom(tipo); setAnimando(chave); window.setTimeout(() => setAnimando(null), 700); if (typeof navigator !== "undefined") navigator.vibrate?.(10); }
+    if (!jaTinha) { tocarSom(tipo); comemorar(item.id); setAnimando(chave); window.setTimeout(() => setAnimando(null), 700); if (typeof navigator !== "undefined") navigator.vibrate?.(10); }
     amigos.agir({ tipo: "reagir", feed: item.id, reacao: tipo })
       .then((r) => setItens((l) => (l ?? []).map((x) => (x.id === item.id ? { ...x, reacoes: r.reacoes ?? x.reacoes, minhas: r.minhas ?? x.minhas } : x))))
       .catch((e) => {
@@ -170,17 +174,14 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
   return (
     <div className="ch-am-feed">
       {erro && <p role="alert" className="ch-nota">{erro}</p>}
-      <ul className="ch-am-lista">
+      <ul className="ch-am-posts">
         {itens.map((it) => (
-          <li key={it.id} className="ch-am-item">
-            <div className="ch-am-item-topo">
+          <li key={it.id} className="ch-am-post">
+            <div className="ch-am-post-topo">
               <button type="button" className="ch-am-abrir" disabled={it.quem.voce || !it.quem.codigo} onClick={() => onVerPerfil(it.quem.codigo)} aria-label={it.quem.voce ? "Você" : `Ver o perfil de ${it.quem.nome}`}>
-                <Avatar nome={it.quem.nome} foto={it.quem.foto} tamanho={40} />
+                <Avatar nome={it.quem.nome} foto={it.quem.foto} tamanho={42} />
+                <span className="ch-am-nome"><b>{it.quem.nome}</b><small>{tempoRelativo(it.criado)}</small></span>
               </button>
-              <div className="ch-am-item-txt">
-                <p>{it.texto}</p>
-                <small className="ch-suave">{tempoRelativo(it.criado)}</small>
-              </div>
               {!it.quem.voce && it.quem.codigo && (it.relacao === "amigos" ? (
                 <span className="ch-am-amigo-ok" aria-label="Já é seu amigo">Amigo ✓</span>
               ) : it.relacao === "seguindo" ? (
@@ -189,6 +190,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
                 <button type="button" className="ch-am-add" onClick={() => void adicionar(it)} aria-label={`Adicionar ${it.quem.nome} como amigo`}>+ Adicionar</button>
               ))}
             </div>
+            <Comemoracao item={it} sinal={festas[it.id]} onToqueDuplo={it.quem.voce ? undefined : () => (it.minhas.includes("aquecer") ? comemorar(it.id) : reagir(it, "aquecer"))} />
             <div className="ch-am-reacoes" role="group" aria-label="Reações">
               {REACOES.map((r) => {
                 const on = it.minhas.includes(r.tipo);
@@ -206,11 +208,13 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
                 </button>
               )}
             </div>
+            <p className="ch-am-legenda">{it.texto.startsWith(it.quem.nome) ? <><b>{it.quem.nome}</b>{it.texto.slice(it.quem.nome.length)}</> : it.texto}</p>
+            {it.quem.voce && !it.quem.avatar && onPersonagem && <button type="button" className="ch-am-criar" onClick={onPersonagem}>Crie seu personagem para ele comemorar aqui</button>}
             <ResumoComentarios comentarios={it.comentarios ?? []} onAbrir={() => setComentando(it.id)} />
           </li>
         ))}
       </ul>
-      {aberto && <FolhaComentarios item={aberto} amigos={amigos} onFechar={() => setComentando(null)} onMudou={(comentarios) => setItens((l) => (l ?? []).map((x) => (x.id === aberto.id ? { ...x, comentarios } : x)))} />}
+      {aberto && <FolhaComentarios item={aberto} amigos={amigos} onFechar={() => setComentando(null)} onMudou={(comentarios) => { setItens((l) => (l ?? []).map((x) => (x.id === aberto.id ? { ...x, comentarios } : x))); if (comentarios.find((c) => c.voce)?.frase !== aberto.comentarios?.find((c) => c.voce)?.frase && comentarios.some((c) => c.voce)) comemorar(aberto.id); }} />}
       {proximo && <button type="button" className="ch-btn ch-btn-claro" disabled={carregandoMais} onClick={() => void mais()}>{carregandoMais ? "Carregando…" : "Ver mais"}</button>}
     </div>
   );

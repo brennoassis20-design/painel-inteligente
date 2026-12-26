@@ -3,7 +3,7 @@
 // Avatar 3D (22/12): monta o personagem no navegador a partir das camadas (avatar3d.ts) e mostra como imagem.
 // Corpo inteiro (roupa no corpo) ou só a cabeça (miniaturas de rosto, cabelo e barba e o cartão da loja).
 import { useEffect, useState } from "react";
-import { camadas, compor, RECORTE_ROSTO, type Avatar3 } from "@/lib/chama-acesa/avatar3d";
+import { camadas, compor, comporPartes, RECORTE_ROSTO, type Avatar3 } from "@/lib/chama-acesa/avatar3d";
 
 const L = 512, A = 768;
 const pixels = new Map<string, Promise<Uint8ClampedArray>>();
@@ -53,6 +53,33 @@ export async function imagemAvatar3(a: Avatar3, modo: "corpo" | "rosto", largura
   if (prontos.size > 300) prontos.clear();
   prontos.set(chave, url);
   return url;
+}
+
+const partes = new Map<string, Promise<{ corpo: string; cabeca: string }>>();
+/** Corpo e cabeça em imagens separadas do mesmo tamanho (2:3), para animar a cabeça. Guardadas por combinação. */
+export function partesAvatar3(a: Avatar3, largura: number): Promise<{ corpo: string; cabeca: string }> {
+  const chave = `${largura}|${JSON.stringify(a)}`;
+  let p = partes.get(chave);
+  if (!p) {
+    p = Promise.all(camadas(a).map((u) => carregar(u).then((d) => new Uint8ClampedArray(d)))).then((ls) => {
+      const r = comporPartes(ls, a);
+      const w = Math.min(L, Math.round(largura * Math.min(2, window.devicePixelRatio || 1)));
+      const url = (px: Uint8ClampedArray | Uint8Array) => {
+        const base = document.createElement("canvas"), out = document.createElement("canvas");
+        base.width = L; base.height = A; out.width = w; out.height = Math.round((w * A) / L);
+        base.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(px), L, A), 0, 0);
+        const ctx = out.getContext("2d")!;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(base, 0, 0, out.width, out.height);
+        return out.toDataURL("image/webp", 0.88);
+      };
+      return { corpo: url(r.corpo), cabeca: url(r.cabeca) };
+    });
+    if (partes.size > 60) partes.clear();
+    partes.set(chave, p);
+    p.catch(() => partes.delete(chave)); // sem internet agora: tenta de novo na próxima
+  }
+  return p;
 }
 
 export function Boneco3({ a, modo = "corpo", largura, className, alt = "" }: { a: Avatar3; modo?: "corpo" | "rosto"; largura: number; className?: string; alt?: string }) {

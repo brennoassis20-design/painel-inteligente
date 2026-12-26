@@ -2,9 +2,10 @@
 import { findAuthAccount, supabaseRest } from "@/lib/panel-server";
 import { pushParaUsuarios } from "@/lib/membros-avisos";
 import {
-  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerComentario, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushAmizade, textoPushReacao,
+  TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerComentario, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushAmizade, textoPushComentario,
   type Comentario, type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
 } from "./amigos";
+import { ehAvatar3, normalizarAvatar3 } from "./avatar3d";
 import { diaSP } from "./chat-regra";
 import { podeUsarFrase, textoDaFrase } from "./frases";
 import { MARCOS_VERSOS } from "./versos-lidos";
@@ -12,8 +13,8 @@ import { MARCOS_VERSOS } from "./versos-lidos";
 const enc = encodeURIComponent;
 const UUID = /^[0-9a-f-]{36}$/i;
 
-interface LinhaPerfil { user_id: string; codigo: string | null; nome: string | null; nome_exibicao: string | null; foto_url: string | null; mostrar_no_ranking: boolean | null; chama_atual: number | null; maior_chama: number | null; dias_feitos: number | null; medalhas: string[] | null; ultima_data?: string | null }
-const CAMPOS = "user_id,codigo,nome,nome_exibicao,foto_url,mostrar_no_ranking,chama_atual,maior_chama,dias_feitos,medalhas,ultima_data";
+interface LinhaPerfil { user_id: string; codigo: string | null; nome: string | null; nome_exibicao: string | null; foto_url: string | null; mostrar_no_ranking: boolean | null; chama_atual: number | null; maior_chama: number | null; dias_feitos: number | null; medalhas: string[] | null; ultima_data?: string | null; avatar?: unknown }
+const CAMPOS = "user_id,codigo,nome,nome_exibicao,foto_url,mostrar_no_ranking,chama_atual,maior_chama,dias_feitos,medalhas,ultima_data,avatar:extras->avatar";
 
 const nomeDe = (p: LinhaPerfil | undefined) => nomeCurto(p?.nome_exibicao || p?.nome);
 const mostra = (p: LinhaPerfil | undefined) => p?.mostrar_no_ranking !== false;
@@ -230,7 +231,7 @@ async function montarItens(pagina: LinhaFeed[], perfis: Map<string, LinhaPerfil>
     const nome = voce ? "Você" : nomeDe(p);
     return {
       id: x.id, tipo: x.tipo, dados: x.dados ?? {}, criado: x.criado,
-      quem: { codigo: p?.codigo ?? "", nome, foto: p?.foto_url ?? null, voce },
+      quem: { codigo: p?.codigo ?? "", nome, foto: p?.foto_url ?? null, voce, avatar: ehAvatar3(p?.avatar) ? normalizarAvatar3(p?.avatar) : null },
       texto: textoDoFeed(nome, x.tipo, x.dados),
       reacoes: cont.get(x.id) ?? { aquecer: 0, amem: 0 },
       minhas: minhas.get(x.id) ?? [],
@@ -273,6 +274,7 @@ export async function feedGlobal(eu: string, areaId: number, cursor?: string | n
 // ---------------------------------------------------------------- comentários prontos
 
 type Conquista = { id: string; user_id: string };
+type ConquistaComPush = Conquista & { ultimo_push: string | null };
 
 /** Comentários de cada conquista, do mais antigo ao mais novo, só os que `eu` pode ver. Falha aqui não derruba o feed. */
 async function agregarComentarios(conquistas: readonly Conquista[], areaId: number, eu: string, r: Relacoes): Promise<Map<string, Comentario[]>> {
@@ -297,20 +299,21 @@ async function agregarComentarios(conquistas: readonly Conquista[], areaId: numb
 }
 
 async function conquistaPorId(feedId: string) {
-  const ev = UUID.test(feedId) ? (await supabaseRest<(Conquista & { tipo: string })[]>(`/chama_feed?id=eq.${feedId}&select=id,user_id,tipo&limit=1`))[0] : undefined;
+  const ev = UUID.test(feedId) ? (await supabaseRest<(ConquistaComPush & { tipo: string })[]>(`/chama_feed?id=eq.${feedId}&select=id,user_id,tipo,ultimo_push&limit=1`))[0] : undefined;
   if (!ev) throw new Error("Conquista não encontrada.");
   return ev;
 }
 
-/** Comenta com uma frase pronta (ou troca a que já tinha). Vale para tudo a que a pessoa pode reagir. */
-export async function comentar(eu: string, areaId: number, feedId: string, frase: string) {
+/** Comenta com uma frase pronta (ou troca a que já tinha: trocar não avisa de novo). Vale para tudo a que a pessoa pode reagir. */
+export async function comentar(eu: string, area: { id: number }, urlApp: string, feedId: string, frase: string) {
   const ev = await conquistaPorId(feedId);
   if (!podeUsarFrase(ev.tipo, frase)) throw new Error("Escolha uma das frases da lista.");
-  const [r, perfis] = await Promise.all([carregarRelacoes(eu), perfisPorIds([ev.user_id], areaId)]);
+  const [r, perfis, ja] = await Promise.all([carregarRelacoes(eu), perfisPorIds([ev.user_id], area.id), supabaseRest<unknown[]>(`/chama_comentarios?feed_id=eq.${ev.id}&user_id=eq.${eu}&select=frase`)]);
   const dono = perfis.get(ev.user_id);
   if (!dono || !podeReagirGlobal(eu, ev.user_id, mostra(dono), r)) throw new Error("Você não pode comentar nesta conquista.");
   await supabaseRest(`/chama_comentarios?on_conflict=feed_id,user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ feed_id: ev.id, user_id: eu, frase }) });
-  return (await agregarComentarios([ev], areaId, eu, r)).get(ev.id) ?? [];
+  if (!ja.length) await avisarDono(ev, area, urlApp).catch((e) => console.error("chama-comentario-push", e instanceof Error ? e.message.slice(0, 200) : e));
+  return (await agregarComentarios([ev], area.id, eu, r)).get(ev.id) ?? [];
 }
 
 /** Apaga o meu comentário; com `codigo`, o de outra pessoa (só o dono da conquista). */
@@ -347,19 +350,23 @@ export async function reagir(eu: string, area: { id: number; slug?: string }, ur
   return { reacoes: cont.get(feedId) ?? { aquecer: 0, amem: 0 }, minhas: minhas.get(feedId) ?? [] };
 }
 
-async function avisarDono(ev: { id: string; user_id: string; ultimo_push: string | null }, area: { id: number }, urlApp: string) {
+/** Avisa o dono da conquista: reações e comentários dividem o mesmo limite (1 aviso a cada 30 min por conquista). */
+async function avisarDono(ev: ConquistaComPush, area: { id: number }, urlApp: string) {
   const agora = Date.now();
   if (!decidirPushReacao(ev.ultimo_push, agora)) return;
   // Reserva o envio primeiro (só uma chamada ganha a corrida): PATCH condicionado ao valor que lemos.
   const marca = ev.ultimo_push ? `ultimo_push=eq.${enc(ev.ultimo_push)}` : "ultimo_push=is.null";
   const r = await supabaseRest<{ id: string }[]>(`/chama_feed?id=eq.${ev.id}&${marca}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ultimo_push: new Date(agora).toISOString() }) });
   if (!Array.isArray(r) || !r.length) return;
-  // Quem reagiu desde o último aviso (ou todos, se foi o primeiro).
+  // Quem reagiu ou comentou desde o último aviso (ou todos, se foi o primeiro).
   const desde = ev.ultimo_push ? `&criado=gt.${enc(ev.ultimo_push)}` : "";
-  const reacoes = await supabaseRest<{ user_id: string; tipo: TipoReacao }[]>(`/chama_reacoes?feed_id=eq.${ev.id}${desde}&select=user_id,tipo&order=criado.asc&limit=200`);
-  const perfis = await perfisPorIds(reacoes.map((x) => x.user_id), area.id);
+  const [reacoes, coment] = await Promise.all([
+    supabaseRest<{ user_id: string; tipo: TipoReacao }[]>(`/chama_reacoes?feed_id=eq.${ev.id}${desde}&select=user_id,tipo&order=criado.asc&limit=200`),
+    supabaseRest<{ user_id: string; frase: string }[]>(`/chama_comentarios?feed_id=eq.${ev.id}${desde}&select=user_id,frase&order=criado.asc&limit=200`).catch(() => []),
+  ]);
+  const perfis = await perfisPorIds([...reacoes, ...coment].map((x) => x.user_id), area.id);
   const reatores: Reator[] = reacoes.map((x) => ({ nome: nomeDe(perfis.get(x.user_id)), tipo: x.tipo }));
-  const msg = textoPushReacao(reatores);
+  const msg = textoPushComentario(coment.map((x) => ({ nome: nomeDe(perfis.get(x.user_id)), texto: textoDaFrase(x.frase) ?? "comentou sua conquista" })), reatores);
   if (!msg) return;
   await pushParaUsuarios(area.id, [ev.user_id], { title: msg.titulo, body: msg.corpo, url: `${urlApp}/?app=1&amigos=1`, tag: `chama-reacao-${ev.id}` });
 }

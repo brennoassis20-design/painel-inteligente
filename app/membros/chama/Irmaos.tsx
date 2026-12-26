@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { interpretarBusca, type ArmazemAmigos, type ListaAmigos, type PessoaAmigo } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
 import { AmigosLista, Feed, PerfilAmigoTela } from "./Amigos";
-import { IconeBusca, IconeSeta } from "./Icones";
+import { IconeBusca, IconeConvidar } from "./Icones";
 import { ConversaTela, MensagensTela } from "./Chat";
 import type { ArmazemChat } from "@/lib/chama-acesa/chat";
 import "./amigos.css";
@@ -17,7 +17,7 @@ const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu cert
 type VistaMsg = { v: "lista" } | { v: "conversa"; codigo: string };
 
 /** Comunidade: feed (Todos), lista de amigos (Amigos) e Pedidos. As conversas ficam na aba Bate-papo. */
-export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMensagem, onPremium, topo, onConvidar, onMudou, onIrHoje }: { amigos: ArmazemAmigos; chat?: ArmazemChat; abrirPerfil?: string | null; abrirSeg?: Segmento | null; onUsado?: () => void; onMensagem?: (codigo: string) => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void }) {
+export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMensagem, onPremium, topo, onConvidar, onMudou, onIrHoje, onPersonagem }: { amigos: ArmazemAmigos; chat?: ArmazemChat; abrirPerfil?: string | null; abrirSeg?: Segmento | null; onUsado?: () => void; onMensagem?: (codigo: string) => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void; onPersonagem?: () => void }) {
   const [seg, setSeg] = useState<Segmento>(abrirSeg ?? "todos");
   const [lista, setLista] = useState<ListaAmigos | null>(null);
   const [vez, setVez] = useState(0);
@@ -29,6 +29,7 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
   const [res, setRes] = useState<{ pessoa: PessoaAmigo | null } | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [buscando, setBuscando] = useState(false);
 
   const carregarLista = useCallback(() => amigos.lista().then(setLista).catch(() => undefined), [amigos]);
   useEffect(() => { void carregarLista(); }, [carregarLista, vez]);
@@ -88,21 +89,23 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
       {topo}
       <div className="ch-irm-cab">
         <h1 className="ch-tit-aba">Comunidade</h1>
+        <span className="ch-irm-icones">
+          <button type="button" aria-label="Buscar um irmão" aria-expanded={buscando} onClick={() => { setBuscando(!buscando); setRes(null); setErro(""); }}><IconeBusca tam={25} /></button>
+          <button type="button" aria-label="Convidar um irmão" onClick={onConvidar}><IconeConvidar tam={26} /></button>
+        </span>
       </div>
       <div className="ch-segm cheio" role="radiogroup" aria-label="Quem mostrar">
         <button type="button" role="radio" aria-checked={seg === "todos"} onClick={() => setSeg("todos")}>Todos</button>
         <button type="button" role="radio" aria-checked={seg === "amigos"} onClick={() => setSeg("amigos")}>Amigos</button>
         {pedidos.length > 0 && <button type="button" role="radio" aria-checked={seg === "pedidos"} onClick={() => setSeg("pedidos")}>Pedidos ({pedidos.length})</button>}
       </div>
-      <button type="button" className="ch-convite-faixa" onClick={onConvidar}>
-        <IconeSeta tam={0} />
-        <span className="tx"><b>Convide um irmão</b> · vocês viram amigos na hora</span>
-        <IconeSeta tam={18} />
-      </button>
-      <form className="ch-busca-irmao" onSubmit={(e) => void procurar(e)} role="search">
-        <input type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Buscar por código ou e-mail" aria-label="Buscar um irmão por código ou e-mail" value={campo} maxLength={120} onChange={(e) => { setCampo(e.target.value); if (!e.target.value) { setRes(null); setErro(""); } }} />
-        <button type="submit" aria-label="Procurar" disabled={ocupado || !campo.trim()}><IconeBusca tam={20} /></button>
-      </form>
+      {buscando && (
+        <form className="ch-busca-irmao" onSubmit={(e) => void procurar(e)} role="search">
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- o campo só existe depois do toque na lupa */}
+          <input type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus placeholder="Buscar por código ou e-mail" aria-label="Buscar um irmão por código ou e-mail" value={campo} maxLength={120} onChange={(e) => { setCampo(e.target.value); if (!e.target.value) { setRes(null); setErro(""); } }} />
+          <button type="submit" aria-label="Procurar" disabled={ocupado || !campo.trim()}><IconeBusca tam={20} /></button>
+        </form>
+      )}
       {erro && <p role="alert" className="ch-nota">{erro}</p>}
       {res && (p ? (
         <ul className="ch-am-lista">
@@ -119,7 +122,7 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
         </ul>
       ) : <p className="ch-nota">Não encontramos ninguém com esse código ou e-mail.</p>)}
 
-      {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
+      {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onPersonagem={onPersonagem} onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
       {seg === "amigos" && <AmigosLista lista={lista ? lista.seguindo.filter((x) => x.relacao === "amigos") : null} onPerfil={setPerfil} onMensagem={chat ? (c) => void abrirMensagem(c) : undefined} onConvidar={onConvidar} />}
       {seg === "amigos" && enviados.length > 0 && (
         <p className="ch-nota">Esperando aceitar: {enviados.map((q) => q.nome).join(", ")}. Quando aceitarem, aparecem aqui.</p>

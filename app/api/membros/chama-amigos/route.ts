@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         if (!(TIPOS_REACAO as readonly string[]).includes(String(body.reacao))) throw new OpError("Reação inválida.");
         return { ok: true, ...(await reagir(user.id, area, areaUrl(area), String(body.feed ?? ""), body.reacao as TipoReacao)) };
       }
-      if (body.acao === "comentar") return { ok: true, comentarios: await comentar(user.id, area.id, String(body.feed ?? ""), String(body.frase ?? "")) };
+      if (body.acao === "comentar") return { ok: true, comentarios: await comentar(user.id, area, areaUrl(area), String(body.feed ?? ""), String(body.frase ?? "")) };
       const codigo = normalizarCodigo(body.codigo);
       if (body.acao === "apagarComentario") {
         if (body.codigo && !codigo) throw new OpError("Código inválido."); // nunca cair no "apagar o meu" por engano

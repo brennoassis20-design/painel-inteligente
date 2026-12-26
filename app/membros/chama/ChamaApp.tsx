@@ -1182,7 +1182,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
 
       {aba === "comunidade" && (
         armazem.amigos ? (
-          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} abrirPerfil={abrirPerfilCom} abrirSeg={abrirSegCom} onUsado={() => { setAbrirPerfilCom(null); setAbrirSegCom(null); }} onMensagem={(c) => { setAbrirChat(c); irAba("batepapo"); }} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} />
+          <IrmaosTela amigos={armazem.amigos} chat={chatArmazem} abrirPerfil={abrirPerfilCom} abrirSeg={abrirSegCom} onUsado={() => { setAbrirPerfilCom(null); setAbrirSegCom(null); }} onMensagem={(c) => { setAbrirChat(c); irAba("batepapo"); }} onPremium={() => irPara({ v: "pagamento" })} topo={topo} onConvidar={() => setConvidar(true)} onMudou={carregar} onIrHoje={() => irAba("hoje")} onPersonagem={() => { voltarRef.current = { v: "abas" }; irPara({ v: "personagem" }); }} />
         ) : (
           <section className="ch-tela">{topo}<h1 className="ch-tit-aba">Comunidade</h1><p className="ch-suave">A comunidade ainda não está disponível neste teste.</p></section>
         )
