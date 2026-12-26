@@ -4,6 +4,8 @@ import { primeiroNome } from "./conta.ts";
 import { ehMeta } from "./marcos.ts";
 import type { Estado } from "./regras.ts";
 import type { Avatar3 } from "./avatar3d.ts";
+import type { MotivoDenuncia } from "./chat-regra.ts";
+import type { DecisaoDenuncia, DenunciaFila } from "./comentario-livre.ts";
 
 // ---------------------------------------------------------------- busca (código ou e-mail)
 
@@ -294,8 +296,8 @@ export interface PerfilAmigo extends PessoaAmigo {
   diasFeitos?: number;
   medalhas?: string[];
 }
-/** Comentário pronto numa conquista (um por pessoa). */
-export interface Comentario { codigo: string; nome: string; foto: string | null; texto: string; frase: string; voce: boolean }
+/** Comentário numa conquista (um por pessoa): frase pronta ou, com `livre`, texto que a pessoa escreveu (Premium). `emAnalise`: denunciado, só o autor ainda vê. */
+export interface Comentario { codigo: string; nome: string; foto: string | null; texto: string; frase: string; voce: boolean; livre?: boolean; emAnalise?: boolean }
 
 /** Quem vê o comentário de `autor`: ele mesmo, o dono da conquista e quem o veria no feed "Todos"; bloqueio esconde sempre. */
 export function podeVerComentario(eu: string, autor: string, autorMostra: boolean, dono: string, r: Relacoes): boolean {
@@ -331,6 +333,10 @@ export type AcaoAmigos =
   | { tipo: "reagir"; feed: string; reacao: TipoReacao }
   /** Comenta ou troca o meu comentário. */
   | { tipo: "comentar"; feed: string; frase: string }
+  /** Texto próprio (só Premium). `aceito`: marcou que leu as regras da Comunidade agora. */
+  | { tipo: "comentarLivre"; feed: string; texto: string; aceito?: boolean }
+  | { tipo: "denunciarComentario"; feed: string; codigo: string; motivo: MotivoDenuncia }
+  | { tipo: "denunciarPessoa"; codigo: string; motivo: MotivoDenuncia }
   /** Sem `codigo` = o meu; com `codigo` = o de outra pessoa numa conquista minha. */
   | { tipo: "apagarComentario"; feed: string; codigo?: string }
   | { tipo: "marcoVersos"; n: number };
@@ -345,6 +351,9 @@ export interface ArmazemAmigos {
   /** Feed global (aba "Todos"): conquistas de todos, respeitando ranking escondido e bloqueios. */
   feedGlobal(cursor?: string | null): Promise<PaginaFeed>;
   agir(acao: AcaoAmigos): Promise<{ ok: true; relacao?: Relacao; reacoes?: Record<TipoReacao, number>; minhas?: TipoReacao[]; comentarios?: Comentario[] }>;
+  /** Fila de denúncias para revisar (só administrador; o servidor confere). */
+  denuncias(): Promise<DenunciaFila[]>;
+  revisar(id: string, decisao: DecisaoDenuncia): Promise<DenunciaFila[]>;
 }
 
 // ---------------------------------------------------------------- lista de amigos (aba Amigos de Irmãos)

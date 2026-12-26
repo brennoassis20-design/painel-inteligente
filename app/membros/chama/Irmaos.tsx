@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { interpretarBusca, type ArmazemAmigos, type ListaAmigos, type PessoaAmigo } from "@/lib/chama-acesa/amigos";
 import { Avatar } from "./Avatar";
 import { AmigosLista, Feed, PerfilAmigoTela } from "./Amigos";
+import { RevisarDenuncias } from "./Denuncias";
 import { IconeBusca, IconeConvidar } from "./Icones";
 import { ConversaTela, MensagensTela } from "./Chat";
 import type { ArmazemChat } from "@/lib/chama-acesa/chat";
@@ -17,7 +18,7 @@ const erroTxt = (e: unknown) => (e instanceof Error ? e.message : "Não deu cert
 type VistaMsg = { v: "lista" } | { v: "conversa"; codigo: string };
 
 /** Comunidade: feed (Todos), lista de amigos (Amigos) e Pedidos. As conversas ficam na aba Bate-papo. */
-export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMensagem, onPremium, topo, onConvidar, onMudou, onIrHoje, onPersonagem }: { amigos: ArmazemAmigos; chat?: ArmazemChat; abrirPerfil?: string | null; abrirSeg?: Segmento | null; onUsado?: () => void; onMensagem?: (codigo: string) => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void; onPersonagem?: () => void }) {
+export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMensagem, onPremium, topo, onConvidar, onMudou, onIrHoje, onPersonagem, premium, admin }: { amigos: ArmazemAmigos; chat?: ArmazemChat; abrirPerfil?: string | null; abrirSeg?: Segmento | null; onUsado?: () => void; onMensagem?: (codigo: string) => void; onPremium?: () => void; topo: React.ReactNode; onConvidar: () => void; onMudou?: () => void; onIrHoje?: () => void; onPersonagem?: () => void; premium?: boolean; admin?: boolean }) {
   const [seg, setSeg] = useState<Segmento>(abrirSeg ?? "todos");
   const [lista, setLista] = useState<ListaAmigos | null>(null);
   const [vez, setVez] = useState(0);
@@ -94,6 +95,7 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
           <button type="button" aria-label="Convidar um irmão" onClick={onConvidar}><IconeConvidar tam={26} /></button>
         </span>
       </div>
+      {admin && <RevisarDenuncias amigos={amigos} />}
       <div className="ch-segm cheio" role="radiogroup" aria-label="Quem mostrar">
         <button type="button" role="radio" aria-checked={seg === "todos"} onClick={() => setSeg("todos")}>Todos</button>
         <button type="button" role="radio" aria-checked={seg === "amigos"} onClick={() => setSeg("amigos")}>Amigos</button>
@@ -122,7 +124,7 @@ export function IrmaosTela({ amigos, chat, abrirPerfil, abrirSeg, onUsado, onMen
         </ul>
       ) : <p className="ch-nota">Não encontramos ninguém com esse código ou e-mail.</p>)}
 
-      {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" onPersonagem={onPersonagem} onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
+      {seg === "todos" && <Feed key={`t${vez}`} amigos={amigos} modo="todos" premium={premium} onPremium={onPremium} onPersonagem={onPersonagem} onVerPerfil={setPerfil} onAdicionar={onConvidar} onIrHoje={onIrHoje} onMudou={() => { setVez((v) => v); void carregarLista(); }} />}
       {seg === "amigos" && <AmigosLista lista={lista ? lista.seguindo.filter((x) => x.relacao === "amigos") : null} onPerfil={setPerfil} onMensagem={chat ? (c) => void abrirMensagem(c) : undefined} onConvidar={onConvidar} />}
       {seg === "amigos" && enviados.length > 0 && (
         <p className="ch-nota">Esperando aceitar: {enviados.map((q) => q.nome).join(", ")}. Quando aceitarem, aparecem aqui.</p>

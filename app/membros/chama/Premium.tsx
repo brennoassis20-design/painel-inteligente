@@ -10,6 +10,7 @@ export const BENEFICIOS_PREMIUM = [
   "Devocional narrado: ouça a Palavra do dia",
   "3 brasas guardadas (em vez de 2)",
   "Selo Premium no seu perfil",
+  "Escreva os seus próprios comentários na Comunidade",
   "Comece conversas com os irmãos e converse sem limite",
 ] as const;
 

@@ -77,9 +77,10 @@
 .ch .ch-com-topo h2 { margin: 0; }
 .ch-com-fechar, .ch-com-lista button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ch-suave); font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ch-com-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.ch-com-lista li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
-.ch .ch-com-lista p { flex: 1; min-width: 0; margin: 0; font-size: calc(16px * var(--ch-k, 1)); line-height: 1.35; }
-.ch-com-lista button { flex: none; }
+.ch-com-lista li { display: flex; align-items: flex-start; gap: 10px; min-height: 48px; }
+.ch-com-corpo { flex: 1; min-width: 0; }
+.ch-com-acoes { display: flex; gap: 14px; margin-left: -4px; }
+.ch .ch-com-lista p { margin: 0; font-size: calc(16px * var(--ch-k, 1)); line-height: 1.35; }
 .ch-com-lista .certeza { color: var(--ch-erro); }
 .ch-com-frases { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--ch-linha); padding-top: 14px; }
 .ch-com-frases h3 { width: 100%; margin: 0; font-weight: 800; font-size: calc(15px * var(--ch-k, 1)); }
@@ -89,3 +90,31 @@
 
 /* Celular estreito: as três opções cabem na mesma linha. */
 @media (max-width: 379px) { .ch-am-post .ch-am-reacoes { gap: 6px; } .ch-am-post .ch-am-reacao { padding-inline: 10px; gap: 5px; font-size: calc(14px * var(--ch-k, 1)); } }
+
+/* Comentário livre (Premium), denúncia e revisão. */
+.ch-com-livre { display: grid; gap: 8px; border-top: 1px solid var(--ch-linha); padding-top: 14px; }
+.ch-com-livre > label { font-weight: 800; font-size: calc(15px * var(--ch-k, 1)); }
+.ch-com-livre textarea { width: 100%; min-height: 0; box-sizing: border-box; resize: none; padding: 10px 12px; border: 2px solid var(--ch-linha-forte); border-radius: 14px; background: var(--ch-bg); color: var(--ch-fg); font: inherit; font-size: calc(17px * var(--ch-k, 1)); }
+.ch-com-regras { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+.ch-com-regras label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: calc(15px * var(--ch-k, 1)); }
+.ch-com-regras input { width: 22px; height: 22px; flex: none; accent-color: #ff8a1f; }
+.ch-com-regras a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ch-ouro); font-size: calc(15px * var(--ch-k, 1)); font-weight: 700; }
+.ch-com-enviar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ch-com-enviar small { color: var(--ch-suave); font-size: calc(14px * var(--ch-k, 1)); font-variant-numeric: tabular-nums; }
+.ch-com-enviar small.passou { color: var(--ch-erro); font-weight: 700; }
+.ch-com-enviar .ch-btn { width: auto; min-width: 140px; margin: 0; }
+.ch-com-frases .ch-com-trava { width: 100%; display: flex; align-items: center; justify-content: space-between; border-style: dashed; }
+.ch-com-trava span { display: inline-flex; align-items: center; gap: 5px; color: var(--ch-ouro); }
+.ch-den, .ch-den-motivos { display: grid; gap: 10px; }
+.ch .ch-den h3, .ch .ch-den p { margin: 0; }
+.ch .ch-den h3 { font-weight: 800; font-size: calc(18px * var(--ch-k, 1)); }
+.ch-rev { display: grid; gap: 8px; margin: 12px 0; padding: 4px 14px; border: 1px solid var(--ch-ouro); border-radius: 16px; }
+.ch-rev-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--ch-fg); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.ch-rev-topo small { color: var(--ch-suave); font-weight: 600; }
+.ch-rev article { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--ch-linha); }
+.ch .ch-rev p { margin: 0; }
+.ch-rev blockquote { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--ch-card2); overflow-wrap: anywhere; }
+.ch-rev-btn { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-rev-btn button { min-height: 44px; padding: 0 14px; border: 1px solid var(--ch-linha-forte); border-radius: 12px; background: var(--ch-bg); color: var(--ch-fg); font: inherit; font-weight: 700; font-size: calc(15px * var(--ch-k, 1)); cursor: pointer; }
+.ch-rev-btn .perigo { color: var(--ch-erro); }
+.ch-rev-btn button:disabled { opacity: 0.55; }

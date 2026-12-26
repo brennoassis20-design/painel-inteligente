@@ -8,7 +8,7 @@ export default function Privacidade() {
   return (
     <>
       <h1>Política de Privacidade</h1>
-      <p className="ca-nota">Chama Acesa · Atualizada em 14/12/2026</p>
+      <p className="ca-nota">Chama Acesa · Atualizada em 26/12/2026</p>
       <p>Esta política explica, em linguagem simples, quais dados o app Chama Acesa usa, para quê, com quem são compartilhados e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
 
       <h2>1. Quem é o responsável</h2>
@@ -19,7 +19,7 @@ export default function Privacidade() {
         <li><b>Conta:</b> e-mail, nome e WhatsApp (informados no cadastro) e a senha, que fica protegida pelo serviço de autenticação.</li>
         <li><b>Foto de perfil:</b> opcional. Você escolhe se envia e pode remover quando quiser.</li>
         <li><b>Seu progresso no app:</b> dias concluídos, chama, XP, metas, leituras da Bíblia, destaques e anotações que você escrever, e o uso do recurso &quot;Explicar&quot; da Bíblia.</li>
-        <li><b>Amigos e feed:</b> quem você segue e quem segue você, bloqueios, suas conquistas publicadas no feed e as reações que você dá e recebe.</li>
+        <li><b>Amigos e feed:</b> quem você segue e quem segue você, bloqueios, suas conquistas publicadas no feed, as reações e os comentários que você faz e recebe, e as denúncias enviadas.</li>
         <li><b>Lembretes:</b> o horário do lembrete que você escolheu e a assinatura de notificação do seu aparelho (web push), usada só para enviar os avisos que você ativou.</li>
         <li><b>Compra:</b> dados da compra enviados pela plataforma de pagamento (Eduzz), como e-mail, produto e situação do pagamento, para liberar seu acesso. Não recebemos nem guardamos o número do seu cartão.</li>
         <li><b>Dados técnicos mínimos:</b> informações comuns de conexão (como endereço IP e tipo de aparelho/navegador) registradas pela hospedagem para segurança e funcionamento, e a origem do link pelo qual você chegou (para sabermos qual divulgação funcionou).</li>
@@ -51,6 +51,7 @@ export default function Privacidade() {
 
       <h2>5. O que seus amigos veem</h2>
       <p>Quem você segue e quem segue você pode ver seu nome de exibição, sua foto, sua chama e suas conquistas. Em Conta, você pode desligar a opção de mostrar seu nome e foto no ranking, e pode bloquear pessoas.</p>
+      <p>Na Comunidade, suas conquistas e seus comentários podem ser vistos por outras pessoas que usam o app, com seu nome e sua foto. Quando um comentário, um perfil ou uma conversa é denunciado, nossa equipe lê o que foi denunciado para decidir, conforme as <a href="/chama-acesa/regras">Regras da Comunidade</a>.</p>
 
       <h2>6. Anúncios</h2>
       <p>Hoje o app não exibe anúncios. Se isso mudar, esta política será atualizada antes, com a rede de anúncios usada, e você será avisado no app. Usuários Premium não verão anúncios.</p>

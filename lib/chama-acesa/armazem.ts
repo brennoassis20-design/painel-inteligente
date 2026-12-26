@@ -114,6 +114,8 @@ interface Guardado {
   /** Dias somados ao relógio (só na bancada: simula a passagem do tempo). */
   deslocamento: number;
   pago: boolean;
+  /** Bancada: plano de administrador (vê a revisão de denúncias). */
+  admin?: boolean;
   /** Bancada: quantos membros "reais" simulados entram na liga (0 = nenhum). */
   simulados?: number;
   /** Conta local (nome, foto como data URL, preferência do ranking). */
@@ -163,7 +165,7 @@ export function criarArmazemLocal(
       if (bruto) {
         const d = JSON.parse(bruto) as Partial<Guardado>;
         const base = estadoVazio();
-        return { estado: { ...base, ...(d.estado ?? {}), liga: { ...base.liga, ...(d.estado?.liga ?? {}) } }, deslocamento: Number(d.deslocamento) || 0, pago: Boolean(d.pago), simulados: Number(d.simulados) || 0, conta: d.conta };
+        return { estado: { ...base, ...(d.estado ?? {}), liga: { ...base.liga, ...(d.estado?.liga ?? {}) } }, deslocamento: Number(d.deslocamento) || 0, pago: Boolean(d.pago), admin: d.admin, simulados: Number(d.simulados) || 0, conta: d.conta };
       }
     } catch {
       /* dado corrompido: começa vazio */
@@ -183,7 +185,7 @@ export function criarArmazemLocal(
     return atualizarLiga(atualizarParaHoje(registrarAcesso(g.estado, hoje), hoje), hoje, SEMENTE_LOCAL, c.ligas);
   };
   const biblia = criarBibliaLocal(chave, { storage: st, hoje: () => hojeDe(ler()) });
-  const amigos = criarAmigosLocal(chave, { storage: st });
+  const amigos = criarAmigosLocal(chave, { storage: st, premium: () => ler().pago });
   const chat = criarChatLocal(chave, { storage: st, amigos, premium: () => ler().pago });
   // Devocional juntos na bancada: só na memória; o amigo "faz" o devocional 1 minuto depois do convite.
   const paresLocais: { id: string; codigo: string; nome: string; foto: string | null; criado: number; lembrou: boolean }[] = [];
@@ -236,7 +238,7 @@ export function criarArmazemLocal(
     async lembrar(id) { const o = ofensLocais.find((x) => x.id === id); if (o) o.lembretes = { eu: new Date().toISOString() }; return painelOfensLocal(); },
     async encerrar(id) { const i = ofensLocais.findIndex((x) => x.id === id); if (i >= 0) ofensLocais.splice(i, 1); return painelOfensLocal(); },
   };
-  const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.pago ? "vitalicio" : "gratis") as PlanoChama });
+  const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.admin ? "admin" : g.pago ? "vitalicio" : "gratis") as PlanoChama });
   const FOTOS = ["#f97316", "#22c55e", "#3b82f6", "#a855f7", "#ef4444", "#eab308"].map((cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${cor}'/><stop offset='1' stop-color='#0a0f1f'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='#fff' fill-opacity='.85'/><path d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='#fff' fill-opacity='.85'/></svg>`)}`);
   // Ranking real simulado (só bancada): reaproveita os nomes do ligas.json como "membros" com foto, e alguns que desligaram o ranking.
   const rankingLocal = (g: Guardado, c: Conteudo, hoje: string) => {
@@ -353,7 +355,7 @@ export function criarArmazemLocal(
           try { (typeof window !== "undefined" ? window.localStorage : undefined)?.removeItem(chave); } catch { /* segue */ }
         }
         // Cenas de usuário grátis (e a tela Premium/gratidão); as demais usam um Premium.
-        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "chat-gratis", "chat-gratis-ana", "chat-gratis-lista", "chat-midia-gratis", "web-dia5", "premium", "android-premium", "android-em-breve", "audio-bloqueado", "gratidao"].includes(nome) };
+        const g0: Guardado = { estado: estadoVazio(), deslocamento: 0, pago: !["gratis-dia5", "chat-gratis", "chat-gratis-ana", "chat-gratis-lista", "chat-midia-gratis", "irmaos-gratis", "web-dia5", "premium", "android-premium", "android-em-breve", "audio-bloqueado", "gratidao"].includes(nome) };
         gravar(g0);
         // Só a cena "tour" mostra o tour; as outras já o têm como visto (senão ele cobriria a cena).
         if (nome !== "tour") { try { window.localStorage.setItem("chama-tour-versao", "1"); } catch { /* segue */ } }
@@ -365,7 +367,8 @@ export function criarArmazemLocal(
         if (nome === "devocional") { this.simularHistorico(n - 1); return; }
         if (nome === "gratis-dia5" || nome === "web-dia5" || nome === "android-premium" || nome === "android-em-breve") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
-        if (nome === "amigos" || nome === "adicionar" || nome === "irmaos" || nome.startsWith("chat-")) {
+        if (nome === "irmaos-admin") { const ga = ler(); ga.admin = true; gravar(ga); }
+        if (nome === "amigos" || nome === "adicionar" || nome.startsWith("irmaos") || nome.startsWith("chat-")) {
           this.simularHistorico(7);
           amigos.dev.semear();
           chat.dev.semear();

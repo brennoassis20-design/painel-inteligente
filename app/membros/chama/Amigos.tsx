@@ -5,6 +5,7 @@ import { ROTULO_AMIZADE, filtrarAmigos, interpretarBusca, ordenarAmigos, vazioDo
 import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { Avatar } from "./Avatar";
 import { Comemoracao } from "./Comemoracao";
+import { Denunciar } from "./Denuncias";
 import { FolhaComentarios, ResumoComentarios } from "./Comentarios";
 import { IconeBusca, IconeVoltar } from "./Icones";
 import "./amigos.css";
@@ -85,7 +86,7 @@ const REACOES: { tipo: TipoReacao; emoji: string; nome: string }[] = [
 ];
 
 /** Feed de conquistas. modo "todos" = todos os irmãos (feed global); "amigos" = só quem eu sigo. */
-export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou, onIrHoje, onPersonagem, listaAmigos }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void; onIrHoje?: () => void; onPersonagem?: () => void; listaAmigos?: PessoaAmigo[] }) {
+export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudou, onIrHoje, onPersonagem, premium = false, onPremium, listaAmigos }: { amigos: ArmazemAmigos; modo?: "todos" | "amigos"; onVerPerfil: (codigo: string) => void; onAdicionar: () => void; onMudou?: () => void; onIrHoje?: () => void; onPersonagem?: () => void; premium?: boolean; onPremium?: () => void; listaAmigos?: PessoaAmigo[] }) {
   const [itens, setItens] = useState<ItemFeed[] | null>(null);
   const buscarPagina = useCallback((cursor?: string | null) => (modo === "todos" ? amigos.feedGlobal(cursor) : amigos.feed(cursor)), [amigos, modo]);
   const [proximo, setProximo] = useState<string | null>(null);
@@ -214,7 +215,7 @@ export function Feed({ amigos, modo = "amigos", onVerPerfil, onAdicionar, onMudo
           </li>
         ))}
       </ul>
-      {aberto && <FolhaComentarios item={aberto} amigos={amigos} onFechar={() => setComentando(null)} onMudou={(comentarios) => { setItens((l) => (l ?? []).map((x) => (x.id === aberto.id ? { ...x, comentarios } : x))); if (comentarios.find((c) => c.voce)?.frase !== aberto.comentarios?.find((c) => c.voce)?.frase && comentarios.some((c) => c.voce)) comemorar(aberto.id); }} />}
+      {aberto && <FolhaComentarios item={aberto} amigos={amigos} premium={premium} onPremium={onPremium} onBloqueou={() => { buscarPagina().then((p) => { setItens(p.itens); setProximo(p.proximo); }).catch(() => undefined); onMudou?.(); }} onFechar={() => setComentando(null)} onMudou={(comentarios) => { setItens((l) => (l ?? []).map((x) => (x.id === aberto.id ? { ...x, comentarios } : x))); const novo = comentarios.find((c) => c.voce)?.texto; if (novo && novo !== aberto.comentarios?.find((c) => c.voce)?.texto) comemorar(aberto.id); }} />}
       {proximo && <button type="button" className="ch-btn ch-btn-claro" disabled={carregandoMais} onClick={() => void mais()}>{carregandoMais ? "Carregando…" : "Ver mais"}</button>}
     </div>
   );
@@ -227,6 +228,7 @@ export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou, onMensagem 
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
+  const [denunciando, setDenunciando] = useState(false);
 
   const recarregar = useCallback(() => amigos.perfil(codigo).then(setP).catch((e) => setErro(erroTxt(e))), [amigos, codigo]);
   useEffect(() => { void recarregar(); }, [recarregar]);
@@ -277,8 +279,15 @@ export function PerfilAmigoTela({ amigos, codigo, onVoltar, onMudou, onMensagem 
         {p.relacao === "seguidor" && <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void agir("seguir")}>Aceitar pedido</button>}
         {p.relacao === "seguidor" && <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={() => void agir("removerSeguidor")}>Recusar</button>}
         {p.relacao === "amigos" && <button type="button" className="ch-link" disabled={ocupado} onClick={() => void agir("desfazerAmizade")}>Desfazer amizade</button>}
-        {!confirmar ? (
-          <button type="button" className="ch-link" onClick={() => setConfirmar(true)}>Bloquear</button>
+        {denunciando ? (
+          <Denunciar nome={p.nome} titulo={`Denunciar ${p.nome}`} onFim={() => setDenunciando(false)}
+            enviar={async (motivo) => { await amigos.agir({ tipo: "denunciarPessoa", codigo, motivo }); }}
+            bloquear={async () => { await amigos.agir({ tipo: "bloquear", codigo }); onMudou(); onVoltar(); }} />
+        ) : !confirmar ? (
+          <div className="ch-am-linha-btn">
+            <button type="button" className="ch-link" onClick={() => setDenunciando(true)}>Denunciar</button>
+            <button type="button" className="ch-link" onClick={() => setConfirmar(true)}>Bloquear</button>
+          </div>
         ) : (
           <div className="ch-nota">
             <p style={{ margin: "0 0 8px" }}>Bloquear desfaz a amizade e vocês não se veem mais. Continuar?</p>
@@ -373,7 +382,7 @@ export function Adicionar({ amigos, codigo, link, texto, onAbrir, atualizar }: {
 
 // ---------------------------------------------------------------- tela
 
-export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm = "feed", onVoltar, rodapeFeed }: { amigos: ArmazemAmigos; codigo: string; linkConvite: string; textoConvite: string; abrirEm?: AbaAmigos; onVoltar: () => void; rodapeFeed?: React.ReactNode }) {
+export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm = "feed", onVoltar, rodapeFeed, premium, onPremium }: { amigos: ArmazemAmigos; codigo: string; linkConvite: string; textoConvite: string; abrirEm?: AbaAmigos; onVoltar: () => void; rodapeFeed?: React.ReactNode; premium?: boolean; onPremium?: () => void }) {
   const [aba, setAba] = useState<AbaAmigos>(abrirEm);
   const [perfil, setPerfil] = useState<string | null>(null);
   const [vez, setVez] = useState(0);
@@ -397,7 +406,7 @@ export function AmigosTela({ amigos, codigo, linkConvite, textoConvite, abrirEm 
         <button type="button" role="radio" aria-checked={aba === "amigos"} onClick={() => setAba("amigos")}>Amigos</button>
         <button type="button" role="radio" aria-checked={aba === "adicionar"} onClick={() => setAba("adicionar")}>Adicionar</button>
       </div>
-      {aba === "feed" && <Feed key={vez} amigos={amigos} modo="amigos" onVerPerfil={setPerfil} onAdicionar={() => setAba("adicionar")} />}
+      {aba === "feed" && <Feed key={vez} amigos={amigos} modo="amigos" premium={premium} onPremium={onPremium} onVerPerfil={setPerfil} onAdicionar={() => setAba("adicionar")} />}
       {aba === "feed" && rodapeFeed}
       {aba === "amigos" && <Listas amigos={amigos} onAbrir={setPerfil} atualizar={mudou} vez={vez} />}
       {aba === "adicionar" && <Adicionar amigos={amigos} codigo={codigo} link={linkConvite} texto={textoConvite} onAbrir={setPerfil} atualizar={mudou} />}

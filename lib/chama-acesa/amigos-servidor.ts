@@ -1,12 +1,14 @@
 // Lado do servidor dos amigos e do feed: tudo pela chave de serviço, sempre conferindo o usuário logado. Nunca devolve e-mail de ninguém.
 import { findAuthAccount, supabaseRest } from "@/lib/panel-server";
+import { MAIN_AREA_ID } from "@/lib/membros";
 import { pushParaUsuarios } from "@/lib/membros-avisos";
 import {
   TAMANHO_FEED, buscasRestantes, decidirPushReacao, eventoPlano, eventoVersos, filtrarFeedGlobal, nomeCurto, podeReagirGlobal, podeSeguir, podeVerComentario, podeVerFeedDe, podeVerPerfilCompleto, relacaoCom, textoDoFeed, textoPushAmizade, textoPushComentario,
   type Comentario, type EventoFeed, type ItemFeed, type ListaAmigos, type PaginaFeed, type PerfilAmigo, type PessoaAmigo, type Reator, type Relacoes, type ResultadoBusca, type TipoReacao,
 } from "./amigos";
 import { ehAvatar3, normalizarAvatar3 } from "./avatar3d";
-import { diaSP } from "./chat-regra";
+import { MOTIVOS_DENUNCIA, diaSP, type MotivoDenuncia } from "./chat-regra";
+import { DECISOES, DENUNCIAS_PARA_ESCONDER, FRASE_LIVRE, LIMITE_LIVRES_POR_DIA, validarComentario, type DecisaoDenuncia, type DenunciaFila } from "./comentario-livre";
 import { podeUsarFrase, textoDaFrase } from "./frases";
 import { MARCOS_VERSOS } from "./versos-lidos";
 
@@ -276,21 +278,31 @@ export async function feedGlobal(eu: string, areaId: number, cursor?: string | n
 type Conquista = { id: string; user_id: string };
 type ConquistaComPush = Conquista & { ultimo_push: string | null };
 
+type LinhaComentario = { feed_id: string; user_id: string; frase: string; texto: string | null; oculto: boolean };
+const textoDoComentario = (x: { frase: string; texto: string | null }) => (x.frase === FRASE_LIVRE ? x.texto : textoDaFrase(x.frase));
+
 /** Comentários de cada conquista, do mais antigo ao mais novo, só os que `eu` pode ver. Falha aqui não derruba o feed. */
 async function agregarComentarios(conquistas: readonly Conquista[], areaId: number, eu: string, r: Relacoes): Promise<Map<string, Comentario[]>> {
   const out = new Map<string, Comentario[]>();
   if (!conquistas.length) return out;
   try {
     // Os mais novos primeiro: se passar do limite, o que falta são os antigos.
-    const l = await supabaseRest<{ feed_id: string; user_id: string; frase: string }[]>(`/chama_comentarios?feed_id=in.(${conquistas.map((x) => x.id).join(",")})&select=feed_id,user_id,frase&order=criado.desc&limit=1000`);
+    const ids = conquistas.map((x) => x.id).join(",");
+    const [l, minhasDenuncias] = await Promise.all([
+      supabaseRest<LinhaComentario[]>(`/chama_comentarios?feed_id=in.(${ids})&select=feed_id,user_id,frase,texto,oculto&order=criado.desc&limit=1000`),
+      supabaseRest<{ feed_id: string; alvo_user: string }[]>(`/chama_denuncias?quem=eq.${eu}&feed_id=in.(${ids})&select=feed_id,alvo_user&limit=200`),
+    ]);
+    const denunciei = new Set(minhasDenuncias.map((x) => `${x.feed_id}:${x.alvo_user}`));
     const dono = new Map(conquistas.map((x) => [x.id, x.user_id]));
     const perfis = await perfisPorIds(l.map((x) => x.user_id), areaId);
     for (const x of l.reverse()) {
       const p = perfis.get(x.user_id);
-      const texto = textoDaFrase(x.frase);
+      const texto = textoDoComentario(x);
       if (!p || !texto || !podeVerComentario(eu, x.user_id, mostra(p), dono.get(x.feed_id) ?? "", r)) continue;
       const voce = x.user_id === eu;
-      out.set(x.feed_id, [...(out.get(x.feed_id) ?? []), { codigo: p.codigo ?? "", nome: voce ? "Você" : nomeDe(p), foto: p.foto_url ?? null, texto, frase: x.frase, voce }]);
+      // Escondido por denúncias: só o autor ainda vê. Quem denunciou deixa de ver na hora.
+      if (!voce && (x.oculto || (x.texto && denunciei.has(`${x.feed_id}:${x.user_id}`)))) continue;
+      out.set(x.feed_id, [...(out.get(x.feed_id) ?? []), { codigo: p.codigo ?? "", nome: voce ? "Você" : nomeDe(p), foto: p.foto_url ?? null, texto, frase: x.frase, voce, ...(x.texto ? { livre: true } : {}), ...(x.oculto ? { emAnalise: true } : {}) }]);
     }
   } catch (e) {
     console.error("chama-comentarios", e instanceof Error ? e.message.slice(0, 200) : e);
@@ -304,16 +316,127 @@ async function conquistaPorId(feedId: string) {
   return ev;
 }
 
-/** Comenta com uma frase pronta (ou troca a que já tinha: trocar não avisa de novo). Vale para tudo a que a pessoa pode reagir. */
-export async function comentar(eu: string, area: { id: number }, urlApp: string, feedId: string, frase: string) {
+/** O que a pessoa manda: frase pronta (todos) ou texto próprio (só Premium, com as regras aceitas). */
+export type EntradaComentario = { frase: string } | { texto: unknown; premium: boolean; aceito: boolean };
+
+/** Comenta (ou troca o que já tinha: trocar não avisa de novo). Vale para tudo a que a pessoa pode reagir. */
+export async function comentar(eu: string, area: { id: number }, urlApp: string, feedId: string, entrada: EntradaComentario) {
   const ev = await conquistaPorId(feedId);
-  if (!podeUsarFrase(ev.tipo, frase)) throw new Error("Escolha uma das frases da lista.");
-  const [r, perfis, ja] = await Promise.all([carregarRelacoes(eu), perfisPorIds([ev.user_id], area.id), supabaseRest<unknown[]>(`/chama_comentarios?feed_id=eq.${ev.id}&user_id=eq.${eu}&select=frase`)]);
+  let novo = { frase: FRASE_LIVRE as string, texto: null as string | null };
+  if ("frase" in entrada) {
+    if (!podeUsarFrase(ev.tipo, entrada.frase)) throw new Error("Escolha uma das frases da lista.");
+    novo = { frase: entrada.frase, texto: null };
+  } else {
+    if (!entrada.premium) throw new Error("Escrever o próprio comentário é do Premium. As frases prontas são de todos.");
+    const v = validarComentario(entrada.texto);
+    if (!v.ok) throw new Error(v.erro);
+    novo.texto = v.texto;
+  }
+  const [r, perfis, ja] = await Promise.all([carregarRelacoes(eu), perfisPorIds([ev.user_id], area.id), supabaseRest<{ oculto: boolean }[]>(`/chama_comentarios?feed_id=eq.${ev.id}&user_id=eq.${eu}&select=oculto`)]);
   const dono = perfis.get(ev.user_id);
   if (!dono || !podeReagirGlobal(eu, ev.user_id, mostra(dono), r)) throw new Error("Você não pode comentar nesta conquista.");
-  await supabaseRest(`/chama_comentarios?on_conflict=feed_id,user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ feed_id: ev.id, user_id: eu, frase }) });
+  // Denunciado e esperando revisão: trocar ou apagar e refazer não pode escapar da análise.
+  if (ja[0]?.oculto || (await denunciasAbertas(ev.id, eu)).length >= DENUNCIAS_PARA_ESCONDER) throw new Error("Seu comentário nesta conquista está em análise.");
+  if (!("frase" in entrada)) await liberarEscrita(eu, entrada.aceito);
+  await supabaseRest(`/chama_comentarios?on_conflict=feed_id,user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ feed_id: ev.id, user_id: eu, ...novo, oculto: false, liberado: false }) });
   if (!ja.length) await avisarDono(ev, area, urlApp).catch((e) => console.error("chama-comentario-push", e instanceof Error ? e.message.slice(0, 200) : e));
   return (await agregarComentarios([ev], area.id, eu, r)).get(ev.id) ?? [];
+}
+
+/** Texto próprio: regras aceitas, escrita não suspensa e limite do dia. */
+async function liberarEscrita(eu: string, aceito: boolean) {
+  const [quem, hoje] = await Promise.all([
+    supabaseRest<{ suspenso: boolean }[]>(`/chama_comentaristas?user_id=eq.${eu}&select=suspenso`),
+    supabaseRest<unknown[]>(`/chama_comentarios?user_id=eq.${eu}&frase=eq.${FRASE_LIVRE}&criado=gte.${enc(new Date(Date.now() - 86400_000).toISOString())}&select=feed_id&limit=${LIMITE_LIVRES_POR_DIA}`),
+  ]);
+  if (quem[0]?.suspenso) throw new Error("A escrita livre está desativada na sua conta. As frases prontas continuam.");
+  if (hoje.length >= LIMITE_LIVRES_POR_DIA) throw new Error("Você já escreveu bastante hoje. Use uma frase pronta ou volte amanhã.");
+  if (quem.length) return;
+  if (!aceito) throw new Error("Aceite as regras da Comunidade para comentar.");
+  await supabaseRest(`/chama_comentaristas?on_conflict=user_id`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ user_id: eu }) });
+}
+
+// ---------------------------------------------------------------- denúncias e revisão
+
+const denunciasAbertas = (feedId: string, autor: string) => supabaseRest<{ quem: string }[]>(`/chama_denuncias?feed_id=eq.${feedId}&alvo_user=eq.${autor}&resolvido=is.null&select=quem&limit=50`);
+
+async function gravarDenuncia(eu: string, alvo: string, motivo: unknown, extra: { feed_id?: string; texto?: string }) {
+  if (!(MOTIVOS_DENUNCIA as readonly unknown[]).includes(motivo)) throw new Error("Escolha o motivo da denúncia.");
+  const hoje = await supabaseRest<unknown[]>(`/chama_denuncias?quem=eq.${eu}&criado=gte.${enc(new Date(Date.now() - 86400_000).toISOString())}&select=id&limit=20`);
+  if (hoje.length >= 20) throw new Error("Você já enviou muitas denúncias hoje.");
+  await supabaseRest(`/chama_denuncias`, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ quem: eu, alvo_user: alvo, motivo: motivo as MotivoDenuncia, ...extra }) });
+}
+
+/** Denuncia um comentário escrito. Some na hora para quem denunciou; com 2 pessoas, some para todos até a revisão. */
+export async function denunciarComentario(eu: string, area: { id: number }, urlApp: string, feedId: string, codigo: string, motivo: unknown) {
+  const [ev, alvo, r] = await Promise.all([conquistaPorId(feedId), alvoPorCodigo(area.id, codigo), carregarRelacoes(eu)]);
+  const c = (await supabaseRest<(LinhaComentario & { liberado: boolean })[]>(`/chama_comentarios?feed_id=eq.${ev.id}&user_id=eq.${alvo.user_id}&select=frase,texto,oculto,liberado`))[0];
+  if (alvo.user_id === eu || !c?.texto || !podeVerComentario(eu, alvo.user_id, mostra(alvo), ev.user_id, r)) throw new Error("Comentário não encontrado.");
+  const antes = await denunciasAbertas(ev.id, alvo.user_id);
+  if (!antes.some((x) => x.quem === eu)) {
+    await gravarDenuncia(eu, alvo.user_id, motivo, { feed_id: ev.id, texto: c.texto });
+    // Conta de novo depois de gravar: duas denúncias ao mesmo tempo também escondem.
+    if (!c.liberado && new Set((await denunciasAbertas(ev.id, alvo.user_id)).map((x) => x.quem)).size >= DENUNCIAS_PARA_ESCONDER) {
+      await supabaseRest(`/chama_comentarios?feed_id=eq.${ev.id}&user_id=eq.${alvo.user_id}&liberado=eq.false`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ oculto: true }) });
+    }
+    if (!antes.length) await avisarEquipe(area.id, urlApp);
+  }
+  return (await agregarComentarios([ev], area.id, eu, r)).get(ev.id) ?? [];
+}
+
+export async function denunciarPessoa(eu: string, area: { id: number }, urlApp: string, codigo: string, motivo: unknown) {
+  const alvo = await alvoPorCodigo(area.id, codigo);
+  if (alvo.user_id === eu) throw new Error("Não encontramos essa pessoa.");
+  await gravarDenuncia(eu, alvo.user_id, motivo, {});
+  await avisarEquipe(area.id, urlApp);
+}
+
+/** Push para os administradores da área que ligaram os avisos do app. Falhar aqui nunca derruba a denúncia. */
+async function avisarEquipe(areaId: number, urlApp: string) {
+  try {
+    const adm = await supabaseRest<{ email: string }[]>(`/mp_admins?area_id=in.(${[...new Set([areaId, MAIN_AREA_ID])].join(",")})&select=email&limit=10`);
+    const contas = await Promise.all([...new Set(adm.map((x) => x.email))].map((e) => findAuthAccount(e).catch(() => null)));
+    const ids = contas.flatMap((c) => (c?.id ? [c.id] : []));
+    if (ids.length) await pushParaUsuarios(areaId, ids, { title: "🛡️ Denúncia na Comunidade", body: "Abra a Comunidade para revisar.", url: `${urlApp}/?app=1&amigos=1`, tag: "chama-denuncia" });
+  } catch (e) { console.error("chama-denuncia-aviso", e instanceof Error ? e.message.slice(0, 200) : e); }
+}
+
+type LinhaDenuncia = { id: string; alvo_user: string; conversa_id: string | null; feed_id: string | null; texto: string | null; motivo: string; criado: string };
+
+/** Denúncias abertas, as de um mesmo comentário juntas. A rota só chama para administrador. */
+export async function filaDenuncias(areaId: number): Promise<DenunciaFila[]> {
+  const l = await supabaseRest<LinhaDenuncia[]>(`/chama_denuncias?resolvido=is.null&select=id,alvo_user,conversa_id,feed_id,texto,motivo,criado&order=criado.asc&limit=200`);
+  const feeds = [...new Set(l.flatMap((x) => (x.feed_id ? [x.feed_id] : [])))];
+  const [perfis, ocultos] = await Promise.all([
+    perfisPorIds(l.map((x) => x.alvo_user), areaId),
+    feeds.length ? supabaseRest<{ feed_id: string; user_id: string }[]>(`/chama_comentarios?feed_id=in.(${feeds.join(",")})&oculto=eq.true&select=feed_id,user_id`) : Promise.resolve([]),
+  ]);
+  const escondido = new Set(ocultos.map((x) => `${x.feed_id}:${x.user_id}`));
+  const fila = new Map<string, DenunciaFila>();
+  for (const x of l) {
+    if (!perfis.has(x.alvo_user)) continue; // de outra área
+    const chave = x.feed_id ? `${x.feed_id}:${x.alvo_user}` : x.id;
+    const ja = fila.get(chave);
+    if (ja) { ja.quantas++; if (!ja.motivos.includes(x.motivo)) ja.motivos.push(x.motivo); ja.texto = x.texto ?? ja.texto; continue; }
+    fila.set(chave, { id: x.id, origem: x.texto ? "comentario" : x.conversa_id ? "batepapo" : "perfil", nome: nomeDe(perfis.get(x.alvo_user)), texto: x.texto, motivos: [x.motivo], quantas: 1, oculto: escondido.has(chave), criado: x.criado });
+  }
+  return [...fila.values()];
+}
+
+/** manter = volta a aparecer; apagar = some de vez; suspender = apaga e tira a escrita livre da pessoa. */
+export async function revisarDenuncia(areaId: number, id: string, decisao: DecisaoDenuncia): Promise<DenunciaFila[]> {
+  if (!DECISOES.includes(decisao)) throw new Error("Decisão inválida.");
+  const d = UUID.test(id) ? (await supabaseRest<LinhaDenuncia[]>(`/chama_denuncias?id=eq.${id}&select=id,alvo_user,feed_id&limit=1`))[0] : undefined;
+  if (!d || !(await perfisPorIds([d.alvo_user], areaId)).size) throw new Error("Denúncia não encontrada.");
+  const min = { Prefer: "return=minimal" };
+  if (d.feed_id) {
+    const onde = `/chama_comentarios?feed_id=eq.${d.feed_id}&user_id=eq.${d.alvo_user}&frase=eq.${FRASE_LIVRE}`;
+    if (decisao === "manter") await supabaseRest(onde, { method: "PATCH", headers: min, body: JSON.stringify({ oculto: false, liberado: true }) });
+    else await supabaseRest(onde, { method: "DELETE", headers: min });
+  }
+  if (decisao === "suspender") await supabaseRest(`/chama_comentaristas?on_conflict=user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: d.alvo_user, suspenso: true }) });
+  await supabaseRest(`/chama_denuncias?${d.feed_id ? `feed_id=eq.${d.feed_id}&alvo_user=eq.${d.alvo_user}&resolvido=is.null` : `id=eq.${d.id}`}`, { method: "PATCH", headers: min, body: JSON.stringify({ resolvido: new Date().toISOString() }) });
+  return filaDenuncias(areaId);
 }
 
 /** Apaga o meu comentário; com `codigo`, o de outra pessoa (só o dono da conquista). */
@@ -362,11 +485,11 @@ async function avisarDono(ev: ConquistaComPush, area: { id: number }, urlApp: st
   const desde = ev.ultimo_push ? `&criado=gt.${enc(ev.ultimo_push)}` : "";
   const [reacoes, coment] = await Promise.all([
     supabaseRest<{ user_id: string; tipo: TipoReacao }[]>(`/chama_reacoes?feed_id=eq.${ev.id}${desde}&select=user_id,tipo&order=criado.asc&limit=200`),
-    supabaseRest<{ user_id: string; frase: string }[]>(`/chama_comentarios?feed_id=eq.${ev.id}${desde}&select=user_id,frase&order=criado.asc&limit=200`).catch(() => []),
+    supabaseRest<{ user_id: string; frase: string; texto: string | null }[]>(`/chama_comentarios?feed_id=eq.${ev.id}${desde}&oculto=eq.false&select=user_id,frase,texto&order=criado.asc&limit=200`).catch(() => []),
   ]);
   const perfis = await perfisPorIds([...reacoes, ...coment].map((x) => x.user_id), area.id);
   const reatores: Reator[] = reacoes.map((x) => ({ nome: nomeDe(perfis.get(x.user_id)), tipo: x.tipo }));
-  const msg = textoPushComentario(coment.map((x) => ({ nome: nomeDe(perfis.get(x.user_id)), texto: textoDaFrase(x.frase) ?? "comentou sua conquista" })), reatores);
+  const msg = textoPushComentario(coment.map((x) => ({ nome: nomeDe(perfis.get(x.user_id)), texto: textoDoComentario(x) ?? "comentou sua conquista" })), reatores);
   if (!msg) return;
   await pushParaUsuarios(area.id, [ev.user_id], { title: msg.titulo, body: msg.corpo, url: `${urlApp}/?app=1&amigos=1`, tag: `chama-reacao-${ev.id}` });
 }
