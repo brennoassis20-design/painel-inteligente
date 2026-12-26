@@ -1,9 +1,9 @@
 "use client";
 // Maná do dia (prêmio diário depois de fazer o dia) e "Palavra no coração" (versículos lidos). 27/11.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DIAS_SABADO, diasParaSabado, textoPremio, type EstadoMana, type PremioMana } from "@/lib/chama-acesa/mana";
 import { comparacaoVersos } from "@/lib/chama-acesa/versos-lidos";
-import { tocarSom } from "@/lib/chama-acesa/sons";
+import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { Talento } from "./Tesouro";
 
 const dataCurta = (d: string | null) => (d ? d.split("-").reverse().slice(0, 2).join("/") : "");
@@ -32,6 +32,7 @@ export function ManaTela({ mana, hoje, ontem, onRecolher, onVoltar }: {
 }) {
   const [premios, setPremios] = useState<PremioMana[] | null>(null);
   const [abrindo, setAbrindo] = useState(false);
+  useEffect(() => prepararSons(["mana"]), []);
   const jaRecolheu = mana?.dia === hoje;
   const faltam = diasParaSabado(mana, hoje, ontem);
   const sabado = premios && mana?.dia === hoje && mana.seq % DIAS_SABADO === 0;

@@ -1,42 +1,48 @@
-// Sons das animações: todos agendam algo curto, o ajuste de ligar/desligar funciona e, sem áudio, nada quebra.
+// Sons das animações: os arquivos existem e são leves, o ajuste de ligar/desligar funciona e, sem áudio ou internet, nada quebra.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agendarSom, CHAVE_SONS, lerSonsLigados, salvarSonsLigados, tocarSom } from "../lib/chama-acesa/sons.ts";
+import { statSync } from "node:fs";
+import { CHAVE_SONS, lerSonsLigados, PASTA_SONS, prepararSons, salvarSonsLigados, SONS, tocarSom } from "../lib/chama-acesa/sons.ts";
 
-const SONS = ["passo", "bauToque1", "bauToque2", "bauAbre", "premio", "premioRaro", "mana", "chama", "conquista", "certo", "errado", "compra"];
-function contextoFalso() {
-  let iniciados = 0;
-  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime(v) { assert.ok(v > 0, "rampa exponencial precisa ser maior que zero"); } });
-  const no = () => ({ gain: param(), frequency: param(), Q: param(), connect(x) { return x; }, disconnect() {}, start() { iniciados += 1; }, stop() {} });
-  return { sampleRate: 8000, currentTime: 0, state: "running", destination: no(), createOscillator: no, createGain: no, createBiquadFilter: no, createBufferSource: no,
-    createBuffer: (_c, n) => ({ getChannelData: () => new Float32Array(n) }), iniciados: () => iniciados };
-}
+const espera = () => new Promise((r) => setTimeout(r, 10));
 
-test("todo som toca alguma coisa e dura no máximo 2,5 s", () => {
+test("todo som tem arquivo, e o conjunto é leve", () => {
+  let total = 0;
   for (const s of SONS) {
-    const c = contextoFalso();
-    const dur = agendarSom(c, c.destination, s, 0);
-    assert.ok(c.iniciados() > 0, s);
-    assert.ok(dur > 0 && dur <= 2.5, `${s}: ${dur}`);
+    const { size } = statSync(new URL(`../public${PASTA_SONS}/${s}.mp3`, import.meta.url));
+    assert.ok(size > 2000, s);
+    total += size;
   }
+  assert.ok(total < 600_000, `${total} bytes`);
 });
 
-test("ligado por padrão, desliga e liga; desligado não abre o áudio", () => {
+test("sem Web Audio segue em silêncio, sem erro", () => {
+  tocarSom("bauAbre");
+  prepararSons();
+});
+
+test("liga e desliga; baixa uma vez só; falha de internet não quebra e tenta de novo", async () => {
   const dados = new Map();
-  let abertos = 0;
-  globalThis.window = { localStorage: { getItem: (k) => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, v) }, AudioContext: class { constructor() { abertos += 1; return contextoFalso(); } }, setTimeout: () => 0 };
+  let baixados = 0, tocados = 0, rede = false;
+  const no = () => ({ gain: { value: 1 }, connect: (x) => x, disconnect() {}, start() { tocados += 1; } });
+  globalThis.window = {
+    localStorage: { getItem: (k) => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, v) },
+    AudioContext: class { state = "running"; destination = {}; createGain = no; createBufferSource = no; decodeAudioData = async () => ({}); },
+  };
+  const fetchAntes = globalThis.fetch;
+  globalThis.fetch = async () => { baixados += 1; if (!rede) throw new Error("sem internet"); return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) }; };
   try {
     assert.equal(lerSonsLigados(), true);
     salvarSonsLigados(false);
     assert.equal(dados.get(CHAVE_SONS), "0");
-    tocarSom("mana");
-    assert.equal(abertos, 0);
+    tocarSom("mana"); prepararSons(); await espera();
+    assert.deepEqual([baixados, tocados], [0, 0]);
     salvarSonsLigados(true);
-    tocarSom("mana");
-    assert.equal(abertos, 1);
-  } finally { delete globalThis.window; }
-});
-
-test("aparelho sem Web Audio segue em silêncio, sem erro", () => {
-  tocarSom("bauAbre");
+    tocarSom("mana"); await espera();
+    assert.deepEqual([baixados, tocados], [1, 0]);
+    rede = true;
+    tocarSom("mana"); await espera();
+    tocarSom("mana"); await espera();
+    assert.deepEqual([baixados, tocados], [2, 2]);
+  } finally { delete globalThis.window; globalThis.fetch = fetchAntes; }
 });

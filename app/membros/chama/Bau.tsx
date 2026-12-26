@@ -5,13 +5,15 @@
 // Só transform/opacity; navigator.vibrate quando existe; com "reduzir movimento" não há tremida nem faíscas (só fade).
 import { useEffect, useRef, useState } from "react";
 import { PREMIO_NIVEL, TOQUES_PARA_ABRIR, type NivelBau, type PremioBau } from "@/lib/chama-acesa/bau";
-import { tocarSom } from "@/lib/chama-acesa/sons";
+import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { Talento } from "./Tesouro";
 import "./bau.css";
 
 function menosMovimento(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+/** O prêmio só sobe depois do "ta-dá" da abertura, mesmo que o servidor responda antes. */
+const SUSPENSE_MS = 650;
 const vibrar = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* sem vibração */ } };
 
 const TITULO: Record<string, string> = { dia: "Um baú surpresa!", passo: "Olha o que apareceu!", meta: "Baú da meta!", juntos: "Baú da dupla!" };
@@ -31,6 +33,7 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar, onFechar }: { origem
   const [toques, setToques] = useState(0);
   // Trava a rolagem da página de trás enquanto o baú está na tela (senão "puxar" a tela mostra um vão embaixo).
   useEffect(() => {
+    prepararSons(["bauToque1", "bauToque2", "bauAbre", "premio", "premioRaro"]);
     const html = document.documentElement, body = document.body;
     const antes = [html.style.overflow, body.style.overflow];
     html.style.overflow = "hidden"; body.style.overflow = "hidden";
@@ -49,9 +52,11 @@ function BauUm({ origem, rotulo, nivel, onAbrir, onColetar, onFechar }: { origem
     ocupado.current = true;
     setAbrindo(true);
     setErro("");
+    const inicio = Date.now();
     try {
       const p = await onAbrir();
       if (p) {
+        await new Promise((r) => window.setTimeout(r, Math.max(0, SUSPENSE_MS - (Date.now() - inicio))));
         setPremio(p);
         tocarSom(nivel === "ouro" || nivel === "prata" || p.brasa ? "premioRaro" : "premio");
       }

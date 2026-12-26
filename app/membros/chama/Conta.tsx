@@ -7,7 +7,7 @@ import { reduzirFoto } from "@/lib/chama-acesa/foto";
 import { precosDe } from "@/lib/chama-acesa/precos";
 import { ehPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
-import { lerSonsLigados, salvarSonsLigados, tocarSom } from "@/lib/chama-acesa/sons";
+import { lerSonsLigados, prepararSons, salvarSonsLigados, tocarSom } from "@/lib/chama-acesa/sons";
 import type { Letra, Tema } from "@/lib/chama-acesa/tema";
 import { Avatar } from "./Avatar";
 import { CodigoConta } from "./Amigos";
@@ -60,6 +60,7 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
     salvarSonsLigados(v);
     setSons(v);
     tocarSom("certo"); // desligado, não toca
+    prepararSons();
   };
   const arquivo = useRef<HTMLInputElement>(null);
 

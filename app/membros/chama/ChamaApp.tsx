@@ -17,7 +17,7 @@ import { CHAVE_ADIADO, CHAVE_METAS_VISTAS, cenaDeAbertura, deveComemorarMeta, di
 import type { Restauravel } from "@/lib/chama-acesa/regras";
 import { diasDasMetas, idEstudo, metaDoDia, metasAlcancadas, proximaMeta, type Meta } from "@/lib/chama-acesa/marcos";
 import { montarDiaContinuo } from "@/lib/chama-acesa/continuo";
-import { tocarSom } from "@/lib/chama-acesa/sons";
+import { prepararSons, tocarSom } from "@/lib/chama-acesa/sons";
 import { situacaoDoPlano, type LeituraDoDia } from "@/lib/chama-acesa/biblia-estudo";
 import { situacaoNaLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { posicaoDaReferencia, versiculosGuardados } from "@/lib/chama-acesa/pratica";
@@ -208,6 +208,11 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
       vivo = false;
     };
   }, [vista.v, armazem]);
+  // Sons prontos antes do primeiro toque, sem disputar a internet com a abertura do app.
+  useEffect(() => {
+    const t = window.setTimeout(() => prepararSons(), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
   // Som das telas de comemoração (as outras tocam no próprio toque).
   useEffect(() => {
     if (vista.v === "acendeu") tocarSom("chama");
