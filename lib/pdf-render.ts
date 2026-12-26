@@ -5,6 +5,7 @@ import puppeteer, { type Browser } from "puppeteer-core";
 import { premiumFontFiles } from "@/lib/premium-render";
 import type { DocumentProduct } from "@/lib/product-document";
 import { buildProductEdition, renderProductHtml } from "@/lib/product-edition";
+import { isCreatedPhoto } from "@/lib/photo-topics";
 
 const LOCAL_CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FONT_DIR = path.join(process.cwd(), "lib", "pdf-fonts");
@@ -22,6 +23,16 @@ async function launchBrowser(): Promise<Browser> {
   return puppeteer.launch({ executablePath: LOCAL_CHROME, headless: true });
 }
 
+// Foto criada mora no Storage; se não vier, entra a mesa de trabalho: nunca espaço vazio.
+async function photoBytes(id: string) {
+  if (isCreatedPhoto(id)) {
+    const { readBankPhoto } = await import("@/lib/photo-bank");
+    const image = await readBankPhoto(id).catch(() => null);
+    if (image) return image.bytes;
+  }
+  return readFile(path.join(PHOTO_DIR, `${isCreatedPhoto(id) ? "trabalho-mesa" : id}.jpg`));
+}
+
 const PHOTO_DIR = path.join(process.cwd(), "public", "produto", "fotos");
 
 // Produto normal: mesma diagramação da Lâmpada de Ouro, com fotos do banco do painel (lib/product-photos.ts).
@@ -30,7 +41,7 @@ export async function renderProductPdf(product: DocumentProduct) {
   const [fontCss, images] = await Promise.all([
     premiumFontCss(premiumFontFiles),
     Promise.all(
-      Object.entries(built.photos).map(async ([key, id]) => [key, `data:image/jpeg;base64,${(await readFile(path.join(PHOTO_DIR, `${id}.jpg`))).toString("base64")}`]),
+      Object.entries(built.photos).map(async ([key, id]) => [key, `data:image/jpeg;base64,${(await photoBytes(id)).toString("base64")}`]),
     ),
   ]);
   return renderHtmlPdf(renderProductHtml(product, built, Object.fromEntries(images), fontCss));

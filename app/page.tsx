@@ -60,6 +60,7 @@ type ProductResult = {
   ads?: AiAdCopy[];
   videoScripts?: VideoScript[];
   pack?: ProductPack;
+  photos?: string[];
 };
 
 type TrendProduct = {
@@ -171,6 +172,8 @@ const trailKey = "painel-inteligente-trilha";
 
 // Acentuacao apenas na exibicao: os valores enviados para a API continuam iguais.
 const displayWords: Record<string, string> = {
+  // O valor salvo continua "Guia pratico"; na tela, sem palavra de leitura.
+  Guia: "Método",
   pratico: "prático",
   Pratico: "Prático",
   acao: "ação",
@@ -206,7 +209,7 @@ const productTypeIcons: Record<string, IconName> = {
 };
 
 const productTypeHints: Record<string, string> = {
-  "Guia pratico": "Capítulos, exemplos e dicas",
+  "Guia pratico": "Partes, exemplos e dicas",
   "Protocolo passo a passo": "Etapas em sequência",
   "Plano de 7 dias": "Um roteiro por dia",
   "Mapa de acao": "Visão geral e prioridades",
@@ -1139,6 +1142,7 @@ function normalizeAiProduct(data: Partial<ProductResult>, fallback: ProductResul
     ...(data.ads?.length ? { ads: data.ads } : {}),
     ...(data.videoScripts?.length ? { videoScripts: data.videoScripts } : {}),
     ...(data.pack?.items?.length ? { pack: data.pack } : {}),
+    ...(data.photos?.length ? { photos: data.photos } : {}),
   };
 
   return spanish ? normalized : sanitizeProductLanguage(normalized);
@@ -1245,7 +1249,6 @@ export default function Home() {
   const [packageError, setPackageError] = useState("");
   const [sheetCount, setSheetCount] = useState(0);
   const [activeGeneration, setActiveGeneration] = useState<"product" | "copy" | null>(null);
-  const [, setGenerationSource] = useState("Rascunho rápido");
   const [lastPackageName, setLastPackageName] = useState("");
 
   const canAccess = accessStatus === "active";
@@ -1565,13 +1568,6 @@ export default function Home() {
     }
   }
 
-  function generateProduct() {
-    const nextResult = buildProduct(niche, productType, audience, tone);
-    setResult(nextResult);
-    setGenerationSource("Rascunho rápido");
-    setActiveView("produto");
-  }
-
   async function generateProductWithAi() {
     if (!sessionToken) {
       setCopiedLabel("Faça login para criar produtos");
@@ -1592,16 +1588,21 @@ export default function Home() {
         method: "POST",
         body: JSON.stringify({ niche, audience, productType, tone, productBrief: fullProductBrief, language: isLatam ? "es" : "pt" }),
       });
+      setCopiedLabel("Separando as fotos do assunto...");
+      // Sem foto nova o produto sai com a mais próxima do banco: nunca trava a entrega.
+      const { photos } = await authenticatedJson("/api/generate/photos", { method: "POST", body: JSON.stringify({ projectId: data.project.id }) }).catch(() => ({ photos: [] }));
+      if (photos?.length) {
+        data.product = { ...data.product, photos };
+        data.project = { ...data.project, payload: { ...data.project.payload, photos } };
+      }
       const product = normalizeAiProduct(data.product, buildProduct(niche, productType, audience, tone));
       setResult(product);
       setCurrentProjectId(data.project.id);
       setUsage(data.usage);
       setSavedProjects((projects) => [data.project, ...projects.filter((project) => project.id !== data.project.id)].slice(0, 12));
-      setGenerationSource(data.source === "internal" ? "Criação concluída" : "Criação automática concluída");
       setActiveView("produto");
       await deliverPackage(product, data.project.id, undefined, "Produto completo criado e pacote baixado");
     } catch (error) {
-      setGenerationSource("Rascunho rápido");
       setCopiedLabel(error instanceof Error ? error.message.slice(0, 120) : "Erro ao gerar com IA");
     } finally {
       setActiveGeneration(null);
@@ -1626,7 +1627,6 @@ export default function Home() {
       setResult(data.project.payload);
       setUsage(data.usage);
       updateSavedProject(data.project);
-      setGenerationSource("Copy criada com automação");
       setCopiedLabel("Textos criados");
       setActiveView("copy");
     } catch (error) {
@@ -1647,8 +1647,6 @@ export default function Home() {
     setProductType(product.productType);
     setTone("Direto e popular");
     setProductBrief(getOpportunityBrief(product));
-    setResult(buildProduct(product.niche, product.productType, product.audience, "Direto e popular"));
-    setGenerationSource("Oportunidade aplicada do radar");
     setSelectedTrendProduct(null);
     setCopiedLabel("Ideia levada para o pedido");
     goTo(isLatam ? "geradorLatam" : "gerador");
@@ -2487,11 +2485,6 @@ export default function Home() {
                   <button type="button" className="pi-btn-main" onClick={generateProductWithAi} disabled={activeGeneration !== null}>
                     {activeGeneration === "product" ? "Criando..." : "Fazer o pedido"}
                   </button>
-                  {!isLatam && (
-                    <button type="button" className="pi-btn-text" onClick={generateProduct} disabled={activeGeneration !== null}>
-                      Ver um rascunho rápido antes
-                    </button>
-                  )}
                   {currentProjectId && lastPackageName && (
                     <div className="pi-ready">
                       <div>
@@ -2521,7 +2514,7 @@ export default function Home() {
                 {!currentProjectId && (
                   <div className="pi-draft">
                     <Icon name="star" />
-                    <p>Esta é uma prévia em rascunho. Faça o pedido para receber o produto completo, com PDF, página de vendas e textos.</p>
+                    <p>Este é só um exemplo. Faça o pedido para criar o seu produto completo, com PDF, página de vendas e textos.</p>
                     <button type="button" className="pi-btn-grad" onClick={() => goTo("gerador")}>
                       Fazer o pedido
                     </button>

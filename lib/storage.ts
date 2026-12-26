@@ -33,3 +33,26 @@ export async function saveCachedImage(path: string, image: { bytes: Buffer; type
   }
   if (!response.ok) console.warn("Arte não foi guardada.", path, response.status);
 }
+
+// Marca vazia no bucket privado (contagem de uso). Diz se gravou de verdade: sem marca, não gasta.
+export async function storeMarker(path: string) {
+  const { url, serviceKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/storage/v1/object/${PACK_STORAGE_BUCKET}/${path}`, {
+    method: "POST",
+    headers: storageHeaders(serviceKey, { "Content-Type": "text/plain" }),
+    body: "1",
+  });
+  return response.ok;
+}
+
+// Quantos arquivos há na pasta, parando em `max`. Erro sobe: quem chama não gasta sem saber o total.
+export async function countStored(folder: string, max: number) {
+  const { url, serviceKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/storage/v1/object/list/${PACK_STORAGE_BUCKET}`, {
+    method: "POST",
+    headers: storageHeaders(serviceKey, { "Content-Type": "application/json" }),
+    body: JSON.stringify({ prefix: folder, limit: max, offset: 0 }),
+  });
+  if (!response.ok) throw new Error("Não foi possível contar o uso do mês.");
+  return ((await response.json()) as unknown[]).length;
+}

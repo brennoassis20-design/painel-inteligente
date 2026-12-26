@@ -63,6 +63,9 @@ export function fitPages(doc: Document) {
       // A tarefa sozinha deixaria a folha nova vazia: leva mais um bloco junto.
       if (nextInner.children.length === 3 && inner.children.length > 4) heading.after(inner.lastElementChild!);
       page.after(next);
+      // Divide por igual: a folha nova não pode ficar quase só com linhas de anotação.
+      const used = (root: HTMLElement) => bottomOf(root) - root.getBoundingClientRect().top;
+      while (inner.children.length > 4 && used(nextInner) + (inner.lastElementChild as HTMLElement).offsetHeight < used(inner)) heading.after(inner.lastElementChild!);
       queue.splice(at + 1, 0, next);
     }
 

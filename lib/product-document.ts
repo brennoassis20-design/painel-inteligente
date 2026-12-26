@@ -12,6 +12,7 @@ export type DocumentBlock = {
   example?: string;
   table?: { columns: string[]; rows: string[][] };
   entries?: { name: string; detail: string; tag?: string }[];
+  cards?: { title: string; badge?: string; aLabel?: string; a: string[]; bLabel?: string; b: string[]; tip?: string }[];
 };
 
 export type DocumentProduct = {
@@ -24,6 +25,7 @@ export type DocumentProduct = {
   intro?: string;
   closing?: string;
   language?: string;
+  photos?: string[];
 };
 
 export type DocumentPalette = {

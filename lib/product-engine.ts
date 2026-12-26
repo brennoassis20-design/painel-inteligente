@@ -1,6 +1,7 @@
 import { withoutReadingWordsEs, type Market, type ProductLanguage } from "@/lib/locale";
 import { normalizeSalesExtras, withoutReadingWords, type SalesPageExtras } from "@/lib/sales-page";
 import { normalizePack, type ProductPack } from "@/lib/pack";
+import { normalizeCards, withoutFakePeople, withoutReadingInBody, type ProductCard } from "@/lib/product-promise";
 
 export type ProductContentBlock = {
   title: string;
@@ -12,6 +13,8 @@ export type ProductContentBlock = {
   example?: string;
   table?: { columns: string[]; rows: string[][] };
   entries?: { name: string; detail: string; tag?: string }[];
+  // Itens contados um a um (receitas, exercícios, modelos), completos, como na Lâmpada de Ouro.
+  cards?: ProductCard[];
 };
 
 export type ProductFormat = "editorial" | "manual" | "catalogo";
@@ -64,6 +67,10 @@ export type ProductResult = {
   pack?: ProductPack;
   // Lâmpada de Ouro (lib/premium.ts): edição premium salva no projeto.
   premium?: unknown;
+  // Assunto e cenas para criar foto quando o banco não tem o assunto (lib/photo-bank.ts), e as fotos escolhidas.
+  photoTopic?: string;
+  photoScenes?: string[];
+  photos?: string[];
 };
 
 export type AdCopy = { angle: string; primaryText: string; headline: string; description: string };
@@ -276,9 +283,28 @@ export function normalizeAiProduct(data: Partial<ProductResult>, fallback: Produ
     ...(ads.length ? { ads } : {}),
     ...(videoScripts.length ? { videoScripts } : {}),
     ...(pack ? { pack } : {}),
+    ...(text(data.photoTopic) ? { photoTopic: text(data.photoTopic).slice(0, 40) } : {}),
+    ...(textList(data.photoScenes, 4).length ? { photoScenes: textList(data.photoScenes, 4) } : {}),
+  };
+  // Só os textos que viram folha: sem "guia" e sem caso com nome de gente que parece depoimento.
+  const tidy = (value: string) => withoutFakePeople(withoutReadingInBody(value, spanish), spanish);
+  const product: ProductResult = {
+    ...normalized,
+    ...(normalized.intro ? { intro: tidy(normalized.intro) } : {}),
+    ...(normalized.closing ? { closing: tidy(normalized.closing) } : {}),
+    promise: tidy(normalized.promise),
+    productContent: normalized.productContent.map((block: ProductContentBlock) => ({
+      ...block,
+      title: tidy(block.title),
+      body: tidy(block.body),
+      task: tidy(block.task),
+      ...(block.tip ? { tip: tidy(block.tip) } : {}),
+      ...(block.example ? { example: tidy(block.example) } : {}),
+      ...(block.points ? { points: block.points.map(tidy) } : {}),
+    })),
   };
 
-  return spanish ? normalized : sanitizeProductLanguage(normalized);
+  return spanish ? product : sanitizeProductLanguage(product);
 }
 
 function isFormat(value: unknown): value is ProductFormat {
@@ -318,6 +344,8 @@ function normalizeBlockExtras(block: Partial<ProductContentBlock> | undefined) {
         .slice(0, 6)
     : [];
   if (entries.length) extras.entries = entries;
+  const cards = normalizeCards(block.cards);
+  if (cards.length) extras.cards = cards;
   return extras;
 }
 

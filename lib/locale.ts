@@ -203,7 +203,7 @@ export function translator(lang: ProductLanguage) {
 // Regras de idioma acrescentadas aos pedidos da IA quando a entrega é em espanhol.
 export const spanishRules = `IDIOMA DA ENTREGA: escreva TODOS os textos do JSON (titulo, conteudo, copy, pagina de vendas, faq, prompts) em espanhol neutro da America Latina, tratando o comprador por "tu", com acentuacao e pontuacao corretas do espanhol (¿ ¡ á é í ó ú ñ). Nada em portugues.
 - Comprador: pessoas do Mexico, Colombia, Argentina, Chile, Peru e demais paises hispanicos. Use exemplos, medidas, comidas, moedas e costumes que facam sentido para eles (nada especifico do Brasil, como Pix, CPF, reais, SUS ou marcas brasileiras). Quando citar dinheiro, use dolares (US$).
-- Nome e copy sem cara de leitura tambem em espanhol: nunca use guia, guía, ebook, e-book, libro, lectura, leer, paginas, páginas ou capitulos/capítulos. Use metodo, plan, sistema, kit, protocolo, mapa, ruta, checklist.`;
+- Nome e copy sem cara de leitura tambem em espanhol: nunca use guia, guía, ebook, e-book, libro, lectura, leer, paginas, páginas ou capitulos/capítulos. Use metodo, plan, sistema, kit, protocolo, mapa, ruta, checklist. Isso vale tambem para todo o productContent, intro e closing.`;
 
 // Rede de segurança do título em espanhol, como withoutReadingWords faz no português.
 export function withoutReadingWordsEs(value: string) {

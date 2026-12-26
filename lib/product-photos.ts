@@ -2,6 +2,8 @@
 // (sem banco de terceiros), escolhidas pelo assunto. A escolha é sempre a mesma para o mesmo produto:
 // tela, PDF e arquivo editável mostram as mesmas fotos. Não chama IA e não tem custo por produto.
 
+import { isCreatedPhoto, photoTopics } from "@/lib/photo-topics";
+
 export type ProductPhoto = {
   id: string;
   subject: string;
@@ -75,11 +77,12 @@ const subjects: [string, RegExp][] = [
 
 const plain = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export type PhotoProduct = { title: string; subtitle: string; promise: string; productContent: { title: string; body: string; points?: string[] }[] };
+export type PhotoProduct = { photos?: string[]; title: string; subtitle: string; promise: string; productContent: { title: string; body: string; points?: string[] }[] };
 
 export function photoSubject(product: PhotoProduct) {
   const find = (value: string) => subjects.find(([, pattern]) => pattern.test(value))?.[0];
-  return find(plain(product.title)) || find(plain(`${product.subtitle} ${product.promise}`)) || "mesa";
+  // Assunto do título sem foto pronta (treino, beleza...) não vira outro só porque o subtítulo fala em vender ou comer.
+  return find(plain(product.title)) || (photoTopics.some((topic) => topic.match.test(plain(product.title))) && "mesa") || find(plain(`${product.subtitle} ${product.promise}`)) || "mesa";
 }
 
 // Refeição do produto pelo título; sem pista, vale qualquer foto de comida.
@@ -99,6 +102,14 @@ const MIN_PAGE_PHOTOS = 3;
 
 // Foto da capa e das folhas (null = folha sem foto). Nenhuma foto se repete no mesmo produto.
 export function pickProductPhotos(product: PhotoProduct): { cover: ProductPhoto; pages: (ProductPhoto | null)[] } {
+  // Fotos criadas para o assunto: a primeira é a capa; as outras se espalham pelas folhas.
+  const created = (Array.isArray(product.photos) ? product.photos : []).filter(isCreatedPhoto).slice(0, 4).map((id): ProductPhoto => ({ id, subject: "banco", match: /(?!)/, focus: 50 }));
+  if (created.length) {
+    const pages: (ProductPhoto | null)[] = product.productContent.map(() => null);
+    const inner = created.slice(1, 1 + pages.length);
+    inner.forEach((photo, index) => (pages[Math.floor((index * pages.length) / inner.length)] = photo));
+    return { cover: created[0], pages };
+  }
   const subject = photoSubject(product);
   // "mesa" é a reserva neutra (papel, caneta, café): serve para qualquer assunto que ainda não tem foto própria.
   // Se o produto também fala de vender ou cobrar, as fotos de trabalho entram nas folhas.
@@ -141,4 +152,4 @@ export function pickProductPhotos(product: PhotoProduct): { cover: ProductPhoto;
   return { cover, pages };
 }
 
-export const productPhotoPath = (id: string) => `/produto/fotos/${id}.jpg`;
+export const productPhotoPath = (id: string) => (isCreatedPhoto(id) ? `/api/produto-foto/${id}` : `/produto/fotos/${id}.jpg`);

@@ -1,330 +1,531 @@
 {
- "title": "Plano de Marmitas da Semana: 14 Receitas em 2 Horas no Domingo",
- "subtitle": "Método prático para comer melhor no almoço e no jantar, gastar menos e cozinhar só uma vez por semana",
- "promise": "Organizar a cozinha no domingo e ter 14 marmitas saudáveis prontas para almoço e jantar de segunda a domingo, sem cozinhar todos os dias.",
- "modules": [
-  "Organização da semana e lista de compras",
-  "Ordem de preparo do domingo em 2 horas",
-  "Receitas de almoço e jantar com rendimento e tempo",
-  "Congelamento, descongelamento e conservação",
-  "Montagem e padronização das marmitas",
-  "Rotina de reposição e ajustes para a semana seguinte"
- ],
- "productContent": [
-  {
-   "title": "Antes de começar: separe o domingo e o espaço",
-   "body": "Reserve cerca de duas horas no domingo, de preferência em um horário em que você não tenha outras tarefas. Antes de acender o fogão, retire da bancada tudo que não será usado e deixe à mão panelas, facas, tábua, recipientes de vidro ou plástico próprios para micro-ondas e para freezer, além de papel-alumínio e canetinha para etiquetar.\n\nTenha também uma balança de cozinha ou use copos medidores para padronizar as porções. Marmitas com quantidades parecidas ficam mais fáceis de organizar no freezer e de consumir ao longo da semana.",
-   "task": "Separe panelas, tábua, facas, recipientes e canetinha antes de começar a preparar qualquer receita.",
-   "points": [
-    "Reserve cerca de duas horas sem interrupções",
-    "Confira se há espaço no freezer e na geladeira",
-    "Separe recipientes com tampa e etiquetas"
-   ],
-   "tip": "Lave e seque os recipientes antes de usar. Umidade acelera a formação de gelo e a perda de qualidade no freezer.",
-   "table": {
-    "columns": [
-     "Item",
-     "Quantidade",
-     "Uso"
-    ],
-    "rows": [
-     [
-      "Recipientes com tampa",
-      "14",
-      "Uma marmita por receita"
-     ],
-     [
-      "Etiquetas ou canetinha",
-      "1 conjunto",
-      "Nome da receita e data"
-     ],
-     [
-      "Balança de cozinha",
-      "1",
-      "Porções padronizadas"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Lista de compras da semana",
-   "body": "Monte a lista antes de ir ao mercado e organize por seção: hortifrúti, açougue ou congelados, mercearia e laticínios. Assim você percorre o mercado uma vez só e evita compras por impulso. Priorize ingredientes que aparecem em mais de uma receita, como cebola, alho, tomate, arroz e feijão, porque eles reduzem o custo e o desperdício.\n\nAntes de fechar a lista, confira o que já tem em casa. Quantidades que sobraram da semana anterior podem entrar nas receitas e diminuir a compra.",
-   "task": "Liste os ingredientes do cardápio agrupados por seção do mercado e risque o que já tem em casa.",
-   "points": [
-    "Agrupe por hortifrúti, carnes, mercearia e laticínios",
-    "Some ingredientes repetidos entre as receitas",
-    "Compre legumes da estação, geralmente mais baratos e frescos"
-   ],
-   "example": "Se três receitas usam cebola e alho, some tudo em uma única linha da lista para comprar a quantidade certa de uma vez.",
-   "table": {
-    "columns": [
-     "Seção",
-     "Itens típicos",
-     "Observação"
-    ],
-    "rows": [
-     [
-      "Hortifrúti",
-      "Cebola, alho, tomate, cenoura, brócolis",
-      "Compre o que vai usar em 5 a 6 dias"
-     ],
-     [
-      "Carnes",
-      "Frango, carne moída, ovos",
-      "Separe porções por receita antes de congelar"
-     ],
-     [
-      "Mercearia",
-      "Arroz, feijão, massa integral, azeite",
-      "Confira a validade"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Ordem de preparo do domingo",
-   "body": "O segredo das duas horas é começar pelo que demora para cozinhar e deixar o cozimento em paralelo. Coloque o arroz e o feijão para cozinhar primeiro, enquanto você corta os legumes. Depois, asse ou cozinhe a proteína no forno ou na panela e finalize os refogados no último momento.\n\nNão deixe cozinhar tudo ao mesmo tempo sem controle. Use duas bocas do fogão e o forno, e deixe um timer marcado para cada etapa principal. Essa organização mantém o ritmo e evita queimar alimentos.",
-   "task": "Siga a ordem: arroz e feijão primeiro, legumes em seguida, proteínas no forno e refogados por último.",
-   "points": [
-    "Minuto 0 a 15: colocar arroz e feijão para cozinhar e pré-aquecer o forno",
-    "Minuto 15 a 45: cortar legumes e assar as proteínas",
-    "Minuto 45 a 120: refogar, montar e resfriar as receitas"
-   ],
-   "tip": "Deixe as receitas esfriarem em temperatura ambiente por no máximo uma hora antes de guardar. Alimento quente dentro do recipiente cria condensação e pode alterar a textura.",
-   "table": {
-    "columns": [
-     "Horário",
-     "Etapa",
-     "Atenção"
-    ],
-    "rows": [
-     [
-      "0 a 15 min",
-      "Arroz e feijão no fogo; forno ligado",
-      "Feijão precisa de fogo baixo e tampa"
-     ],
-     [
-      "15 a 45 min",
-      "Legumes cortados; proteínas no forno",
-      "Vire as proteínas na metade do tempo"
-     ],
-     [
-      "45 a 120 min",
-      "Refogados, montagem e resfriamento",
-      "Esfrie antes de tampar"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Receitas de almoço da semana",
-   "body": "O almoço da semana tem sete receitas com proteína, carboidrato e legumes em proporção equilibrada. Cada receita rende uma marmita de cerca de 400 a 450 gramas. Padronize a porção: metade de legumes, um quarto de carboidrato e um quarto de proteína. Isso facilita montar as marmitas e manter a refeição completa.\n\nExemplos de combinações: frango assado com arroz integral e brócolis; carne moída refogada com purê de batata-doce e cenoura; ovo cozido com feijão e abobrinha refogada. Troque a proteína ou o legume da semana conforme o preço e a disponibilidade, mantendo a mesma proporção.",
-   "task": "Prepare as sete receitas de almoço seguindo as fichas de rendimento e tempo e pese cada porção de 400 gramas.",
-   "points": [
-    "Rendimento: 1 marmita de 400 a 450 g por receita",
-    "Tempo médio: 25 a 40 minutos por receita, em paralelo",
-    "Mantenha a proporção metade legumes, um quarto carboidrato, um quarto proteína"
-   ],
-   "example": "Frango assado com arroz integral e brócolis: asse 1 kg de peito de frango temperado com alho, limão e páprica; cozinhe o arroz integral e cozinhe o brócolis no vapor por 5 minutos.",
-   "table": {
-    "columns": [
-     "Dia",
-     "Receita",
-     "Rendimento"
-    ],
-    "rows": [
-     [
-      "Segunda",
-      "Frango assado com arroz integral e brócolis",
-      "1 marmita"
-     ],
-     [
-      "Terça",
-      "Carne moída com purê de batata-doce e cenoura",
-      "1 marmita"
-     ],
-     [
-      "Quarta",
-      "Ovo cozido com feijão e abobrinha refogada",
-      "1 marmita"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Receitas de jantar da semana",
-   "body": "O jantar pode ser mais leve, com menos carboidrato e mais legumes, sem perder a saciedade. Sete receitas de jantar complementam o cardápio: sopas de legumes com frango desfiado, omelete de forno com espinafre, tiras de carne com pimentão, wrap de frango com salada e outras opções que você monta com os mesmos ingredientes do almoço.\n\nReaproveitar ingredientes reduz o custo e a lista de compras. Frango, ovos, legumes e feijão aparecem em mais de uma receita, então o mercado fica mais simples. Varie o tempero para não enjoar: alho, cebola, cominho, orégano e limão mudam o sabor sem aumentar o custo.",
-   "task": "Prepare as sete receitas de jantar com as fichas de rendimento e congele as que serão consumidas após três dias.",
-   "points": [
-    "Rendimento: 1 marmita de 300 a 400 g por receita",
-    "Tempo médio: 20 a 35 minutos por receita",
-    "Use temperos variados para não repetir o sabor"
-   ],
-   "example": "Sopa de legumes com frango desfiado: refogue cebola e alho, adicione cenoura, abobrinha e 1 litro de caldo caseiro, cozinhe por 15 minutos e junte o frango já cozido.",
-   "table": {
-    "columns": [
-     "Dia",
-     "Receita",
-     "Rendimento"
-    ],
-    "rows": [
-     [
-      "Segunda",
-      "Sopa de legumes com frango desfiado",
-      "1 marmita"
-     ],
-     [
-      "Terça",
-      "Omelete de forno com espinafre",
-      "1 marmita"
-     ],
-     [
-      "Quarta",
-      "Tiras de carne com pimentão",
-      "1 marmita"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Como congelar e conservar com segurança",
-   "body": "Esfrie as receitas em temperatura ambiente por no máximo uma hora, depois leve à geladeira. Só congele quando estiver frio, para evitar que o freezer aqueça e prejudique outros alimentos. Feche as tampas, etiquete com o nome da receita e a data e coloque no freezer em uma única camada para congelar mais rápido.\n\nAs marmitas que serão consumidas nos próximos três dias podem ficar na geladeira. As demais vão para o freezer e podem ser consumidas em até 30 dias. Sopas e caldos aguentam bem o congelamento, enquanto ovos cozidos e alimentos muito úmidos perdem textura. Prefira congelar esses itens sem o ovo ou fazer ovos frescos na hora.",
-   "task": "Etiquete todas as marmitas com nome e data e separe as que vão para a geladeira das que vão para o freezer.",
-   "points": [
-    "Geladeira: consumo em até 3 dias",
-    "Freezer: consumo em até 30 dias",
-    "Não congele alimentos ainda quentes"
-   ],
-   "tip": "Coloque a data do preparo na etiqueta. Assim você consome primeiro o que está há mais tempo no freezer.",
-   "table": {
-    "columns": [
-     "Tipo de marmita",
-     "Geladeira",
-     "Freezer"
-    ],
-    "rows": [
-     [
-      "Arroz, feijão e carnes",
-      "Até 3 dias",
-      "Até 30 dias"
-     ],
-     [
-      "Sopas e caldos",
-      "Até 3 dias",
-      "Até 3 meses"
-     ],
-     [
-      "Ovos cozidos e alimentos muito úmidos",
-      "Até 2 dias",
-      "Não recomendado"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Como descongelar sem comprometer a segurança",
-   "body": "O descongelamento correto evita crescimento de bactérias. Retire a marmita do freezer na noite anterior e deixe na geladeira, ou use o micro-ondas na função descongelar. Não deixe o alimento em temperatura ambiente por horas, porque é aí que as bactérias se multiplicam.\n\nAo aquecer no micro-ondas, mexa a comida na metade do tempo para distribuir o calor. Confira se o centro está bem quente antes de comer. Sopas podem ser aquecidas diretamente na panela, sempre até ferver. Não descongele e congele de novo o mesmo alimento.",
-   "task": "Transfira a marmita do freezer para a geladeira na véspera e aqueça até o centro ficar bem quente antes de consumir.",
-   "points": [
-    "Descongele na geladeira ou use a função descongelar do micro-ondas",
-    "Mexa na metade do tempo de aquecimento",
-    "Não recongele após descongelar"
-   ],
-   "example": "Na segunda à noite, retire a marmita de terça do freezer e deixe na geladeira. Na terça, aqueça no micro-ondas por 3 minutos, mexa e aqueça mais 1 minuto.",
-   "table": {
-    "columns": [
-     "Método",
-     "Tempo aproximado",
-     "Cuidado"
-    ],
-    "rows": [
-     [
-      "Geladeira",
-      "Véspera inteira",
-      "Mantenha em recipiente fechado"
-     ],
-     [
-      "Micro-ondas (descongelar)",
-      "5 a 10 minutos",
-      "Mexa na metade do tempo"
-     ],
-     [
-      "Panela (sopas)",
-      "10 a 15 minutos",
-      "Ferva antes de servir"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Montagem das marmitas",
-   "body": "Monte as marmitas com a mesma divisão para manter a refeição equilibrada e visualmente organizada. Coloque o carboidrato em um lado, a proteína em outro e os legumes ocupando metade do espaço. Deixe o molho ou o tempero separado quando ele puder empapar o arroz ou deixar a salada murcha.\n\nAntes de tampar, confira se a comida está fria. Feche bem e não encha até a borda, porque o aquecimento precisa de espaço para distribuir o calor. Marmitas com divisão em compartimentos facilitam esse processo.",
-   "task": "Monte cada marmita com metade de legumes, um quarto de carboidrato e um quarto de proteína, deixando o molho separado.",
-   "points": [
-    "Metade do recipiente com legumes",
-    "Um quarto com carboidrato e um quarto com proteína",
-    "Não encha até a borda"
-   ],
-   "tip": "Use um recipiente com divisórias para separar carboidrato, proteína e legumes. Ele deixa as porções iguais e evita que os alimentos se misturem."
-  },
-  {
-   "title": "Erros comuns que atrapalham o plano",
-   "body": "O erro mais frequente é cozinhar demais numa única receita e acabar enjoando da mesma comida. Outro erro é comprar além do necessário, o que gera desperdício. Também é comum esquecer de etiquetar as marmitas, o que faz o freezer virar um lugar de dúvidas e comida esquecida.\n\nDeixar o preparo para o último minuto também atrapalha. Se o domingo fica apertado, a tendência é cortar etapas e pular o resfriamento correto. Separe os ingredientes antes de começar e ajuste a quantidade de receitas caso o tempo seja menor do que o previsto.",
-   "task": "Revise a lista de compras e as etiquetas antes do domingo para evitar os erros mais comuns.",
-   "points": [
-    "Não compre ingredientes que não estão no cardápio",
-    "Etiquete tudo ao final de cada receita",
-    "Ajuste o número de receitas se o tempo for curto"
-   ],
-   "example": "Se sobrar tempo, prepare duas receitas a menos e congele metade do rendimento. Assim você mantém a rotina sem sobrecarregar o domingo."
-  },
-  {
-   "title": "Checklist final do domingo",
-   "body": "Antes de encerrar o preparo, faça uma conferência rápida. Verifique se todas as 14 marmitas estão embaladas, etiquetadas com nome e data, separadas entre geladeira e freezer e com a montagem correta. Limpe a cozinha no fim para começar a semana com tudo organizado.\n\nDepois, registre na tabela de controle o que foi preparado e o que sobrou de cada ingrediente. Essa anotação ajuda a ajustar a lista de compras da próxima semana e a reduzir desperdício com o tempo.",
-   "task": "Confira as 14 marmitas, preencha a tabela de controle e registre o que precisa ser ajustado na próxima compra.",
-   "points": [
-    "14 marmitas embaladas e etiquetadas",
-    "Geladeira e freezer organizados por data",
-    "Tabela de controle preenchida"
-   ],
-   "table": {
-    "columns": [
-     "Verificação",
-     "Status",
-     "Observação"
-    ],
-    "rows": [
-     [
-      "Marmitas de almoço prontas",
-      "Sim ou não",
-      "Quantidade: 7"
-     ],
-     [
-      "Marmitas de jantar prontas",
-      "Sim ou não",
-      "Quantidade: 7"
-     ],
-     [
-      "Cozinha limpa e lista de compras da próxima semana revisada",
-      "Sim ou não",
-      "Anote o que faltou ou sobrou"
-     ]
-    ]
-   }
-  },
-  {
-   "title": "Rotina da semana seguinte e ajustes",
-   "body": "Use a segunda-feira para revisar o que funcionou e o que precisa mudar. Se uma receita enjoou, troque o tempero ou a proteína. Se sobrou alimento, reduza a quantidade. Se faltou, aumente a porção. Esses ajustes simples tornam o plano mais seu a cada semana.\n\nCom o tempo, você pode alternar as receitas do cardápio e manter um ciclo de quatro ou cinco semanas, sem repetir o mesmo cardápio o tempo todo. A consistência é o que faz o plano funcionar, então o objetivo é repetir o domingo de preparo sem depender de motivação do dia.",
-   "task": "Escolha duas receitas para trocar na próxima semana e ajuste a quantidade de porções conforme o que sobrou.",
-   "points": [
-    "Troque uma proteína por outra da mesma faixa de preço",
-    "Ajuste a porção conforme o que sobrou",
-    "Repita o domingo como compromisso fixo"
-   ],
-   "tip": "Marque o horário do preparo do domingo na agenda do celular para ele virar compromisso fixo e não depender de lembrar."
-  }
- ],
- "format": "manual",
- "intro": "Cozinhar todo dia consome tempo, dinheiro e energia, e muita gente acaba pedindo delivery porque não sobrou nada pronto. Este plano foi montado para resolver isso de forma simples: você dedica cerca de duas horas no domingo e deixa 14 marmitas prontas para almoço e jantar da semana.\n\nTodas as receitas usam ingredientes de mercado comum, com preparo direto e poucos utensílios. Você vai seguir a ordem de preparo, congelar o que precisa e montar as marmitas sem improviso. Leia o plano uma vez antes do domingo e separe as compras na sexta ou no sábado.",
- "closing": "Repita o plano por algumas semanas e ajuste as receitas ao seu gosto e ao tamanho da sua fome. Quando o domingo virar rotina, o almoço e o jantar deixam de ser uma preocupação diária e passam a ser uma decisão já tomada."
+  "title": "Plano de Marmitas da Semana: 14 Receitas em 2 Horas no Domingo",
+  "subtitle": "Método prático para comer melhor no almoço e no jantar, gastar menos e cozinhar só uma vez por semana",
+  "promise": "Organizar a cozinha no domingo e ter 14 marmitas saudáveis prontas para almoço e jantar de segunda a domingo, sem cozinhar todos os dias.",
+  "modules": [
+    "Organização da semana e lista de compras",
+    "Ordem de preparo do domingo em 2 horas",
+    "Receitas de almoço e jantar com rendimento e tempo",
+    "Congelamento, descongelamento e conservação",
+    "Montagem e padronização das marmitas",
+    "Rotina de reposição e ajustes para a semana seguinte"
+  ],
+  "productContent": [
+    {
+      "title": "Antes de começar: separe o domingo e o espaço",
+      "body": "Reserve cerca de duas horas no domingo, de preferência em um horário em que você não tenha outras tarefas. Antes de acender o fogão, retire da bancada tudo que não será usado e deixe à mão panelas, facas, tábua, recipientes de vidro ou plástico próprios para micro-ondas e para freezer, além de papel-alumínio e canetinha para etiquetar.\n\nTenha também uma balança de cozinha ou use copos medidores para padronizar as porções. Marmitas com quantidades parecidas ficam mais fáceis de organizar no freezer e de consumir ao longo da semana.",
+      "task": "Separe panelas, tábua, facas, recipientes e canetinha antes de começar a preparar qualquer receita.",
+      "points": [
+        "Reserve cerca de duas horas sem interrupções",
+        "Confira se há espaço no freezer e na geladeira",
+        "Separe recipientes com tampa e etiquetas"
+      ],
+      "tip": "Lave e seque os recipientes antes de usar. Umidade acelera a formação de gelo e a perda de qualidade no freezer.",
+      "table": {
+        "columns": [
+          "Item",
+          "Quantidade",
+          "Uso"
+        ],
+        "rows": [
+          [
+            "Recipientes com tampa",
+            "14",
+            "Uma marmita por receita"
+          ],
+          [
+            "Etiquetas ou canetinha",
+            "1 conjunto",
+            "Nome da receita e data"
+          ],
+          [
+            "Balança de cozinha",
+            "1",
+            "Porções padronizadas"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Lista de compras da semana",
+      "body": "Monte a lista antes de ir ao mercado e organize por seção: hortifrúti, açougue ou congelados, mercearia e laticínios. Assim você percorre o mercado uma vez só e evita compras por impulso. Priorize ingredientes que aparecem em mais de uma receita, como cebola, alho, tomate, arroz e feijão, porque eles reduzem o custo e o desperdício.\n\nAntes de fechar a lista, confira o que já tem em casa. Quantidades que sobraram da semana anterior podem entrar nas receitas e diminuir a compra.",
+      "task": "Liste os ingredientes do cardápio agrupados por seção do mercado e risque o que já tem em casa.",
+      "points": [
+        "Agrupe por hortifrúti, carnes, mercearia e laticínios",
+        "Some ingredientes repetidos entre as receitas",
+        "Compre legumes da estação, geralmente mais baratos e frescos"
+      ],
+      "table": {
+        "columns": [
+          "Seção",
+          "Itens típicos",
+          "Observação"
+        ],
+        "rows": [
+          [
+            "Hortifrúti",
+            "Alho, cebola, tomate, cenoura, abobrinha, brócolis, batata, batata-doce, abóbora, couve, espinafre, vagem, repolho, pimentão, limão",
+            "Compre fresco no sábado"
+          ],
+          [
+            "Carnes e ovos",
+            "700 g de frango, 1 sobrecoxa, 420 g de carne moída, 130 g de carne em cubos, 120 g em tiras, 4 ovos",
+            "Separe por receita"
+          ],
+          [
+            "Mercearia",
+            "Arroz integral, feijão, macarrão integral, milho, molho de tomate, azeite e temperos",
+            "Confira o que já tem"
+          ],
+          [
+            "Laticínios",
+            "Requeijão, queijo branco e queijo ralado",
+            "Porções pequenas bastam"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Ordem de preparo do domingo",
+      "body": "O segredo das duas horas é começar pelo que demora para cozinhar e deixar o cozimento em paralelo. Coloque o arroz e o feijão para cozinhar primeiro, enquanto você corta os legumes. Depois, asse ou cozinhe a proteína no forno ou na panela e finalize os refogados no último momento.\n\nNão deixe cozinhar tudo ao mesmo tempo sem controle. Use duas bocas do fogão e o forno, e deixe um timer marcado para cada etapa principal. Essa organização mantém o ritmo e evita queimar alimentos.",
+      "task": "Siga a ordem: arroz e feijão primeiro, legumes em seguida, proteínas no forno e refogados por último.",
+      "points": [
+        "Minuto 0 a 15: colocar arroz e feijão para cozinhar e pré-aquecer o forno",
+        "Minuto 15 a 45: cortar legumes e assar as proteínas",
+        "Minuto 45 a 120: refogar, montar e resfriar as receitas"
+      ],
+      "tip": "Deixe as receitas esfriarem em temperatura ambiente por no máximo uma hora antes de guardar. Alimento quente dentro do recipiente cria condensação e pode alterar a textura.",
+      "table": {
+        "columns": [
+          "Horário",
+          "Etapa",
+          "Atenção"
+        ],
+        "rows": [
+          [
+            "0 a 15 min",
+            "Arroz e feijão no fogo; forno ligado",
+            "Feijão precisa de fogo baixo e tampa"
+          ],
+          [
+            "15 a 45 min",
+            "Legumes cortados; proteínas no forno",
+            "Vire as proteínas na metade do tempo"
+          ],
+          [
+            "45 a 120 min",
+            "Refogados, montagem e resfriamento",
+            "Esfrie antes de tampar"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Almoços de segunda a quinta",
+      "body": "Cada receita rende 1 marmita de 400 a 450 g. Use o arroz integral e o feijão que já estão cozidos da ordem de preparo do domingo.",
+      "task": "Prepare os quatro almoços e etiquete com o dia da semana.",
+      "points": [
+        "Metade do recipiente com legumes",
+        "O forno faz o frango enquanto a carne cozinha"
+      ],
+      "cards": [
+        {
+          "title": "Segunda: ovos cozidos, feijão e abobrinha",
+          "badge": "20 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "2 ovos",
+            "1 concha de feijão cozido",
+            "3 colheres (sopa) de arroz integral cozido",
+            "1 abobrinha pequena em rodelas",
+            "Alho, azeite, sal e orégano"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Cozinhe os ovos por 10 minutos e resfrie em água fria.",
+            "Refogue a abobrinha com alho e azeite por 4 minutos.",
+            "Monte com arroz, feijão, abobrinha e os ovos inteiros."
+          ],
+          "tip": "Guarde na geladeira e coma em até 2 dias. Ovo cozido não vai para o freezer."
+        },
+        {
+          "title": "Terça: carne moída com purê de batata-doce",
+          "badge": "30 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "120 g de carne moída",
+            "1 batata-doce média",
+            "Meia cenoura ralada",
+            "2 colheres (sopa) de cebola picada",
+            "1 colher (sopa) de molho de tomate, sal e cominho"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Cozinhe a batata-doce em pedaços por 15 minutos e amasse com sal.",
+            "Doure a cebola, junte a carne e refogue até secar a água.",
+            "Acrescente a cenoura, o molho e o cominho e cozinhe por 5 minutos."
+          ]
+        },
+        {
+          "title": "Quarta: frango assado, arroz integral e brócolis",
+          "badge": "35 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "120 g de peito de frango",
+            "4 colheres (sopa) de arroz integral cozido",
+            "1 xícara de brócolis",
+            "1 dente de alho e suco de meio limão",
+            "1 colher (chá) de azeite, sal e páprica"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Tempere o frango com alho, limão, páprica e sal.",
+            "Asse a 200 °C por 25 minutos, virando na metade, até não ficar rosado por dentro.",
+            "Cozinhe o brócolis no vapor por 5 minutos.",
+            "Monte com o arroz de um lado e regue com o azeite."
+          ]
+        },
+        {
+          "title": "Quinta: frango desfiado cremoso com milho",
+          "badge": "25 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "120 g de frango cozido e desfiado",
+            "2 colheres (sopa) de milho",
+            "2 colheres (sopa) de requeijão",
+            "4 colheres (sopa) de arroz integral cozido",
+            "1 xícara de vagem picada"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Refogue o frango com um fio de azeite e o milho por 3 minutos.",
+            "Desligue o fogo e misture o requeijão.",
+            "Cozinhe a vagem no vapor por 6 minutos e monte ao lado do arroz."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Almoços de sexta a domingo",
+      "body": "Estas três vão para o freezer no domingo. Descongele na geladeira na noite anterior.",
+      "task": "Prepare os três almoços e leve ao freezer assim que esfriarem.",
+      "points": [
+        "Deixe espaço até a borda",
+        "Carne e sobrecoxa cozinham sem precisar de você por perto"
+      ],
+      "cards": [
+        {
+          "title": "Sexta: carne de panela com legumes",
+          "badge": "40 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "130 g de carne em cubos (acém ou patinho)",
+            "1 batata pequena",
+            "Meia cenoura",
+            "Meio tomate e um quarto de cebola",
+            "Alho, louro, sal e pimenta-do-reino"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Doure a carne com alho e cebola na panela de pressão.",
+            "Junte o tomate, o louro e 1 xícara de água e cozinhe por 25 minutos na pressão.",
+            "Abra depois que a pressão sair, junte batata e cenoura e cozinhe por 10 minutos."
+          ]
+        },
+        {
+          "title": "Sábado: macarrão integral à bolonhesa",
+          "badge": "25 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "70 g de macarrão integral seco",
+            "100 g de carne moída",
+            "4 colheres (sopa) de molho de tomate",
+            "Meia abobrinha ralada",
+            "Alho, cebola, sal e manjericão"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Cozinhe o macarrão 2 minutos a menos do que manda a embalagem.",
+            "Refogue a carne com alho e cebola, junte a abobrinha e o molho e cozinhe por 8 minutos.",
+            "Misture o macarrão ao molho antes de guardar para não ressecar."
+          ]
+        },
+        {
+          "title": "Domingo: sobrecoxa assada com abóbora e couve",
+          "badge": "40 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "1 sobrecoxa sem pele",
+            "1 xícara de abóbora em cubos",
+            "1 xícara de couve fatiada",
+            "3 colheres (sopa) de feijão cozido",
+            "Alho, limão, azeite, sal e alecrim"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Tempere a sobrecoxa e a abóbora com alho, limão, alecrim e sal.",
+            "Asse as duas na mesma forma a 200 °C por 35 minutos.",
+            "Refogue a couve por 2 minutos e monte com o feijão."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Jantares de segunda a quinta",
+      "body": "Jantares mais leves, de 300 a 400 g, com os mesmos ingredientes do almoço.",
+      "task": "Prepare os quatro jantares e separe os da geladeira dos do freezer.",
+      "points": [
+        "Omelete fica na geladeira",
+        "Sopa e creme podem ser congelados"
+      ],
+      "cards": [
+        {
+          "title": "Segunda: sopa de legumes com frango",
+          "badge": "25 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "100 g de frango cozido e desfiado",
+            "Meia cenoura e meia abobrinha",
+            "1 batata pequena",
+            "Alho e cebola picados",
+            "400 ml de caldo caseiro ou água"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Refogue alho e cebola e junte os legumes em cubos.",
+            "Cubra com o caldo e cozinhe por 15 minutos.",
+            "Junte o frango, acerte o sal e ferva por mais 2 minutos."
+          ]
+        },
+        {
+          "title": "Terça: omelete de forno com espinafre",
+          "badge": "25 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "2 ovos",
+            "1 xícara de espinafre picado",
+            "2 colheres (sopa) de queijo branco",
+            "Meio tomate sem semente",
+            "Sal e orégano"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Bata os ovos com o sal e misture o resto.",
+            "Despeje em forma pequena untada.",
+            "Asse a 180 °C por 18 minutos, até firmar no centro."
+          ],
+          "tip": "Guarde na geladeira e coma em até 2 dias."
+        },
+        {
+          "title": "Quarta: tiras de carne com pimentão",
+          "badge": "20 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "120 g de carne em tiras",
+            "Meio pimentão em tiras",
+            "Um quarto de cebola em tiras",
+            "1 xícara de repolho fatiado",
+            "Alho, sal e 1 colher (chá) de azeite"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Aqueça bem a panela e doure a carne em duas levas.",
+            "Junte pimentão, cebola e alho e mexa por 4 minutos.",
+            "Refogue o repolho na mesma panela por 3 minutos."
+          ]
+        },
+        {
+          "title": "Quinta: creme de abóbora com carne moída",
+          "badge": "30 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "2 xícaras de abóbora em cubos",
+            "80 g de carne moída refogada",
+            "Alho e cebola picados",
+            "300 ml de água",
+            "Sal e noz-moscada"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Refogue alho e cebola, junte abóbora e água e cozinhe por 15 minutos.",
+            "Bata no liquidificador depois de amornar.",
+            "Sirva com a carne moída por cima."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Jantares de sexta a domingo",
+      "body": "Fecham a semana usando o frango, a carne e o feijão que já estão prontos.",
+      "task": "Prepare os três jantares, etiquete e confira se as 14 marmitas estão completas.",
+      "points": [
+        "Aproveite a mesma forma do almoço",
+        "Congele em camada única"
+      ],
+      "cards": [
+        {
+          "title": "Sexta: escondidinho de batata-doce com frango",
+          "badge": "30 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "1 batata-doce média",
+            "100 g de frango desfiado",
+            "2 colheres (sopa) de molho de tomate",
+            "1 colher (sopa) de queijo ralado",
+            "Sal e cheiro-verde"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Cozinhe e amasse a batata-doce com sal.",
+            "Misture o frango com o molho e o cheiro-verde.",
+            "Monte em camadas, cubra com o queijo e asse por 10 minutos."
+          ]
+        },
+        {
+          "title": "Sábado: caldo de feijão com couve",
+          "badge": "20 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "2 conchas de feijão cozido com caldo",
+            "1 xícara de couve em tiras finas",
+            "60 g de carne desfiada ou moída",
+            "Alho, cebola e louro",
+            "Sal e pimenta-do-reino"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Bata o feijão com 1 xícara de água.",
+            "Refogue alho, cebola e carne, junte o feijão e o louro e ferva por 8 minutos.",
+            "Acrescente a couve nos 2 minutos finais."
+          ]
+        },
+        {
+          "title": "Domingo: legumes assados com frango em cubos",
+          "badge": "35 min",
+          "aLabel": "Ingredientes",
+          "a": [
+            "120 g de peito de frango em cubos",
+            "Meia abobrinha, meia cenoura e meia cebola",
+            "1 xícara de brócolis",
+            "1 colher (sopa) de azeite",
+            "Sal, páprica e orégano"
+          ],
+          "bLabel": "Modo de preparo",
+          "b": [
+            "Corte tudo em pedaços do mesmo tamanho.",
+            "Tempere e espalhe na forma sem amontoar.",
+            "Asse a 200 °C por 25 minutos, mexendo na metade."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Como congelar e descongelar com segurança",
+      "body": "Esfrie as receitas em temperatura ambiente por no máximo uma hora, depois leve à geladeira. Só congele quando estiver frio, para evitar que o freezer aqueça e prejudique outros alimentos. Feche as tampas, etiquete com o nome da receita e a data e coloque no freezer em uma única camada para congelar mais rápido.\n\nO descongelamento correto evita crescimento de bactérias. Retire a marmita do freezer na noite anterior e deixe na geladeira, ou use o micro-ondas na função descongelar. Não deixe o alimento em temperatura ambiente por horas, porque é aí que as bactérias se multiplicam.",
+      "task": "Etiquete todas as marmitas com nome e data e separe as que vão para a geladeira das que vão para o freezer.",
+      "points": [
+        "Geladeira: consumo em até 3 dias",
+        "Freezer: consumo em até 30 dias",
+        "Não congele alimentos ainda quentes",
+        "Descongele na geladeira ou use a função descongelar do micro-ondas",
+        "Não recongele após descongelar"
+      ],
+      "tip": "Coloque a data do preparo na etiqueta. Assim você consome primeiro o que está há mais tempo no freezer.",
+      "table": {
+        "columns": [
+          "Tipo de marmita",
+          "Geladeira",
+          "Freezer"
+        ],
+        "rows": [
+          [
+            "Arroz, feijão e carnes",
+            "Até 3 dias",
+            "Até 30 dias"
+          ],
+          [
+            "Sopas e caldos",
+            "Até 3 dias",
+            "Até 30 dias"
+          ],
+          [
+            "Ovos cozidos e omelete",
+            "Até 2 dias",
+            "Não recomendado"
+          ]
+        ]
+      },
+      "example": "Na segunda à noite, retire a marmita de terça do freezer e deixe na geladeira. Na terça, aqueça no micro-ondas por 3 minutos, mexa e aqueça mais 1 minuto."
+    },
+    {
+      "title": "Montagem das marmitas",
+      "body": "Monte as marmitas com a mesma divisão para manter a refeição equilibrada e visualmente organizada. Coloque o carboidrato em um lado, a proteína em outro e os legumes ocupando metade do espaço. Deixe o molho ou o tempero separado quando ele puder empapar o arroz ou deixar a salada murcha.\n\nAntes de tampar, confira se a comida está fria. Feche bem e não encha até a borda, porque o aquecimento precisa de espaço para distribuir o calor. Marmitas com divisão em compartimentos facilitam esse processo.",
+      "task": "Monte cada marmita com metade de legumes, um quarto de carboidrato e um quarto de proteína, deixando o molho separado.",
+      "points": [
+        "Metade do recipiente com legumes",
+        "Um quarto com carboidrato e um quarto com proteína",
+        "Não encha até a borda"
+      ],
+      "tip": "Use um recipiente com divisórias para separar carboidrato, proteína e legumes. Ele deixa as porções iguais e evita que os alimentos se misturem."
+    },
+    {
+      "title": "Erros comuns que atrapalham o plano",
+      "body": "O erro mais frequente é cozinhar demais numa única receita e acabar enjoando da mesma comida. Outro erro é comprar além do necessário, o que gera desperdício. Também é comum esquecer de etiquetar as marmitas, o que faz o freezer virar um lugar de dúvidas e comida esquecida.\n\nDeixar o preparo para o último minuto também atrapalha. Se o domingo fica apertado, a tendência é cortar etapas e pular o resfriamento correto. Separe os ingredientes antes de começar e ajuste a quantidade de receitas caso o tempo seja menor do que o previsto.",
+      "task": "Revise a lista de compras e as etiquetas antes do domingo para evitar os erros mais comuns.",
+      "points": [
+        "Não compre ingredientes que não estão no cardápio",
+        "Etiquete tudo ao final de cada receita",
+        "Ajuste o número de receitas se o tempo for curto"
+      ],
+      "example": "Se sobrar tempo, prepare duas receitas a menos e congele metade do rendimento. Assim você mantém a rotina sem sobrecarregar o domingo."
+    },
+    {
+      "title": "Checklist final do domingo",
+      "body": "Antes de encerrar o preparo, faça uma conferência rápida. Verifique se todas as 14 marmitas estão embaladas, etiquetadas com nome e data, separadas entre geladeira e freezer e com a montagem correta. Limpe a cozinha no fim para começar a semana com tudo organizado.\n\nDepois, registre na tabela de controle o que foi preparado e o que sobrou de cada ingrediente. Essa anotação ajuda a ajustar a lista de compras da próxima semana e a reduzir desperdício com o tempo.",
+      "task": "Confira as 14 marmitas, preencha a tabela de controle e registre o que precisa ser ajustado na próxima compra.",
+      "points": [
+        "14 marmitas embaladas e etiquetadas",
+        "Geladeira e freezer organizados por data",
+        "Tabela de controle preenchida"
+      ],
+      "table": {
+        "columns": [
+          "Verificação",
+          "Status",
+          "Observação"
+        ],
+        "rows": [
+          [
+            "Marmitas de almoço prontas",
+            "Sim ou não",
+            "Quantidade: 7"
+          ],
+          [
+            "Marmitas de jantar prontas",
+            "Sim ou não",
+            "Quantidade: 7"
+          ],
+          [
+            "Cozinha limpa e lista de compras da próxima semana revisada",
+            "Sim ou não",
+            "Anote o que faltou ou sobrou"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Rotina da semana seguinte e ajustes",
+      "body": "Use a segunda-feira para revisar o que funcionou e o que precisa mudar. Se uma receita enjoou, troque o tempero ou a proteína. Se sobrou alimento, reduza a quantidade. Se faltou, aumente a porção. Esses ajustes simples tornam o plano mais seu a cada semana.\n\nCom o tempo, você pode alternar as receitas do cardápio e manter um ciclo de quatro ou cinco semanas, sem repetir o mesmo cardápio o tempo todo. A consistência é o que faz o plano funcionar, então o objetivo é repetir o domingo de preparo sem depender de motivação do dia.",
+      "task": "Escolha duas receitas para trocar na próxima semana e ajuste a quantidade de porções conforme o que sobrou.",
+      "points": [
+        "Troque uma proteína por outra da mesma faixa de preço",
+        "Ajuste a porção conforme o que sobrou",
+        "Repita o domingo como compromisso fixo"
+      ],
+      "tip": "Marque o horário do preparo do domingo na agenda do celular para ele virar compromisso fixo e não depender de lembrar."
+    }
+  ],
+  "format": "manual",
+  "intro": "Cozinhar todo dia consome tempo, dinheiro e energia, e muita gente acaba pedindo delivery porque não sobrou nada pronto. Este plano foi montado para resolver isso de forma simples: você dedica cerca de duas horas no domingo e deixa 14 marmitas prontas para almoço e jantar da semana.\n\nTodas as receitas usam ingredientes de mercado comum, com preparo direto e poucos utensílios. Você vai seguir a ordem de preparo, congelar o que precisa e montar as marmitas sem improviso. Veja o plano uma vez antes do domingo e separe as compras na sexta ou no sábado.",
+  "closing": "Repita o plano por algumas semanas e ajuste as receitas ao seu gosto e ao tamanho da sua fome. Quando o domingo virar rotina, o almoço e o jantar deixam de ser uma preocupação diária e passam a ser uma decisão já tomada."
 }

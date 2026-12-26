@@ -81,8 +81,15 @@ function blocksOf(block: DocumentBlock, t: (typeof texts)["pt"], style: "editori
   const body = paragraphs(block.body);
   if (body.length) blocks.push({ type: "paragraphs", items: body });
   if (block.entries?.length) blocks.push({ type: "entries", items: block.entries.map((entry) => ({ name: clean(entry.name), detail: clean(entry.detail), tag: clean(entry.tag) })) });
+  if (block.cards?.length) {
+    const list = (items?: string[]) => (items || []).map(clean).filter(Boolean);
+    blocks.push({
+      type: "cards",
+      items: block.cards.map((card) => ({ title: clean(card.title), badge: clean(card.badge), aLabel: clean(card.aLabel), a: list(card.a), bLabel: clean(card.bLabel), b: list(card.b), tip: clean(card.tip) })),
+    });
+  }
   const points = (block.points || []).map(clean).filter(Boolean);
-  if (points.length) blocks.push({ type: "points", title: t.points[style], items: points });
+  if (points.length) blocks.push({ type: "points", title: block.cards?.length ? t.points.catalogo : t.points[style], items: points });
   if (block.table?.columns?.length && block.table.rows?.length) {
     const { columns, rows } = block.table;
     blocks.push({ type: "table", columns: columns.map(clean), rows: rows.map((row) => columns.map((_, index) => clean(row[index]))) });

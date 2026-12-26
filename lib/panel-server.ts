@@ -1,7 +1,8 @@
 import { normalizeSalesExtras, salesCopyRules, salesExtrasJsonShape } from "@/lib/sales-page";
 import { spanishRules, type Market } from "@/lib/locale";
-import { adsJsonShape, buildProduct, normalizeAds, normalizeAiProduct, normalizeVideoScripts, productFormatFor, ProductResult, requestAiJson } from "@/lib/product-engine";
+import { adsJsonShape, buildProduct, normalizeAds, normalizeAiProduct, normalizeVideoScripts, productFormatFor, type ProductResult, requestAiJson } from "@/lib/product-engine";
 import { collectAdLibraryTrends, hasAdLibrarySource, isCollectionDay } from "@/lib/trend-ads";
+import { MAX_PROMISED, addCards, deliveredItems, matchPromise, normalizeCards, promisedItems } from "@/lib/product-promise";
 import { alignPackCount, blockedNicheReason, isPackNiche, packJsonShape, packRules } from "@/lib/pack";
 
 export type AccessStatus = "active" | "pending" | "refunded" | "expired" | "blocked";
@@ -638,6 +639,32 @@ export async function createProductForUser(userId: string, payload: ProductResul
   return project;
 }
 
+// Faltou item prometido no título: pede só os que faltam, uma vez. Se ainda faltar, o número do título baixa.
+async function completePromise(apiKey: string, product: ProductResult, spanish: boolean) {
+  const { count, noun } = promisedItems(product);
+  const missing = Math.min(count, MAX_PROMISED) - deliveredItems(product);
+  if (missing <= 0) return matchPromise(product);
+  try {
+    const written = product.productContent.flatMap((block) => (block.cards || []).map((card) => card.title));
+    const data = await requestAiJson(
+      apiKey,
+      `Voce completa produtos digitais ${spanish ? "em espanhol neutro da America Latina" : "em portugues do Brasil, com acentuacao correta"}. Retorne somente JSON valido.`,
+      `Produto: ${product.title}
+Promessa: ${product.promise}
+Partes do produto: ${product.productContent.map((block) => block.title).join("; ")}
+${written.length ? `Ja escritos (nao repita): ${written.join("; ")}` : ""}
+
+Escreva mais ${missing} ${noun}, completos, diferentes entre si e coerentes com o produto. Cada item: title, badge (ex.: "25 min"), aLabel e a (materiais ou ingredientes, 4 a 8 itens com quantidade), bLabel e b (3 a 5 passos curtos), tip opcional. Sem emojis, sem marcas e sem nome de pessoas.
+Retorne exatamente este JSON: {"cards":[{"title":"string","badge":"string","aLabel":"string","a":["string"],"bLabel":"string","b":["string"],"tip":"string"}]}`,
+      1500 + missing * 420,
+    );
+    return matchPromise(addCards(product, normalizeCards(data.cards, missing), noun));
+  } catch (error) {
+    console.warn("Itens prometidos não foram completados.", error instanceof Error ? error.message.slice(0, 200) : error);
+    return matchPromise(product);
+  }
+}
+
 export async function generateProductPayload(input: {
   niche: string;
   productType: string;
@@ -673,6 +700,11 @@ ${input.productBrief ? `\nBriefing validado da oportunidade:\n${input.productBri
 
 Regras para a entrega:
 - title e subtitle: nunca use guia, ebook, e-book, apostila, livro ou leitura (o comprador brasileiro associa a ter que ler e desiste). Use nomes de acao e resultado: metodo, plano, sistema, roteiro, kit, protocolo, mapa ou checklist.
+- Em NENHUM texto da entrega (productContent, intro, closing) chame o material de guia, ebook, apostila ou livro: diga metodo, plano ou kit.
+- ENTREGUE O QUE O TITULO PROMETE. Se title, subtitle ou promise dizem "14 receitas", productContent traz as 14 receitas escritas por inteiro, cada uma em um item de cards; "30 exercicios" = os 30 com execucao. Nunca resuma nem escreva "e outras opcoes". Nunca prometa mais de ${MAX_PROMISED} itens, mesmo que o nicho ou o briefing peca mais: use um numero menor no title, subtitle, promise, copy e salesPage, igual ao que esta escrito.
+- cards: use so para itens que o comprador conta um a um (receitas, exercicios, atividades, mensagens, modelos). Cada item: title, badge (ex.: "25 min"), aLabel e a (ex.: "Ingredientes", 4 a 8 itens com quantidade), bLabel e b (ex.: "Modo de preparo", 3 a 5 passos curtos), tip opcional. 3 ou 4 cards por bloco; bloco com cards tem body de 1 paragrafo curto e sem table. Sem itens contaveis, cards fica vazio.
+- Exemplos (example, tip, body): situacao pratica SEM nome de pessoa, cidade ou profissao que pareca depoimento de cliente real. Escreva "Quem compra o suco pronto todo dia pode trocar por...", nunca "Laura, de Bogota, notou que...".
+- photoTopic: o assunto do produto em 1 a 2 palavras genericas em portugues (ex.: "confeitaria", "violao", "pesca"). photoScenes: 4 cenas EM INGLES para fotos reais desse assunto (a primeira e a capa), com objetos, ambientes ou maos; sem rosto, sem crianca, sem texto, sem marca, sem livro e sem tela.
 - productBlueprint deve listar somente componentes do produto final entregue ao comprador. Nao inclua copy, pagina de vendas, landing page, checkout, anuncios, prompts ou bastidores comerciais.
 - productContent deve ter pelo menos 10 blocos praticos, com instrucoes concretas, passo a passo, criterios de seguranca/qualidade quando fizer sentido, erros comuns e acao final clara. O produto final em PDF nunca deve parecer curto.
 - Nao prometa ilustracao, planilha, tabela, video ou arquivo adicional se isso nao estiver descrito de forma executavel no conteudo.
@@ -702,14 +734,15 @@ Campos extras desta entrega em espanhol:
 }
 
 Retorne exatamente este formato JSON:
-{"title":"string","subtitle":"string","promise":"string","modules":["string"],"productBlueprint":["string"],"format":"editorial|manual|catalogo","intro":"string","closing":"string","productContent":[{"title":"string","body":"string","task":"string","points":["string"],"tip":"string opcional","example":"string opcional","table":{"columns":["string"],"rows":[["string"]]},"entries":[{"name":"string","detail":"string","tag":"string"}]}],"copyBlocks":{"hook":"string","headline":"string","bullets":["string"],"cta":"string"},"salesPage":{"headline":"string","subheadline":"string",${salesExtrasJsonShape},"sections":[{"title":"string","body":"string"}],"cta":"string"},"landingSections":["string"],"prompts":["string"]${spanish ? `,"resumoPt":"string",${adsJsonShape}` : ""}${isPack ? `,${packJsonShape}` : ""}}`,
-      (spanish ? 14000 : 12000) + (isPack ? 3000 : 0),
+{"title":"string","subtitle":"string","promise":"string","modules":["string"],"productBlueprint":["string"],"format":"editorial|manual|catalogo","intro":"string","closing":"string","productContent":[{"title":"string","body":"string","task":"string","points":["string"],"tip":"string opcional","example":"string opcional","table":{"columns":["string"],"rows":[["string"]]},"entries":[{"name":"string","detail":"string","tag":"string"}],"cards":[{"title":"string","badge":"string","aLabel":"string","a":["string"],"bLabel":"string","b":["string"],"tip":"string"}]}],"photoTopic":"string","photoScenes":["string"],"copyBlocks":{"hook":"string","headline":"string","bullets":["string"],"cta":"string"},"salesPage":{"headline":"string","subheadline":"string",${salesExtrasJsonShape},"sections":[{"title":"string","body":"string"}],"cta":"string"},"landingSections":["string"],"prompts":["string"]${spanish ? `,"resumoPt":"string",${adsJsonShape}` : ""}${isPack ? `,${packJsonShape}` : ""}}`,
+      (spanish ? 18000 : 16000) + (isPack ? 3000 : 0),
     );
     const product = alignPackCount({ ...normalizeAiProduct(spanish ? { ...data, language: "es" } : data, fallback), format });
     if (isPack && !product.pack) throw new Error("A IA não montou as artes do pack.");
 
     return {
-      product,
+      // Pack promete artes, que saem em imagem: não entra na conta dos itens escritos.
+      product: isPack ? product : await completePromise(apiKey, product, spanish),
       source: "automatic" as const,
     };
   } catch (error) {
@@ -1150,8 +1183,11 @@ function isExpired(status: AccessStatus, expiresAt: string | null) {
 }
 
 export class AccessError extends Error {
-  constructor(public status: AccessStatus) {
+  status: AccessStatus;
+
+  constructor(status: AccessStatus) {
     super("Acesso indisponivel.");
+    this.status = status;
   }
 }
 
