@@ -1,6 +1,6 @@
 // Dados da oferta do Método Gênio, usados na página de vendas, na página de links e no login.
 export const OFERTA = {
-  checkout: "https://chk.eduzz.com/ahuo24bq", // 16/11/2026: Eduzz (antes Cakto vfkrack_1203787)
+  checkout: "https://pay.cakto.com.br/vfkrack_1203787", // 26/12/2026: volta para a Cakto (Eduzz: ahuo24bq)
   precoDe: "497",
   preco: "297",
   gdm: "https://groupdigitalmedia.com.br/",
@@ -19,7 +19,7 @@ export const OFERTA = {
 // O webhook do painel grava 6 meses + 7 dias para essa oferta. Recusou → Pacote 7 produtos (R$ 27).
 export const DOWNSELL = {
   // 16/11/2026 (tarde): oferta de 6 meses R$ 197 criada na Eduzz (fsiw6pbj). Antes: Cakto 3d7v3st; de manhã apontou p/ a página do Pacote
-  checkout: "https://chk.eduzz.com/fsiw6pbj",
+  checkout: "https://pay.cakto.com.br/3d7v3st", // 26/12/2026: volta para a Cakto (Eduzz: fsiw6pbj)
   preco: "197",
   precoCheio: OFERTA.preco,
   pacote: OFERTA.pacote,
