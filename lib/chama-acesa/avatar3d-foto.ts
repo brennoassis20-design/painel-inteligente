@@ -1,5 +1,5 @@
 // Foto de perfil do avatar 3D (22/12): o servidor busca as camadas públicas, pinta e empilha (avatar3d.ts) e recorta a cabeça.
-import { camadas, compor, corCabelo, corPele, RECORTE_ROSTO, type Avatar3 } from "./avatar3d.ts";
+import { camadas, compor, RECORTE_ROSTO, type Avatar3 } from "./avatar3d.ts";
 
 const L = 512, A = 768;
 
@@ -12,7 +12,7 @@ export async function fotoAvatar3(a: Avatar3, origem: string): Promise<Buffer> {
     const { data } = await sharp(Buffer.from(await r.arrayBuffer())).resize(L, A).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return new Uint8Array(data);
   }));
-  const px = compor(ls, corPele(a), corCabelo(a));
+  const px = compor(ls, a);
   const lado = Math.round(L * RECORTE_ROSTO.lado);
   return sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: L, height: A, channels: 4 } })
     .extract({ left: Math.round(L * RECORTE_ROSTO.x), top: Math.round(A * RECORTE_ROSTO.y), width: lado, height: lado })

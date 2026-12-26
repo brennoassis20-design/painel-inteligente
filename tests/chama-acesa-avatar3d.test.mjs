@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import sharp from "sharp";
 import { BARBAS3, CABELOS3, camadas, compor, CORES_CABELO3, migrarAvatar, normalizarAvatar3, PADRAO3, PELES3, pintar, ROSTOS3, serializarAvatar3 } from "../lib/chama-acesa/avatar3d.ts";
 import { ROUPAS } from "../lib/chama-acesa/avatar.ts";
 import { aplicarAcao, estadoVazio } from "../lib/chama-acesa/regras.ts";
@@ -19,7 +20,7 @@ test("avatar 3D: toda peça de cada sexo tem a sua camada no /public", () => {
       ...Object.keys(CABELOS3[sexo]).map((cabelo) => ({ ...base, cabelo })),
       ...(sexo === "m" ? Object.keys(BARBAS3).map((barba) => ({ ...base, barba })) : []),
     ];
-    for (const a of casos) for (const p of camadas(a)) assert.ok(existsSync(PUB + p), `falta ${p}`);
+    for (const a of casos) for (const p of camadas(a)) assert.ok(existsSync(PUB + p.split("?")[0]), `falta ${p}`);
   }
 });
 
@@ -55,6 +56,17 @@ test("avatar 3D: pinta o verde de pele e o magenta/ciano de cabelo; roupa não m
   assert.deepEqual([...corpo.slice(12, 16)], [120, 40, 160, 255]); // roxo da roupa fica
   const cab = pintar(px(), PELES3.clara.cor, CORES_CABELO3.loiro.cor, true);
   for (const i of [4, 8]) assert.ok(cab[i] > cab[i + 2] && cab[i + 1] > cab[i + 2], "cabelo loiro");
-  const empilhado = compor([new Uint8Array([0, 0, 0, 255]), new Uint8Array([40, 180, 30, 0])], "#ffffff", "#000000");
+  const empilhado = compor([new Uint8Array([0, 0, 0, 255]), new Uint8Array([40, 180, 30, 0])], PADRAO3.m);
   assert.deepEqual([...empilhado], [0, 0, 0, 255]); // camada transparente não cobre
+});
+
+// 26/12: o Manto de viajante masculino foi ao ar com dois bonecos pequenos na mesma imagem.
+test("avatar 3D: toda roupa tem um boneco só, no tamanho e na posição das outras", async () => {
+  for (const sexo of ["m", "f"]) for (const roupa of Object.keys(ROUPAS).filter((k) => !ROUPAS[k].sexo || ROUPAS[k].sexo === sexo)) {
+    const { data } = await sharp(`${PUB}/chama-acesa/avatar/${sexo}/roupa-${roupa}.webp`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const cheia = (y) => { let n = 0; for (let x = 0; x < 512; x++) if (data[(y * 512 + x) * 4 + 3] > 128) n++; return n; };
+    const linhas = Array.from({ length: 768 }, (_, y) => y).filter((y) => cheia(y) > 0);
+    assert.ok(linhas[0] < 15 && linhas.at(-1) > 720, `${sexo}/${roupa}: altura ${linhas[0]} a ${linhas.at(-1)}`);
+    assert.ok(data[(60 * 512 + 255) * 4 + 3] > 200, `${sexo}/${roupa}: cabeça fora do centro`);
+  }
 });

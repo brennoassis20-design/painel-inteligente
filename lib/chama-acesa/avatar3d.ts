@@ -88,13 +88,18 @@ export const serializarAvatar3 = (a: Avatar3): Record<string, string> => ({ v: "
 export const ehAvatar3 = (x: unknown): boolean => Boolean(x && typeof x === "object" && String((x as Record<string, unknown>).v) === "3");
 
 export const PASTA_AVATAR = "/chama-acesa/avatar";
+/** Subir ao trocar qualquer imagem: o servidor e o aparelho guardam as camadas antigas pelo endereço. */
+export const VERSAO_CAMADAS = 2;
+/** Cabelos com uma parte atrás do pescoço (camada embaixo do corpo). */
+const CABELO_ATRAS: Record<Sexo, readonly string[]> = { m: ["cacheado"], f: [] };
+const temAtras = (a: Avatar3) => CABELO_ATRAS[a.sexo].includes(a.cabelo);
 /** Arquivos das camadas, de baixo para cima. */
 export function camadas(a: Avatar3): string[] {
-  const d = `${PASTA_AVATAR}/${a.sexo}`;
-  const l = [`${d}/roupa-${a.roupa}.webp`, `${d}/rosto-${a.rosto}.webp`];
-  if (a.sexo === "m" && a.barba !== "nenhuma") l.push(`${d}/barba-${a.barba}.webp`);
-  if (!(a.sexo === "m" && a.cabelo === "careca")) l.push(`${d}/cabelo-${a.cabelo}.webp`);
-  return l;
+  const l = temAtras(a) ? [`cabelo-${a.cabelo}-atras`] : [];
+  l.push(`roupa-${a.roupa}`, `rosto-${a.rosto}`);
+  if (a.sexo === "m" && a.barba !== "nenhuma") l.push(`barba-${a.barba}`);
+  if (!(a.sexo === "m" && a.cabelo === "careca")) l.push(`cabelo-${a.cabelo}`);
+  return l.map((n) => `${PASTA_AVATAR}/${a.sexo}/${n}.webp?v=${VERSAO_CAMADAS}`);
 }
 
 type Px = Uint8ClampedArray | Uint8Array;
@@ -102,8 +107,10 @@ type Px = Uint8ClampedArray | Uint8Array;
 export function empilhar(base: Px, ...cima: Px[]): Px {
   for (const c of cima) for (let i = 0; i < base.length; i += 4) {
     const a = c[i + 3] / 255; if (!a) continue;
-    for (let k = 0; k < 3; k++) base[i + k] = Math.round(base[i + k] * (1 - a) + c[i + k] * a);
-    base[i + 3] = Math.max(base[i + 3], c[i + 3]);
+    // O que está embaixo pesa pela própria opacidade: borda sobre o vazio não puxa para o preto.
+    const b = (base[i + 3] / 255) * (1 - a), t = a + b;
+    for (let k = 0; k < 3; k++) base[i + k] = Math.round((base[i + k] * b + c[i + k] * a) / t);
+    base[i + 3] = Math.round(t * 255);
   }
   return base;
 }
@@ -130,8 +137,9 @@ export function pintar(px: Px, pele: string, cabelo: string, comCabelo = true): 
 }
 
 /** Pinta cada camada (a roupa só na pele, para não tingir pedras roxas/azuis) e empilha. Resultado na 1ª camada. */
-export function compor(ls: Px[], pele: string, cabelo: string): Px {
-  ls.forEach((l, i) => pintar(l, pele, cabelo, i > 0));
+export function compor(ls: Px[], a: Avatar3): Px {
+  const roupa = temAtras(a) ? 1 : 0;
+  ls.forEach((l, i) => pintar(l, corPele(a), corCabelo(a), i !== roupa));
   return empilhar(ls[0], ...ls.slice(1));
 }
 

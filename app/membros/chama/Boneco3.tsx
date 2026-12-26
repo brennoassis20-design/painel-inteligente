@@ -3,7 +3,7 @@
 // Avatar 3D (22/12): monta o personagem no navegador a partir das camadas (avatar3d.ts) e mostra como imagem.
 // Corpo inteiro (roupa no corpo) ou só a cabeça (miniaturas de rosto, cabelo e barba e o cartão da loja).
 import { useEffect, useState } from "react";
-import { camadas, compor, corCabelo, corPele, RECORTE_ROSTO, type Avatar3 } from "@/lib/chama-acesa/avatar3d";
+import { camadas, compor, RECORTE_ROSTO, type Avatar3 } from "@/lib/chama-acesa/avatar3d";
 
 const L = 512, A = 768;
 const pixels = new Map<string, Promise<Uint8ClampedArray>>();
@@ -36,7 +36,7 @@ export async function imagemAvatar3(a: Avatar3, modo: "corpo" | "rosto", largura
   const ja = prontos.get(chave);
   if (ja) return ja;
   const ls = await Promise.all(camadas(a).map((u) => carregar(u).then((d) => new Uint8ClampedArray(d))));
-  const px = compor(ls, corPele(a), corCabelo(a)) as Uint8ClampedArray;
+  const px = compor(ls, a) as Uint8ClampedArray;
   const base = document.createElement("canvas");
   base.width = L; base.height = A;
   base.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(px), L, A), 0, 0);
