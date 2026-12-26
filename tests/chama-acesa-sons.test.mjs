@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
-import { CHAVE_SONS, lerSonsLigados, PASTA_SONS, prepararSons, salvarSonsLigados, SONS, tocarSom } from "../lib/chama-acesa/sons.ts";
+import { CHAVE_SONS, lerSonsLigados, PASTA_SONS, prepararSons, salvarSonsLigados, somDoToque, SONS, tocarSom } from "../lib/chama-acesa/sons.ts";
 
 const espera = () => new Promise((r) => setTimeout(r, 10));
 
@@ -45,4 +45,17 @@ test("liga e desliga; baixa uma vez só; falha de internet não quebra e tenta d
     tocarSom("mana"); await espera();
     assert.deepEqual([baixados, tocados], [2, 2]);
   } finally { delete globalThis.window; globalThis.fetch = fetchAntes; }
+});
+
+test("toque: cada tipo de botão tem o seu som; gravação e player ficam em silêncio", () => {
+  // Elemento falso: responde ao closest pelos seletores que ele "tem".
+  const el = (...tem) => { const e = { closest: (s) => (tem.some((t) => s.split(", ").includes(t)) ? e : null) }; return e; };
+  assert.equal(somDoToque(null), null);
+  assert.equal(somDoToque(el(".ch-nav")), null); // tocou fora de um botão
+  assert.equal(somDoToque(el("button")), "toque");
+  assert.equal(somDoToque(el("button", ".ch-btn-grande")), "principal");
+  assert.equal(somDoToque(el("button", ".ch-nav")), "aba");
+  assert.equal(somDoToque(el("button", ".ch-voltar")), "voltar");
+  assert.equal(somDoToque(el("button", ".ch-player")), null);
+  assert.equal(somDoToque(el("button", ".ch-grav")), null);
 });

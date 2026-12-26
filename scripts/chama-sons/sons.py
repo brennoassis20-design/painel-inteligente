@@ -74,4 +74,19 @@ def errado():
     m=Mix(.9); nota(m,'vpz',64,0,.5,.5); nota(m,'marimba',64,0,.45,.5); nota(m,'vpz',60,.16,.5,.6); nota(m,'marimba',60,.16,.45,.6); m.s(W('wood_hit',7),.16,.2); m.fim('errado',.65,.3)
 def compra():
     m=Mix(1.5); m.s('item_coins_01.ogg',0,.9,1); m.s('handleCoins.ogg',.05,.9); m.s('item_coins_03.ogg',.25,.7,1.1,pan=.3); corre(m,'marimba',[72,79],.2,.1,.2,.6); nota(m,'glock',96,.32,.2,1.1); nota(m,'glock',100,.4,.15,1.1); m.fim('compra',.82,.5)
+# --- toques de botao: curtos e baixos. Tres estilos; o escolhido vira toque/principal/aba/voltar
+def _toque(nome,inst,midis,dur,v,madeira,pico,passo=.0,rev=.1):
+    m=Mix(dur)
+    if madeira: m.s(W('wood_hit',madeira[0]),0,madeira[1],madeira[2],rev=.05,dur=.12)
+    for i,q in enumerate(midis): nota(m,inst,q,i*passo,v,dur*.85,rev=rev,fade=dur*.5)
+    m.fim(nome,pico,dur*.4,1.05)
+def madeira():
+    _toque('madeira_toque','marimba',[79],.2,.5,(4,.22,1.5),.3); _toque('madeira_principal','marimba',[72,79],.32,.5,(3,.35,1.15),.42,.045)
+    _toque('madeira_aba','marimba',[84],.18,.45,(6,.16,1.6),.28); _toque('madeira_voltar','marimba',[79,72],.26,.45,(7,.2,1.1),.3,.05)
+def cordas():
+    _toque('cordas_toque','vpz',[79],.24,.5,None,.3); _toque('cordas_principal','harpa',[72,79],.42,.5,(5,.12,1.2),.42,.05,.2)
+    _toque('cordas_aba','vpz',[84],.22,.5,None,.28); _toque('cordas_voltar','vpz',[79,72],.3,.5,None,.3,.06)
+def sininho():
+    _toque('sininho_toque','glock',[96],.3,.4,(6,.1,1.6),.22); _toque('sininho_principal','glock',[91,96],.45,.4,(6,.2,1.4),.32,.05,.2)
+    _toque('sininho_aba','glock',[100],.26,.4,None,.2); _toque('sininho_voltar','glock',[96,91],.38,.4,None,.22,.06)
 for f in (sys.argv[1:] or 'bauToque1 bauToque2 bauAbreA bauAbreB premio premioRaro mana chama conquista passo certo errado compra'.split()): globals()[f]()

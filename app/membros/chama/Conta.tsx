@@ -170,7 +170,7 @@ export function ContaTela({ armazem, codigo, linkConvite, textoConvite, onVoltar
         </div>
         <div className="ch-item">
           <span id="ch-rotulo-sons">Sons do app</span>
-          <div className="ch-segm" role="radiogroup" aria-labelledby="ch-rotulo-sons">
+          <div className="ch-segm" role="radiogroup" aria-labelledby="ch-rotulo-sons" data-sem-som>
             <button type="button" role="radio" aria-checked={sons} onClick={() => mudarSons(true)}>Ligados</button>
             <button type="button" role="radio" aria-checked={!sons} onClick={() => mudarSons(false)}>Desligados</button>
           </div>
