@@ -3,7 +3,6 @@
 // Telas do app no novo jeito de navegar (Opção B): topo com avatar, Hoje estilo Duolingo, Perfil, Metas e Jornada.
 import { useState } from "react";
 import type { Dia } from "@/lib/chama-acesa/dias";
-import type { DiaContinuo } from "@/lib/chama-acesa/continuo";
 import { codigoBonito, membroDesde, type MetaSemana } from "@/lib/chama-acesa/meta-semana";
 import { temAudio } from "@/lib/chama-acesa/audios";
 import { inicioSemana, NOME_JORNADA, somarDias, TOTAL_DIAS, type Check, type Estado, type StatusDia } from "@/lib/chama-acesa/regras";
@@ -78,7 +77,7 @@ type Passo = { id: Check | "ouvir"; nome: string; dica: string; icone: React.Rea
 
 /** Missão de hoje: os passos reais do dia e o botão "Começar" que leva ao primeiro passo pendente. */
 export function MissaoCard(p: {
-  atual: number; dia?: Dia | DiaContinuo; status: StatusDia; checks?: Partial<Record<Check, boolean>>; jejum: boolean;
+  atual: number; dia?: Dia; status: StatusDia; checks?: Partial<Record<Check, boolean>>; jejum: boolean;
   onPasso: (c: Check) => void; onJejum: (v: boolean) => void;
 }) {
   if (p.status === "amanha") {
@@ -350,7 +349,7 @@ export function JornadaTela(p: {
         </div>
         <div className="ch-etapa">
           <div className="eixo"><div className={`bola ${concl >= TOTAL_DIAS ? "agora" : "depois"}`}>{concl >= TOTAL_DIAS && <i />}</div><div className="fio" /></div>
-          <div className="tx"><b>Dias contínuos</b><small>{concl >= TOTAL_DIAS ? `Palavra do plano + oração + missão · dia ${p.atual}` : `Começam depois do dia ${TOTAL_DIAS}`}</small></div>
+          <div className="tx"><b>Dias contínuos</b><small>{concl >= TOTAL_DIAS ? `Devocional + oração + missão · dia ${p.atual}` : `Começam depois do dia ${TOTAL_DIAS}`}</small></div>
         </div>
         <div className="ch-etapa">
           <div className="eixo"><div className="bola depois" /></div>

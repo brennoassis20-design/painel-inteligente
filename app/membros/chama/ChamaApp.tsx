@@ -16,8 +16,8 @@ import { aplicarTemaNaPagina, lerLetra, lerTema, salvarLetra, salvarTema, type L
 import { CHAVE_ADIADO, CHAVE_METAS_VISTAS, cenaDeAbertura, deveComemorarMeta, diasSalvosPelaBrasa, lerMetasVistas, semanaDaTela, type DiaSemana } from "@/lib/chama-acesa/cenas";
 import type { Restauravel } from "@/lib/chama-acesa/regras";
 import { diasDasMetas, idEstudo, metaDoDia, metasAlcancadas, proximaMeta, type Meta } from "@/lib/chama-acesa/marcos";
-import { montarDiaContinuo, type DiaContinuo, type LeituraPlano } from "@/lib/chama-acesa/continuo";
-import { situacaoDoPlano } from "@/lib/chama-acesa/biblia-estudo";
+import { montarDiaContinuo } from "@/lib/chama-acesa/continuo";
+import { situacaoDoPlano, type LeituraDoDia } from "@/lib/chama-acesa/biblia-estudo";
 import { situacaoNaLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { posicaoDaReferencia, versiculosGuardados } from "@/lib/chama-acesa/pratica";
 import { Desafio } from "./Desafio";
@@ -37,7 +37,7 @@ import { compartilharCartao, gerarCartao, gerarPapelDeParede } from "@/lib/chama
 import { atualizarSelo, completouHoje } from "@/lib/chama-acesa/selo";
 import { tagLink } from "@/lib/membros-utm";
 import { iniciarMusica, lerSomLigado, pararMusica, prepararAudio, salvarSomLigado } from "@/lib/chama-acesa/musica-oracao";
-import { Biblia } from "./Biblia";
+import { Biblia, type PedidoBiblia } from "./Biblia";
 import { BatepapoTela, IrmaosTela } from "./Irmaos";
 import { Selo } from "./Chat";
 import { BauTela } from "./Bau";
@@ -151,7 +151,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   const [fresco, setFresco] = useState(false);
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>(cenaForcada?.tipo === "chat" ? "batepapo" : cenaForcada?.tipo === "irmaos" || cenaForcada?.tipo === "amigos" ? "comunidade" : cenaForcada?.tipo === "liga" ? "liga" : "hoje");
-  const [abrirEm, setAbrirEm] = useState<{ sigla: string; cap: number; versiculo: number; k: number } | null>(null);
+  const [abrirEm, setAbrirEm] = useState<PedidoBiblia | null>(null);
   const [vista, setVista] = useState<Vista>(cenaForcada ? (cenaForcada.tipo === "meta" ? { v: "meta", dia: cenaForcada.dia } : cenaForcada.tipo === "amigos" || cenaForcada.tipo === "chat" || cenaForcada.tipo === "irmaos" || cenaForcada.tipo === "liga" || cenaForcada.tipo === "bau" || cenaForcada.tipo === "avisos" || cenaForcada.tipo === "nome" ? { v: "abas" } : cenaForcada.tipo === "premium" ? { v: "pagamento" } : cenaForcada.tipo === "conta" ? { v: "conta" } : cenaForcada.tipo === "perfil" ? { v: "perfil" } : cenaForcada.tipo === "metas" ? { v: "metas" } : cenaForcada.tipo === "celebracao-dia" ? { v: "acendeu", r: { completouDia: 3, novasMedalhas: [], ganhouBrasa: false, xpGanho: 35 } } : { v: "passo", dia: 1, passo: "leu" }) : { v: "abas" });
   const [cena, setCena] = useState<CenaTela | null>(null);
   // Caixa-preta de erros: em que tela a pessoa estava (vai junto no registro do erro).
@@ -416,8 +416,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     if (visto > 0 || m > 100 || totalVersos >= 100) setVista((v) => (v.v === "abas" ? { v: "marcoVersos", n: m } : v));
   }, [totalVersos, amigosArmazem]);
 
-  // Depois do dia 21 a Palavra do dia é o capítulo do plano de leitura ativo (se houver): vem do armazém da Bíblia.
-  const [leitura, setLeitura] = useState<LeituraPlano | null>(null);
+  // Depois do dia 21, quem tem plano de leitura vê a leitura de hoje como complemento do devocional (vem do armazém da Bíblia).
+  const [leitura, setLeitura] = useState<LeituraDoDia | null>(null);
   const precisaLeitura = painel ? diaAtual(painel.estado) > TOTAL_DIAS : false;
   useEffect(() => {
     if (!precisaLeitura || !armazem.biblia) return;
@@ -426,7 +426,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
       .carregar()
       .then((b) => {
         const sit = b.estado.plano ? situacaoDoPlano(b.estado.plano, b.hoje) : null;
-        if (vivo) setLeitura(sit?.hoje ? { nome: sit.hoje.nome, plano: sit.plano.nome } : null);
+        if (vivo) setLeitura(sit?.hoje ?? null);
       })
       .catch(() => vivo && setLeitura(null));
     return () => {
@@ -486,18 +486,30 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     window.setTimeout(() => setAviso((a) => (a === t ? "" : a)), 3500);
   };
 
-  // Desafio da Palavra: toque num versículo do resultado abre a Bíblia do app nele.
-  const abrirVersiculo = async (ref: string) => {
+  // Abre a Bíblia do app no versículo (Desafio da Palavra e devocional). `voltarDia` = o "voltar" da Bíblia cai de novo no devocional deste dia.
+  const abrirVersiculo = async (ref: string, voltarDia?: number) => {
     try {
       if (!indiceBiblia) indiceBiblia = (await fetch("/chama-acesa/biblia/indice.json").then((r) => r.json())) as { sigla: string; nome: string; capitulos: number }[];
       const pos = posicaoDaReferencia(ref, indiceBiblia ?? []);
       if (!pos) return toast(`Não achei ${ref} na Bíblia do app.`);
-      setAbrirEm({ ...pos, k: Date.now() });
+      setAbrirEm({ ...pos, k: Date.now(), voltarDia });
       setAba("biblia");
       irPara({ v: "abas" });
     } catch {
       toast("Não deu para abrir a Bíblia agora. Confira a conexão e tente de novo.");
     }
+  };
+
+  /** Leitura do plano, a partir do devocional: abre direto no primeiro capítulo de hoje. */
+  const abrirLeitura = (l: LeituraDoDia, voltarDia: number) => {
+    setAbrirEm({ ...l.capitulos[0], k: Date.now(), voltarDia, plano: { dia: l.dia, caps: l.capitulos, nome: l.nome } });
+    setAba("biblia");
+    irPara({ v: "abas" });
+  };
+  const voltarAoDevocional = (dia: number) => {
+    setAbrirEm(null);
+    setAba("hoje");
+    irPara({ v: "passo", dia, passo: "leu" });
   };
 
   // Bancada (/membros/chama-dev): amigos de exemplo para testar a ofensiva com amigos.
@@ -536,8 +548,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   // O devocional narrado é Premium nas duas plataformas.
   const audioOk = premium;
   const billing = playBilling ?? playBillingLigado(process.env.NEXT_PUBLIC_CHAMA_PLAY_BILLING);
-  const conteudo = (n: number): DiaContinuo | Dia | undefined =>
-    n <= TOTAL_DIAS ? painel.dias.find((d) => d.dia === n) : montarDiaContinuo({ dia: n, missoes: painel.missoes ?? [], versiculos: painel.versiculos, leitura });
+  const conteudo = (n: number): Dia | undefined =>
+    n <= TOTAL_DIAS ? painel.dias.find((d) => d.dia === n) : montarDiaContinuo({ dia: n, missoes: painel.missoes ?? [], versiculos: painel.versiculos, dias: painel.dias });
   const atual = diaAtual(estado);
   const diasMetas = diasDasMetas(painel.marcos);
   // Tour: depois do carregamento e depois de qualquer tela de abertura (brasa/apagando); "Ver o tour de novo" força.
@@ -752,7 +764,9 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         passo={vista.passo}
         feito={Boolean(estado.checks[vista.dia]?.[vista.passo])}
         onVoltar={voltarAoDia}
-        onAbrirBiblia={() => { setAba("biblia"); irPara({ v: "abas" }); }}
+        onLerCapitulo={() => void abrirVersiculo(d.referencia, vista.dia)}
+        leitura={vista.dia > TOTAL_DIAS ? leitura : null}
+        onAbrirLeitura={(l) => abrirLeitura(l, vista.dia)}
         premium={audioOk}
         onPremium={() => irPara({ v: "pagamento" })}
         onConcluir={() => marcar(vista.dia, vista.passo)}
@@ -1070,7 +1084,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   }
 
   // ------------------------------------------------------------ abas
-  const irAba = (id: Aba) => { setAba(id); setFichaLiga(null); window.scrollTo({ top: 0 }); };
+  const irAba = (id: Aba) => { setAbrirEm(null); setAba(id); setFichaLiga(null); window.scrollTo({ top: 0 }); };
   const ABAS: { id: Aba; icone: IdAba; nome: string }[] = [
     { id: "hoje", icone: "hoje", nome: "Hoje" },
     { id: "biblia", icone: "biblia", nome: "Bíblia" },
@@ -1251,7 +1265,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         </section>
       )}
 
-      {aba === "biblia" && (<>{topo}<Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} linkConvite={linkConvite} /></>)}
+      {aba === "biblia" && (<>{topo}<Biblia biblia={armazem.biblia} onAtivarPush={onAtivarPush} abrirEm={abrirEm} onVoltarDevocional={voltarAoDevocional} linkConvite={linkConvite} /></>)}
 
       <nav className="ch-nav" aria-label="Seções do app">
         <div className="ch-nav-barra">
@@ -1349,7 +1363,7 @@ function Faixa({ tom, children, onFechar }: { tom: "brasa" | "apagou"; children:
   );
 }
 
-function Passo({ dia, passo, feito, onVoltar, onConcluir, onAbrirBiblia, premium, onPremium }: { premium: boolean; onPremium: () => void; dia: Dia | DiaContinuo; passo: Check; feito: boolean; onVoltar: () => void; onConcluir: () => void; onAbrirBiblia: () => void }) {
+function Passo({ dia, passo, feito, onVoltar, onConcluir, onLerCapitulo, leitura, onAbrirLeitura, premium, onPremium }: { premium: boolean; onPremium: () => void; dia: Dia; passo: Check; feito: boolean; onVoltar: () => void; onConcluir: () => void; onLerCapitulo: () => void; leitura: LeituraDoDia | null; onAbrirLeitura: (l: LeituraDoDia) => void }) {
   const [resta, setResta] = useState(passo === "orou" && !feito ? SEGUNDOS_ORACAO : 0);
   useEffect(() => {
     if (resta <= 0) return;
@@ -1388,9 +1402,15 @@ function Passo({ dia, passo, feito, onVoltar, onConcluir, onAbrirBiblia, premium
         <>
           <h1>{dia.titulo}</h1>
           <OuvirDevocional dia={dia.dia} premium={premium} onPremium={onPremium} />
-          {dia.versiculo ? <blockquote className="ch-versiculo">“{dia.versiculo}”<cite>{dia.referencia}</cite></blockquote> : <p className="ch-grande">{dia.referencia}</p>}
+          <blockquote className="ch-versiculo">“{dia.versiculo}”<cite>{dia.referencia}</cite></blockquote>
           {paragrafos(dia.reflexao).map((t, i) => <p key={i} className="ch-texto">{t}</p>)}
-          {"doPlano" in dia && dia.doPlano && <button type="button" className="ch-btn ch-btn-claro" onClick={onAbrirBiblia}>Abrir a Bíblia para ler</button>}
+          <button type="button" className="ch-link" onClick={onLerCapitulo}>Quer ler mais? Abrir o capítulo na Bíblia</button>
+          {leitura && (
+            <button type="button" className="ch-leitura-plano" onClick={() => onAbrirLeitura(leitura)}>
+              <span><small>Seu plano de leitura · {leitura.feito ? "lido hoje" : "hoje"}</small><b>{leitura.nome}</b></span>
+              <i aria-hidden="true">{leitura.feito ? "✓" : "›"}</i>
+            </button>
+          )}
         </>
       )}
       {passo === "orou" && (

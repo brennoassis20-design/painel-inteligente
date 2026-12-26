@@ -1,9 +1,10 @@
 import { OpError, areaUrl } from "@/lib/membros";
 import { withUser } from "@/lib/membros-http";
 import { acessoDoUsuario } from "@/lib/chama-acesa/acesso";
-import { carregarDias, carregarLigas, carregarMarcos, carregarMissoes, carregarVersiculos } from "@/lib/chama-acesa/conteudo-servidor";
+import { carregarAno, carregarDias, carregarLigas, carregarMarcos, carregarMissoes, carregarVersiculos } from "@/lib/chama-acesa/conteudo-servidor";
 import { amigosBrasaParaTela, amigosParaBrasa, codigoDe, carregarEstado, darBrasaAoAmigo, listarAmigos, premiarConvidador, salvarEstado } from "@/lib/chama-acesa/persistencia";
 import { pushParaUsuarios } from "@/lib/membros-avisos";
+import { janelaDoAno } from "@/lib/chama-acesa/continuo";
 import { diasLiberados, type Painel } from "@/lib/chama-acesa/painel";
 import { atualizarLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { carregarConta, membrosAtivos, salvarFotoAvatar, tirarFotoDoPerfil, type ContaGuardada } from "@/lib/chama-acesa/persistencia-conta";
@@ -24,7 +25,7 @@ import { idBauJuntos } from "@/lib/chama-acesa/juntos";
 import { ofensivasParaMarcos } from "@/lib/chama-acesa/ofensiva-amigos-servidor";
 import { pagarMarcos } from "@/lib/chama-acesa/ofensiva-amigos";
 import { concederBauAvulso, TAMANHO_MAX_ID_BAU, type Bau } from "@/lib/chama-acesa/bau";
-import { aplicarAcao, atualizarParaHoje, SORTEIOS_TOTAL, dataSP, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
+import { aplicarAcao, atualizarParaHoje, SORTEIOS_TOTAL, dataSP, diaAtual, horaSP, inicioSemana, registrarAcesso, type Acao, type Check, type Estado } from "@/lib/chama-acesa/regras";
 
 // Jornada do Chama Acesa na conta de cada pessoa. As regras (chama, brasa, um dia por dia, dia 4 só com compra, XP, liga)
 // rodam AQUI, no servidor, com o relógio de São Paulo; a tela só mostra. RLS: supabase/migrations/20261123_chama_acesa.sql.
@@ -67,7 +68,7 @@ async function rankingDaSemana(area: Area, user: User, conta: ContaGuardada, sem
 function painel(estado: Estado, hoje: string, user: User, area: Area, acesso: Awaited<ReturnType<typeof exigir>>, conta: ContaGuardada, ranking: RankingSemana, plataforma: Plataforma): Painel {
   const { dias, exemplo } = carregarDias();
   return {
-    estado, hoje, hora: horaSP(), pago: acesso.pago, dias: diasLiberados(dias, acesso.pago, plataforma), versiculos: carregarVersiculos(), ligas: carregarLigas(),
+    estado, hoje, hora: horaSP(), pago: acesso.pago, dias: [...diasLiberados(dias, acesso.pago, plataforma), ...janelaDoAno(carregarAno(), diaAtual(estado))], versiculos: carregarVersiculos(), ligas: carregarLigas(),
     semente: user.id, nome: primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name) === "Membro" ? "Você" : primeiroNome(conta.nomeExibicao || conta.nomeAuth || user.name),
     semNome: !temNomeUtil(conta.nomeExibicao, conta.nomeAuth, user.name),
     perfil: { foto: conta.foto, mostrarNoRanking: conta.mostrarNoRanking, plano: acesso.plano }, ranking: ranking.real, outrosReais: ranking.outros, codigo: codigoDe(user.id), conviteBase: `${areaUrl(area)}/gratis`,

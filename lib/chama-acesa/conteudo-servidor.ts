@@ -1,6 +1,7 @@
 // Só no servidor: lê os JSON de conteúdo (escritos pelo Brenno). Se o arquivo real não existir, usa o .exemplo.json.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { PRIMEIRO_DIA_CONTINUO, ULTIMO_DIA_DO_ANO } from "./continuo";
 import { normalizarDias, type Dia } from "./dias";
 import { normalizarMarcos, type Meta } from "./marcos";
 import { normalizarLigas, type ConfigLigas } from "./ligas";
@@ -24,8 +25,17 @@ function com<T>(real: string, exemplo: string, normalizar: (x: unknown) => T, va
 }
 
 export function carregarDias(): { dias: Dia[]; exemplo: boolean } {
-  const { dados, exemplo } = com("dias.json", "dias.exemplo.json", normalizarDias, (v) => !v.length);
+  const { dados, exemplo } = com("dias.json", "dias.exemplo.json", (x) => normalizarDias(x), (v) => !v.length);
   return { dias: dados, exemplo };
+}
+
+let anoGuardado: Dia[] | null = null;
+/** Devocionais dos dias 22 a 365 (dias-ano.json, gerado por scripts/chama-devocional/juntar.mjs). Lido uma vez por processo. */
+export function carregarAno(): Dia[] {
+  if (anoGuardado) return anoGuardado;
+  const dias = normalizarDias(lerJson("dias-ano.json"), PRIMEIRO_DIA_CONTINUO, ULTIMO_DIA_DO_ANO);
+  if (dias.length) anoGuardado = dias; // leitura que falhou não fica guardada
+  return dias;
 }
 
 export function carregarVersiculos(): Versiculo[] {

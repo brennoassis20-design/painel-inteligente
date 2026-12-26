@@ -1,4 +1,4 @@
-// Formato do conteúdo dos 21 dias (arquivo lib/chama-acesa/dias.json, escrito pelo Brenno).
+// Formato dos devocionais: dias.json (jornada, dias 1 a 21) e dias-ano.json (dias 22 a 365).
 export interface Dia {
   dia: number;
   titulo: string;
@@ -14,12 +14,12 @@ export interface Dia {
 const texto = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** Aceita o JSON cru e devolve só dias válidos, ordenados e sem repetir. */
-export function normalizarDias(cru: unknown): Dia[] {
+export function normalizarDias(cru: unknown, de = 1, ate = 21): Dia[] {
   if (!Array.isArray(cru)) return [];
   const mapa = new Map<number, Dia>();
   for (const item of cru as Record<string, unknown>[]) {
     const dia = Number(item?.dia);
-    if (!Number.isInteger(dia) || dia < 1 || dia > 21) continue;
+    if (!Number.isInteger(dia) || dia < de || dia > ate) continue;
     mapa.set(dia, {
       dia,
       titulo: texto(item.titulo),

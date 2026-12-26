@@ -14,6 +14,7 @@ import { aleatorio, atualizarLiga, gerarBots, xpDoBot, type ConfigLigas } from "
 import { MINIMO_PADRAO, rankingReal, type MembroRanking } from "./ranking.ts";
 import { escolherTexto, montarMensagem, perfilDeEstado, preencher, type Mensagem, type Texto, type Tipo } from "./lembretes.ts";
 import { diasDasMetas, marcosLiberados, type Meta } from "./marcos.ts";
+import { janelaDoAno } from "./continuo.ts";
 import { diasLiberados, type Painel } from "./painel.ts";
 import type { GratidaoChama } from "./premium.ts";
 import type { Plataforma } from "./plataforma.ts";
@@ -22,7 +23,7 @@ import type { OfertasChama } from "./precos.ts";
 import type { Versiculo } from "./pratica.ts";
 import { maxBrasasDoPlano } from "./talentos.ts";
 import type { PremioMana } from "./mana.ts";
-import { aplicarAcao, atualizarParaHoje, diffDias, dataSP, estadoVazio, horaSP, inicioSemana, premiarConvite, registrarAcesso, somarDias, somarXp, XP, type Acao, type Estado, type Medalha } from "./regras.ts";
+import { aplicarAcao, atualizarParaHoje, diaAtual, diffDias, dataSP, estadoVazio, horaSP, inicioSemana, premiarConvite, registrarAcesso, somarDias, somarXp, XP, type Acao, type Estado, type Medalha } from "./regras.ts";
 
 export interface RespostaAcao extends Painel {
   completouDia: number | null;
@@ -119,7 +120,7 @@ interface Guardado {
   conta?: { nome: string; foto: string | null; mostrar: boolean };
 }
 
-export interface Conteudo { dias: Dia[]; versiculos: Versiculo[]; ligas: ConfigLigas; textos: Texto[]; marcos?: Meta[]; missoes?: string[] }
+export interface Conteudo { dias: Dia[]; /** Devocionais 22 a 365 (dias-ano.json). */ ano?: Dia[]; versiculos: Versiculo[]; ligas: ConfigLigas; textos: Texto[]; marcos?: Meta[]; missoes?: string[] }
 
 export interface ArmazemLocal extends Armazem {
   biblia: ArmazemBibliaLocal;
@@ -248,7 +249,7 @@ export function criarArmazemLocal(
     return rankingReal([...outros, eu], "eu", sem, c.ligas, opcoes.ligaRealMinimo ?? MINIMO_PADRAO);
   };
   const painel = (g: Guardado, c: Conteudo): Painel => ({
-    estado: g.estado, hoje: hojeDe(g), hora: horaSP(), pago: g.pago, dias: diasLiberados(c.dias, g.pago, opcoes.plataforma ?? "web"), versiculos: c.versiculos, ligas: c.ligas,
+    estado: g.estado, hoje: hojeDe(g), hora: horaSP(), pago: g.pago, dias: [...diasLiberados(c.dias, g.pago, opcoes.plataforma ?? "web"), ...janelaDoAno(c.ano ?? [], diaAtual(g.estado))], versiculos: c.versiculos, ligas: c.ligas,
     semNome: Boolean(g.conta) && !g.conta?.nome?.trim(), semente: SEMENTE_LOCAL, nome: g.conta?.nome ? primeiroNome(g.conta.nome) : "Você", perfil: { foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: contaDe(g).plano }, ranking: rankingLocal(g, c, hojeDe(g)), codigo: "dev12345", conviteBase: opcoes.conviteBase ?? "http://localhost:3000/membros/chama-dev",
     checkoutUrl: opcoes.checkoutUrl ?? null, ofertas: opcoes.ofertas ?? { vitalicioUrl: null, mensalUrl: null, parcelaVitalicio: null },
     marcos: marcosLiberados(c.marcos ?? [], g.estado.maior), missoes: c.missoes ?? [], oferta365Url: opcoes.oferta365Url ?? null, gratidao: opcoes.gratidao, plataforma: opcoes.plataforma ?? "web", exemplo: false,
@@ -360,6 +361,8 @@ export function criarArmazemLocal(
         chat.dev.zerar();
         if (nome === "nome") { this.simularHistorico(3); const gn = ler(); gn.conta = { nome: "", foto: null, mostrar: true }; gravar(gn); return; }
         if (nome === "audio") return;
+        // Devocional do ano: ?cena=devocional&n=40 abre com o dia 40 pronto para fazer.
+        if (nome === "devocional") { this.simularHistorico(n - 1); return; }
         if (nome === "gratis-dia5" || nome === "web-dia5" || nome === "android-premium" || nome === "android-em-breve") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
         if (nome === "amigos" || nome === "adicionar" || nome === "irmaos" || nome.startsWith("chat-")) {

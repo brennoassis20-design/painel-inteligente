@@ -26,6 +26,8 @@ interface Props {
   plano?: ContextoLeitura;
   versiculoInicial?: number;
   onAbrir: (p: Posicao, o?: AbrirOpcoes) => void;
+  /** Aberto a partir do devocional: o botão de voltar diz isso. */
+  doDevocional?: boolean;
   onVoltar: () => void;
   rodape: ReactNode;
   /** Link de convite da pessoa, para o rodapé de quem ela compartilha. */
@@ -35,7 +37,7 @@ interface Props {
 interface NotaEdicao { id?: string; vIni: number; vFim: number; texto: string; tema: string }
 
 /** Leitor do capítulo: toque nos versículos para selecionar (Nota, Destacar, Copiar, Enviar, Explicar), notas abaixo do versículo e "Li este capítulo". */
-export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte, painel, biblia, agir, toast, plano, versiculoInicial, onAbrir, onVoltar, rodape, linkConvite }: Props) {
+export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte, painel, biblia, agir, toast, plano, versiculoInicial, onAbrir, doDevocional, onVoltar, rodape, linkConvite }: Props) {
   const { sigla, cap } = posicao;
   const info = indice.find((l) => l.sigla === sigla);
   const estado = painel?.estado;
@@ -172,7 +174,7 @@ export function BibliaLeitor({ indice, posicao, versiculos, erro, fonte, onFonte
   return (
     <section className="ch-tela ch-biblia" style={sel.length ? { paddingBottom: 220 } : undefined}>
       <div className="ch-biblia-barra">
-        <button type="button" className="ch-link voltar" onClick={onVoltar}>‹ {plano ? "Planos" : info?.nome ?? "Livros"}</button>
+        <button type="button" className="ch-link voltar" onClick={onVoltar}>‹ {doDevocional ? "Voltar ao devocional" : plano ? "Planos" : info?.nome ?? "Livros"}</button>
         <div className="ch-biblia-fonte" role="group" aria-label="Tamanho da letra">
           <button type="button" onClick={() => onFonte(ajustarFonte(fonte, -1))} disabled={fonte === FONTES_BIBLIA[0]} aria-label="Diminuir a letra">A-</button>
           <button type="button" onClick={() => onFonte(ajustarFonte(fonte, 1))} disabled={fonte === FONTES_BIBLIA[FONTES_BIBLIA.length - 1]} aria-label="Aumentar a letra">A+</button>

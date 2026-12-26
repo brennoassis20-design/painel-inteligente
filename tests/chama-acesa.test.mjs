@@ -20,7 +20,7 @@ import { criarArmazemLocal } from "../lib/chama-acesa/armazem.ts";
 import { readFileSync } from "node:fs";
 import { completouHoje } from "../lib/chama-acesa/selo.ts";
 import { DIAS_METAS_PADRAO, diasDasMetas, ehMeta, marcosLiberados, metaDoDia, metasAlcancadas, normalizarMarcos, proximaMeta, temMeta } from "../lib/chama-acesa/marcos.ts";
-import { montarDiaContinuo, ORACOES_CONTINUAS } from "../lib/chama-acesa/continuo.ts";
+import { janelaDoAno, montarDiaContinuo, ORACOES_CONTINUAS } from "../lib/chama-acesa/continuo.ts";
 import { diasConcluidos, jornadaCompleta, MAX_DIA } from "../lib/chama-acesa/regras.ts";
 import { eduzz, kindDeContratoEduzz, statusDoAcesso } from "../lib/webhook-eduzz.ts";
 import { primeiroNome, validarNome, caminhoAvatar, podeMexerNoAvatar, validarAvatar, urlAvatar, BUCKET_AVATARES, MAX_FOTO_BYTES } from "../lib/chama-acesa/conta.ts";
@@ -991,20 +991,18 @@ test("lembretes: medalha_perto usa as metas sem teto de 21 e {meta} é o número
   assert.equal(m.corpo, "Mais um dia: meta de 70 dias, faltam 1.");
 });
 
-test("dia contínuo: Palavra do plano ativo; sem plano, versículo do dia; oração e missão que giram", () => {
+test("dia contínuo: mostra o devocional escrito; painel antigo sem ele cai num versículo com oração e missão que giram", () => {
   const missoes = lerJson("missoes.json");
   assert.ok(missoes.length >= 55);
   const versiculos = normalizarVersiculos(lerJson("versiculos.json"));
-  const com = montarDiaContinuo({ dia: 40, missoes, versiculos, leitura: { nome: "João 3", plano: "Evangelho em 30 dias" } });
-  assert.equal(com.doPlano, true);
-  assert.equal(com.referencia, "João 3");
-  assert.match(com.reflexao, /João 3/);
-  const sem = montarDiaContinuo({ dia: 40, missoes, versiculos, leitura: null });
-  assert.equal(sem.doPlano, false);
+  // com o devocional escrito, é ele que aparece
+  const ano = normalizarDias(lerJson("dias-ano.json"), 22, 365);
+  const escrito = montarDiaContinuo({ dia: 40, missoes, versiculos, dias: janelaDoAno(ano, 40) });
+  assert.deepEqual(escrito, ano.find((d) => d.dia === 40));
+  // painel antigo, sem o devocional: cai num versículo, nunca em tela vazia
+  const sem = montarDiaContinuo({ dia: 40, missoes, versiculos });
   assert.ok(sem.versiculo && sem.referencia);
-  assert.equal(com.missao, sem.missao);
-  assert.ok(missoes.includes(com.missao) && ORACOES_CONTINUAS.includes(com.oracao));
-  // estável no mesmo dia e variando de um dia para o outro
+  assert.ok(missoes.includes(sem.missao) && ORACOES_CONTINUAS.includes(sem.oracao));
   assert.equal(montarDiaContinuo({ dia: 40, missoes, versiculos }).missao, sem.missao);
   const distintas = new Set(Array.from({ length: 30 }, (_, i) => montarDiaContinuo({ dia: 22 + i, missoes, versiculos }).missao));
   assert.ok(distintas.size >= 25);

@@ -972,3 +972,10 @@ html:has(.ch), body:has(.ch) { overflow-x: clip; max-width: 100%; }
 .ch-sheet-topo { position: sticky; top: -20px; z-index: 2; margin: -20px 0 0; padding: 20px 0 8px; background: var(--ch-card); display: flex; }
 .ch-sheet-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 99px; border: 1px solid var(--ch-linha); background: transparent; color: inherit; font-weight: 700; font-size: 15px; }
 .ch-sheet-voltar svg { width: 20px; height: 20px; }
+
+/* Devocional: leitura do plano como complemento (abre direto no capítulo). */
+.ch-leitura-plano { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 14px 18px; border: 0; border-radius: 18px; background: var(--ch-card2); box-shadow: inset 0 0 0 1px var(--ch-linha); color: var(--ch-fg); font: inherit; text-align: left; cursor: pointer; }
+.ch-leitura-plano span { display: grid; gap: 2px; min-width: 0; }
+.ch-leitura-plano small { font-size: calc(14px * var(--ch-k, 1)); opacity: 0.8; }
+.ch-leitura-plano b { font-size: calc(17px * var(--ch-k, 1)); }
+.ch-leitura-plano i { font-style: normal; font-size: 24px; color: var(--ch-ouro); }
