@@ -105,3 +105,7 @@
 /* Aba Bate-papo: título e "+ Nova" na mesma linha. */
 .ch-chat-cab-aba { justify-content: space-between; }
 .ch-chat-cab-aba .ch-chat-nova { min-height: 44px; padding: 0 16px; width: auto; flex: none; }
+
+/* Lixeira ao lado de cada conversa. */
+.ch-chat-item { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 2px; }
+.ch-chat-excluir { width: 44px; height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--ch-suave); cursor: pointer; }

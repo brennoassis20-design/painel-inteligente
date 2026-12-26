@@ -278,3 +278,16 @@ test("busca local de amigos: nome sem acento ou código; vazio = todos", () => {
   assert.equal(filtrarAmigos(l, "").length, 2);
   assert.equal(filtrarAmigos(l, "xyz").length, 0);
 });
+
+import { conversaExcluida, corteExclusao } from "../lib/chama-acesa/chat.ts";
+test("excluir conversa: some até chegar mensagem nova e nunca leva junto o que a pessoa não viu", () => {
+  const a = "2026-12-26T10:00:00.123456+00:00", b = "2026-12-26T10:05:00.654321+00:00";
+  assert.equal(conversaExcluida(a, null), false);
+  assert.equal(conversaExcluida(a, a), true);
+  assert.equal(conversaExcluida(b, a), false);
+  assert.equal(conversaExcluida(null, a), true);
+  assert.equal(corteExclusao(a, b), a); // chegou outra que eu não vi: ela fica
+  assert.equal(corteExclusao("2099-01-01T00:00:00Z", b), b); // nunca além da última
+  assert.equal(corteExclusao("x", b), b);
+  assert.equal(corteExclusao(undefined, null), null);
+});

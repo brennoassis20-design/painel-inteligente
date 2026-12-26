@@ -57,7 +57,8 @@ export type AcaoChat =
   | { tipo: "enviar"; codigo: string; texto: string; cid: string }
   | { tipo: "marcarLida"; codigo: string }
   | { tipo: "denunciar"; codigo: string; mensagem?: string; motivo: MotivoDenuncia }
-  | { tipo: "apagarMinha"; mensagem: string };
+  | { tipo: "apagarMinha"; mensagem: string }
+  | { tipo: "excluirConversa"; codigo: string; ate?: string | null };
 
 export interface ArmazemChat {
   conversas(): Promise<ListaConversas>;
@@ -72,10 +73,21 @@ export interface ArmazemChat {
   marcarLida(codigo: string): Promise<void>;
   denunciar(p: { codigo: string; mensagem?: string; motivo: MotivoDenuncia }): Promise<void>;
   apagarMinha(mensagem: string): Promise<void>;
+  /** Some só para mim; volta se chegar mensagem nova. `ate` = `criado` da última mensagem que eu vi. */
+  excluirConversa(codigo: string, ate?: string | null): Promise<void>;
   naoLidas(): Promise<number>;
 }
 
 // ---------------------------------------------------------------- ordenação e não lidas
+
+/** Excluída por mim e sem nada novo depois. */
+export const conversaExcluida = (ultimaEm: string | null, limpaAte: string | null | undefined): boolean => Boolean(limpaAte) && (!ultimaEm || Date.parse(ultimaEm) <= Date.parse(limpaAte!));
+/** Até onde excluir: o que a pessoa viu, nunca além da última mensagem (o texto da data vai inteiro, com microssegundos). */
+export function corteExclusao(ate: unknown, ultimaEm: string | null): string | null {
+  const t = typeof ate === "string" && !Number.isNaN(Date.parse(ate)) ? ate : null;
+  if (!ultimaEm || !t) return ultimaEm ?? t;
+  return Date.parse(t) < Date.parse(ultimaEm) ? t : ultimaEm;
+}
 
 /** Mais recente primeiro; conversa sem mensagem vai para o fim. */
 export function ordenarConversas<T extends { ultimaEm: string | null }>(l: readonly T[]): T[] {

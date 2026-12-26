@@ -11,7 +11,7 @@ import {
 import { MAX_BASE64, checarLimiteMidia, caminhoMidia, podeEnviarMidia, previaMidia, textoPushMidia, caminhoDenuncia, validarMidia, type TipoMidia } from "./chat-midia";
 import { apagarArquivos, assinar, copiarArquivo, enviarArquivo } from "./chat-storage";
 import { inicioDiaSP } from "./chat-regra";
-import { contarNaoLidas, ordenarConversas, totalNaoLidas, type ConversaResumo, type ListaConversas, type MensagemChat, type PaginaMensagens, type PessoaChat } from "./chat";
+import { contarNaoLidas, conversaExcluida, corteExclusao, ordenarConversas, totalNaoLidas, type ConversaResumo, type ListaConversas, type MensagemChat, type PaginaMensagens, type PessoaChat } from "./chat";
 
 const enc = encodeURIComponent;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,14 +77,16 @@ async function resumos(eu: string, areaId: number, comPerfis: boolean): Promise<
   if (!vivas.length) return [];
   const ids = vivas.map((c) => c.id).join(",");
   const [lidas, outras, perfis] = await Promise.all([
-    supabaseRest<{ conversa_id: string; lida_ate: string }[]>(`/chama_chat_lidas?user_id=eq.${eu}&conversa_id=in.(${ids})&select=conversa_id,lida_ate`),
+    supabaseRest<{ conversa_id: string; lida_ate: string; limpa_ate: string | null }[]>(`/chama_chat_lidas?user_id=eq.${eu}&conversa_id=in.(${ids})&select=conversa_id,lida_ate,limpa_ate`),
     supabaseRest<{ conversa_id: string; autor: string; criado: string; apagada: boolean }[]>(`/chama_mensagens?conversa_id=in.(${ids})&autor=neq.${eu}&apagada=eq.false&select=conversa_id,autor,criado,apagada&order=criado.desc&limit=3000`),
     comPerfis ? perfisPorIds(vivas.map(outroDe), areaId) : Promise.resolve(new Map()),
   ]);
   const lidaAte = new Map(lidas.map((l) => [l.conversa_id, l.lida_ate]));
+  const limpaAte = new Map(lidas.map((l) => [l.conversa_id, l.limpa_ate]));
   return ordenarConversas(vivas.flatMap((c) => {
     const p = perfis.get(outroDe(c));
     if (comPerfis && !p) return [];
+    if (conversaExcluida(c.ultima_em, limpaAte.get(c.id))) return []; // excluída por mim e sem mensagem nova
     const nao = contarNaoLidas(outras.filter((m) => m.conversa_id === c.id), eu, lidaAte.get(c.id));
     return [{ id: c.id, com: p ? pessoaDe(p) : { codigo: "", nome: "", foto: null }, ultima: c.ultima_msg ? previaTexto(c.ultima_msg) : null, ultimaEm: c.ultima_em, ultimaMinha: c.ultima_autor === eu, naoLidas: Math.min(99, nao) }];
   }));
@@ -108,10 +110,13 @@ export async function mensagens(q: Quem, areaId: number, p: { codigo: string; de
   const base = { com: pessoaDe(alvo), conversa: conv?.id ?? null, podeEnviar: ok.ok, podeMidia: podeEnviarMidia(REGRA_CHAT, situacaoEnvio(q, conv)).ok, ...(ok.ok ? {} : { motivo: ok.motivo }), ...(ehGratis(q) ? { limite: situacaoLimite(await minhasEnviadas(q.id), Date.now(), true) } : {}) };
   if (!conv) return { ...base, itens: [], cursor: p.depois ?? null, maisAntigas: false };
   const valido = (t?: string | null) => (t && !Number.isNaN(Date.parse(t)) ? t : null);
+  // Excluí a conversa: só o que chegou depois disso existe para mim.
+  const limpa = (await supabaseRest<{ limpa_ate: string | null }[]>(`/chama_chat_lidas?conversa_id=eq.${conv.id}&user_id=eq.${q.id}&select=limpa_ate`))[0]?.limpa_ate;
+  const soNovas = limpa ? `&criado=gt.${enc(limpa)}` : "";
   const depois = valido(p.depois);
   const antes = valido(p.antes);
   const filtro = depois ? `&criado=gt.${enc(depois)}&order=criado.asc&limit=100` : `${antes ? `&criado=lt.${enc(antes)}` : ""}&order=criado.desc&limit=${PAGINA + 1}`;
-  const linhas = await supabaseRest<Linha[]>(`/chama_mensagens?conversa_id=eq.${conv.id}&select=${CAMPOS_MSG}${filtro}`);
+  const linhas = await supabaseRest<Linha[]>(`/chama_mensagens?conversa_id=eq.${conv.id}&select=${CAMPOS_MSG}${soNovas}${filtro}`);
   const maisAntigas = !depois && linhas.length > PAGINA;
   const pagina = depois ? linhas : linhas.slice(0, PAGINA).reverse();
   const urls = await assinarPagina(pagina);
@@ -208,6 +213,16 @@ export async function denunciar(eu: string, areaId: number, p: { codigo: string;
   // O caminho é sempre este (id da denúncia + tipo da mensagem): não precisa de coluna. Falhar a cópia nunca derruba a denúncia.
   const destino = criada?.[0]?.id && midia?.path && midia.mime ? caminhoDenuncia(criada[0].id, midia.mime) : null;
   if (destino && midia?.path) await copiarArquivo(midia.path, destino).catch((e) => console.error("chama-chat-denuncia-copia", e instanceof Error ? e.message.slice(0, 200) : e));
+}
+
+
+/** Exclui a conversa só para mim. `ate` = última mensagem que eu vi: se chegou outra no meio do caminho, ela não se perde. */
+export async function excluirConversa(eu: string, areaId: number, codigo: string, ate: unknown) {
+  const alvo = await perfilPorCodigo(codigo, areaId);
+  const conv = alvo ? await conversaDoPar(eu, alvo.user_id) : null;
+  if (!conv) throw new Error("Não encontramos essa conversa.");
+  const corte = corteExclusao(ate, conv.ultima_em) ?? new Date().toISOString();
+  await supabaseRest(`/chama_chat_lidas?on_conflict=conversa_id,user_id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ conversa_id: conv.id, user_id: eu, lida_ate: corte, limpa_ate: corte }) });
 }
 
 export async function apagarMinha(eu: string, mensagem: string) {

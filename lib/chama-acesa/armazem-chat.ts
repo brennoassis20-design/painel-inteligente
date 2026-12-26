@@ -5,7 +5,7 @@ import type { Chamada } from "./armazem.ts";
 import type { ArmazemAmigos } from "./amigos.ts";
 import { checarLimiteMidia, mimeBase, podeEnviarMidia, previaMidia, type TipoMidia } from "./chat-midia.ts";
 import { MENSAGEM_SEM_CHAT, REGRA_CHAT, checarLimiteEnvio, podeEnviarPorPremium, podeIniciarConversa, previaTexto, situacaoLimite, validarTexto, type InfoLimite } from "./chat-regra.ts";
-import { contarNaoLidas, ordenarConversas, totalNaoLidas, type ArmazemChat, type MensagemChat, type PaginaMensagens, type PessoaChat } from "./chat.ts";
+import { contarNaoLidas, conversaExcluida, corteExclusao, ordenarConversas, totalNaoLidas, type ArmazemChat, type MensagemChat, type PaginaMensagens, type PessoaChat } from "./chat.ts";
 
 export function criarChatRemoto(chamar: Chamada): ArmazemChat {
   const url = "/api/membros/chama-chat";
@@ -19,6 +19,7 @@ export function criarChatRemoto(chamar: Chamada): ArmazemChat {
     marcarLida: async (codigo) => { await chamar(url, { body: { acao: "marcarLida", codigo } }); },
     denunciar: async (p) => { await chamar(url, { body: { acao: "denunciar", codigo: p.codigo, mensagem: p.mensagem, motivo: p.motivo } }); },
     apagarMinha: async (mensagem) => { await chamar(url, { body: { acao: "apagarMinha", mensagem } }); },
+    excluirConversa: async (codigo, ate) => { await chamar(url, { body: { acao: "excluirConversa", codigo, ate } }); },
     naoLidas: async () => (await chamar<{ total: number }>(`${url}?o=naoLidas`)).total,
   };
 }
@@ -52,7 +53,7 @@ export function audioExemplo(seg = 23): string {
 // ---------------------------------------------------------------- local (bancada)
 
 interface MsgLocal { id: string; minha: boolean; texto: string; criado: string; apagada: boolean; tipo?: "foto" | "audio"; url?: string; mime?: string; duracao?: number; largura?: number; altura?: number }
-interface ConvLocal { id: string; codigo: string; criadaPorMim: boolean; criadaPremium: boolean; lidaAte: string | null; msgs: MsgLocal[] }
+interface ConvLocal { id: string; codigo: string; criadaPorMim: boolean; criadaPremium: boolean; lidaAte: string | null; limpaAte?: string | null; msgs: MsgLocal[] }
 interface Guardado { convs: ConvLocal[]; enviadas: number[]; denuncias: { codigo: string; mensagem?: string; motivo: string; criado: string }[]; midias?: number[] }
 type Mem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -119,6 +120,7 @@ export function criarChatLocal(chave: string, opcoes: { storage?: Mem; amigos: A
         const p = l.seguindo.find((x) => x.codigo === c.codigo);
         if (!p || p.relacao !== "amigos") return [];
         const u = c.msgs[c.msgs.length - 1];
+        if (conversaExcluida(u?.criado ?? null, c.limpaAte)) return [];
         return [{ id: c.id, com: { codigo: p.codigo, nome: p.nome, foto: p.foto }, ultima: u ? previaDe(u) : null, ultimaEm: u?.criado ?? null, ultimaMinha: Boolean(u?.minha), naoLidas: contarNaoLidas(c.msgs.map((m) => ({ autor: m.minha ? "eu" : "outro", criado: m.criado, apagada: m.apagada })), "eu", c.lidaAte) }];
       });
       return { itens: ordenarConversas(itens), naoLidasTotal: totalNaoLidas(itens), podeIniciar: podeIniciarConversa(REGRA_CHAT, premium()) };
@@ -127,7 +129,7 @@ export function criarChatLocal(chave: string, opcoes: { storage?: Mem; amigos: A
       const com = await amigoPorCodigo(codigo);
       const g = ler();
       const c = g.convs.find((x) => x.codigo === codigo);
-      let msgs = (c?.msgs ?? []).map(msgDe);
+      let msgs = (c?.msgs ?? []).filter((m) => !c?.limpaAte || m.criado > c.limpaAte).map(msgDe);
       let maisAntigas = false;
       if (depois) msgs = msgs.filter((m) => m.criado > depois);
       else {
@@ -203,6 +205,13 @@ export function criarChatLocal(chave: string, opcoes: { storage?: Mem; amigos: A
       if (!m || !m.minha) throw new Error("Só dá para apagar as suas mensagens.");
       m.apagada = true;
       m.url = undefined;
+      gravar(g);
+    },
+    async excluirConversa(codigo, ate) {
+      const g = ler();
+      const c = g.convs.find((x) => x.codigo === codigo);
+      if (!c) throw new Error("Não encontramos essa conversa.");
+      c.limpaAte = c.lidaAte = corteExclusao(ate, c.msgs[c.msgs.length - 1]?.criado ?? null) ?? new Date(agora()).toISOString();
       gravar(g);
     },
     async naoLidas() { return (await this.conversas()).naoLidasTotal; },

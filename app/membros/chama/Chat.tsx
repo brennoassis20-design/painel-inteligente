@@ -7,7 +7,7 @@ import { MAX_TEXTO, MOTIVOS_DENUNCIA, ROTULO_DENUNCIA, temLink, type MotivoDenun
 import { comSeparadores, juntarMensagens, hora, rotuloBadge, rotuloLista, type ArmazemChat, type ListaConversas, type MensagemChat, type PessoaChat } from "@/lib/chama-acesa/chat";
 import type { InfoLimite } from "@/lib/chama-acesa/chat-regra";
 import { Avatar } from "./Avatar";
-import { IconeBusca, IconeCadeado, IconeCamera, IconeEnvio, IconeMais, IconeMais3, IconeMicrofone, IconeVoltar } from "./Icones";
+import { IconeBusca, IconeCadeado, IconeCamera, IconeEnvio, IconeLixeira, IconeMais, IconeMais3, IconeMicrofone, IconeVoltar } from "./Icones";
 import { FotoCheia, FotoMiniatura, Gravador, PlayerAudio, prepararFoto, type FotoPronta } from "./ChatMidia";
 import { ACEITA_FOTO, type TipoMidia } from "@/lib/chama-acesa/chat-midia";
 import "./chat.css";
@@ -27,6 +27,16 @@ export function MensagensTela({ chat, amigos, onAbrir, onPremium, onMudou, onVer
   const [lista, setLista] = useState<ListaConversas | null>(null);
   const [erro, setErro] = useState("");
   const [nova, setNova] = useState(false);
+  const [excluindo, setExcluindo] = useState<ListaConversas["itens"][number] | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const excluir = async () => {
+    if (!excluindo) return;
+    setOcupado(true);
+    setErro("");
+    try { await chat.excluirConversa(excluindo.com.codigo, excluindo.ultimaEm); setLista(await chat.conversas()); onMudou(); } catch (e) { setErro(erroTxt(e)); }
+    setExcluindo(null);
+    setOcupado(false);
+  };
   useEffect(() => {
     let vivo = true;
     chat.conversas().then((l) => { if (vivo) { setLista(l); onMudou(); } }).catch((e) => vivo && setErro(erroTxt(e)));
@@ -53,17 +63,36 @@ export function MensagensTela({ chat, amigos, onAbrir, onPremium, onMudou, onVer
       {lista && lista.itens.length > 0 && (
         <ul className="ch-chat-lista" aria-label="Conversas">
           {lista.itens.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="ch-chat-item">
               <button type="button" className={`ch-chat-linha${c.naoLidas ? " nova" : ""}`} onClick={() => onAbrir(c.com.codigo)} aria-label={`Conversa com ${c.com.nome}${c.naoLidas ? `, ${c.naoLidas} não lidas` : ""}`}>
                 <Avatar nome={c.com.nome} foto={c.com.foto} tamanho={48} />
                 <span className="tx"><b>{c.com.nome}</b><small>{c.ultima ? `${c.ultimaMinha ? "Você: " : ""}${c.ultima}` : "Sem mensagens"}</small></span>
                 <span className="lado">{c.ultimaEm && <time dateTime={c.ultimaEm}>{rotuloLista(c.ultimaEm)}</time>}<Selo n={c.naoLidas} /></span>
               </button>
+              <button type="button" className="ch-chat-excluir" aria-label={`Excluir a conversa com ${c.com.nome}`} onClick={() => setExcluindo(c)}><IconeLixeira /></button>
             </li>
           ))}
         </ul>
       )}
+      {excluindo && (
+        <div className="ch-sheet" role="dialog" aria-modal="true" aria-label="Excluir conversa">
+          <div><ConfirmarExclusao nome={excluindo.com.nome} ocupado={ocupado} onNao={() => setExcluindo(null)} onSim={() => void excluir()} /></div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function ConfirmarExclusao({ nome, ocupado, onNao, onSim }: { nome: string; ocupado: boolean; onNao: () => void; onSim: () => void }) {
+  return (
+    <>
+      <b>Excluir a conversa com {nome}?</b>
+      <p className="ch-suave">Ela some só para você. {nome} continua com as mensagens. Se chegar uma nova, a conversa volta só com o que for novo.</p>
+      <div className="ch-am-linha-btn">
+        <button type="button" className="ch-btn ch-btn-claro" disabled={ocupado} onClick={onNao}>Cancelar</button>
+        <button type="button" className="ch-btn" disabled={ocupado} onClick={onSim}>Excluir</button>
+      </div>
+    </>
   );
 }
 
@@ -141,7 +170,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
   const [texto, setTexto] = useState("");
   const [menu, setMenu] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
-  const [painel, setPainel] = useState<null | { tipo: "denunciar"; mensagem?: string } | { tipo: "bloquear" } | { tipo: "pos-denuncia" }>(null);
+  const [painel, setPainel] = useState<null | { tipo: "denunciar"; mensagem?: string } | { tipo: "bloquear" } | { tipo: "excluir" } | { tipo: "pos-denuncia" }>(null);
   const [ocupado, setOcupado] = useState(false);
   const cursor = useRef<string | null>(null);
   const fim = useRef<HTMLDivElement>(null);
@@ -271,6 +300,11 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
     try { await amigos.agir({ tipo: "bloquear", codigo }); onMudou(); onVoltar(); } catch (e) { setErro(erroTxt(e)); setOcupado(false); }
   };
 
+  const excluir = async () => {
+    setOcupado(true);
+    try { await chat.excluirConversa(codigo, cursor.current); onMudou(); onVoltar(); } catch (e) { setErro(erroTxt(e)); setPainel(null); setOcupado(false); }
+  };
+
   const linhas = comSeparadores(itens);
   const estilo = vp ? { top: vp.top, height: vp.h } : undefined;
   const nome = com?.nome ?? "Conversa";
@@ -288,6 +322,7 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
             <div className="ch-conv-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => { setMenu(false); onPerfil(codigo); }}>Ver perfil</button>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); setPainel({ tipo: "denunciar" }); }}>Denunciar</button>
+              {itens.length > 0 && <button type="button" role="menuitem" onClick={() => { setMenu(false); setPainel({ tipo: "excluir" }); }}>Excluir conversa</button>}
               <button type="button" role="menuitem" className="perigo" onClick={() => { setMenu(false); setPainel({ tipo: "bloquear" }); }}>Bloquear</button>
             </div>
           )}
@@ -325,6 +360,9 @@ export function ConversaTela({ chat, amigos, codigo, onVoltar, onPerfil, onPremi
               <button type="button" className="ch-btn" disabled={ocupado} onClick={() => void bloquear()}>Bloquear</button>
             </div>
           </div>
+        )}
+        {painel?.tipo === "excluir" && (
+          <div className="ch-conv-folha" role="dialog" aria-label="Excluir conversa"><ConfirmarExclusao nome={nome} ocupado={ocupado} onNao={() => setPainel(null)} onSim={() => void excluir()} /></div>
         )}
         {painel?.tipo === "bloquear" && (
           <div className="ch-conv-folha" role="dialog" aria-label="Bloquear">
