@@ -80,7 +80,8 @@ test("assunto sem foto no banco é reconhecido, e o que já tem foto não cria n
   for (const t of photoTopics) assert.equal(t.scenes.length, 4, t.id);
 });
 
-const treino = { ...ler("confeiteira"), title: "Treino em casa", subtitle: "Sem equipamento", promise: "Treinar em casa" };
+const cenasDe = (nome) => [1, 2, 3, 4].map((n) => `${nome} on a wooden table, view ${n}`);
+const violao = { ...ler("confeiteira"), title: "Toque suas músicas", subtitle: "Aprenda em casa, sem estresse", promise: "Tocar violão", photoTopic: "Violão", photoScenes: cenasDe("Guitar") };
 
 const banco = (guardadas = []) => {
   const fotos = new Set(guardadas); let criadas = 0; let reservadas = 0;
@@ -91,17 +92,17 @@ test("criação vem desligada: sem limite configurado não cria nem cobra", asyn
   delete process.env.PRODUCT_PHOTO_MONTHLY_LIMIT;
   assert.equal(photoMonthlyLimit(), 0);
   const b = banco();
-  assert.deepEqual(await ensureProductPhotos(treino, b.deps), []);
+  assert.deepEqual(await ensureProductPhotos(violao, b.deps), []);
   assert.equal(b.criadas(), 0);
 });
 
 test("ligada, cria 4 fotos uma vez só, reaproveita e respeita o limite do mês", async () => {
   const b = banco();
-  const bolo = treino;
+  const bolo = violao;
   assert.equal((await ensureProductPhotos(bolo, b.deps, 4)).length, 4);
   assert.equal((await ensureProductPhotos(bolo, b.deps, 4)).length, 4);
   assert.equal(b.criadas(), 4);
-  assert.deepEqual(await ensureProductPhotos({ ...bolo, title: "Rotina de cabelos" }, b.deps, 4), []);
+  assert.deepEqual(await ensureProductPhotos({ ...bolo, title: "Desenhe retratos", photoTopic: "Desenho", photoScenes: cenasDe("Pencil") }, b.deps, 4), []);
   assert.equal(b.criadas(), 4);
   assert.deepEqual(await ensureProductPhotos(ler("marmitas"), b.deps, 99), []);
   assert.equal(b.criadas(), 4);
@@ -110,7 +111,7 @@ test("ligada, cria 4 fotos uma vez só, reaproveita e respeita o limite do mês"
 test("se uma criação falha, usa as que deram certo", async () => {
   const b = banco(); let n = 0;
   const aviso = console.warn; console.warn = () => {};
-  const ids = await ensureProductPhotos(treino, { ...b.deps, create: async () => { if (n++ === 1) throw new Error("falhou"); return Buffer.from("x"); } }, 10);
+  const ids = await ensureProductPhotos(violao, { ...b.deps, create: async () => { if (n++ === 1) throw new Error("falhou"); return Buffer.from("x"); } }, 10);
   console.warn = aviso;
   assert.equal(ids.length, 3);
 });
@@ -134,4 +135,11 @@ test("confeitaria já vem pronta no projeto: usa as 4 fotos sem criar nem cobrar
   assert.equal(productPhotoPath(cover.id), "/produto/fotos/banco-confeitaria-1.jpg");
   assert.match(ler("confeiteira").productContent[pages.findIndex((foto) => foto?.id === "banco-confeitaria-4")].title, /ingredientes/i);
   for (const assunto of photoTopics.filter((t) => isReadyTopic(t.id))) for (const id of topicPhotoIds(assunto.id)) assert.ok(existsSync(new URL(`../public/produto/fotos/${id}.jpg`, import.meta.url)), id);
+});
+
+test("fotos prontas só entram quando o título ou o assunto do produto é aquele", () => {
+  const capa = (extra) => pickProductPhotos({ ...ler("confeiteira"), subtitle: "", promise: "", ...extra }).cover.id;
+  for (const [title, id] of [["Treino em casa", "treino"], ["Rotina de cabelos", "beleza"], ["Adestre seu cachorro", "pets"], ["Horta em vasos", "plantas"], ["Faxina sem sofrimento", "casa"], ["Festa com balões", "festa"], ["Dormir melhor", "saude"]]) assert.equal(capa({ title }), `banco-${id}-1`, title);
+  assert.equal(capa({ title: "Cachos perfeitos", photoTopic: "Cabelos cacheados" }), "banco-beleza-1");
+  assert.equal(capa({ title: "Toque suas músicas", subtitle: "Aprenda em casa, sem estresse" }), "trabalho-mesa");
 });

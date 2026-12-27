@@ -72,7 +72,7 @@ const subjects: [string, RegExp][] = [
   ["mesa", /\bbolos?\b|\bdoces?\b|confeit|brigadeir|sobremesa|reposter|postre|\btortas?\b|chocolat|biscoit|cookie/],
   ["comida", /marmita|receita|receta|cozinha|cocina|cardapio|\bmenu\b|comida|aliment|cafe da manha|desayun|almoco|almuerzo|jantar|lanche|merienda|dieta|low carb|airfryer|air fryer|fritadeira|vegetarian|vegan|\bpao\b|saudavel sem/],
   ["viagem", /viage|viaje|turis|intercambio|ingles|idioma|roteiro de ferias|vacacion/],
-  ["trabalho", /renda|ingreso|negocio|empresa|vend[ae]|venta|cliente|freela|prestador|contrato|precific|financ|dinheiro|dinero|divida|deuda|orcamento|presupuesto|trabalh|trabajo|carreira|emprego|curriculo|marketing|instagram|loja|tienda|planilha/],
+  ["trabalho", /\brendas?\b|ingreso|negocio|empresa|vend[ae]|venta|cliente|freela|prestador|contrato|precific|financ|dinheiro|dinero|divida|deuda|orcamento|presupuesto|trabalh|trabajo|carreira|emprego|curriculo|marketing|instagram|loja|tienda|planilha/],
 ];
 
 const plain = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
