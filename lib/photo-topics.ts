@@ -25,6 +25,21 @@ export const plainText = (value: string) => value.normalize("NFD").replace(/[\u0
 const createdId = /^banco-[a-z0-9]+(?:-[a-z0-9]+){0,3}-[1-4]$/;
 export const isCreatedPhoto = (id: unknown): id is string => typeof id === "string" && id.length <= 60 && createdId.test(id);
 
+// Assuntos com as 4 fotos já guardadas em public/produto/fotos: usam o arquivo do projeto, sem IA, sem Storage e sem custo.
+// Ao guardar as fotos de mais um assunto, acrescentar aqui, na ordem das fotos: altura (%) que aparece na faixa e
+// palavras do título da folha que combinam com a foto. A primeira é a capa.
+const readyTopics: Record<string, { focus: number; match: RegExp }[]> = {
+  confeitaria: [
+    { focus: 40, match: /(?!)/ },
+    { focus: 32, match: /decora|rechead|rellen|cobertura/ },
+    { focus: 62, match: /vend|venta|oferta|brigadeir|docinho/ },
+    { focus: 45, match: /ingredient|receita|receta|massa/ },
+  ],
+};
+export const isReadyTopic = (topic: string) => Object.hasOwn(readyTopics, topic);
+export const readyPhotoFit = (id: string) => (isReadyPhoto(id) ? readyTopics[id.slice("banco-".length, -2)][Number(id.slice(-1)) - 1] : null);
+export const isReadyPhoto = (id: unknown): id is string => isCreatedPhoto(id) && isReadyTopic(id.slice("banco-".length, -2));
+
 type TopicProduct = { title: string; subtitle: string; promise: string; photoTopic?: string; photoScenes?: string[] };
 
 export function photoTopicOf(product: TopicProduct): { id: string; scenes: string[] } | null {

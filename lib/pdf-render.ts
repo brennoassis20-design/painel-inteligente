@@ -5,7 +5,7 @@ import puppeteer, { type Browser } from "puppeteer-core";
 import { premiumFontFiles } from "@/lib/premium-render";
 import type { DocumentProduct } from "@/lib/product-document";
 import { buildProductEdition, renderProductHtml } from "@/lib/product-edition";
-import { isCreatedPhoto } from "@/lib/photo-topics";
+import { isCreatedPhoto, isReadyPhoto } from "@/lib/photo-topics";
 
 const LOCAL_CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FONT_DIR = path.join(process.cwd(), "lib", "pdf-fonts");
@@ -25,6 +25,7 @@ async function launchBrowser(): Promise<Browser> {
 
 // Foto criada mora no Storage; se não vier, entra a mesa de trabalho: nunca espaço vazio.
 async function photoBytes(id: string) {
+  if (isReadyPhoto(id)) return readFile(path.join(PHOTO_DIR, `${id}.jpg`));
   if (isCreatedPhoto(id)) {
     const { readBankPhoto } = await import("@/lib/photo-bank");
     const image = await readBankPhoto(id).catch(() => null);

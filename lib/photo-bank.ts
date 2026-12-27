@@ -6,7 +6,7 @@ import { getServerAiKey } from "@/lib/panel-server";
 import { premiumImagePrompt } from "@/lib/premium";
 import type { ProductResult } from "@/lib/product-engine";
 import { photoSubject } from "@/lib/product-photos";
-import { isCreatedPhoto, photoTopicOf, topicPhotoIds } from "@/lib/photo-topics";
+import { isCreatedPhoto, isReadyTopic, photoTopicOf, topicPhotoIds } from "@/lib/photo-topics";
 import { countStored, readCachedImage, saveCachedImage, storeMarker } from "@/lib/storage";
 
 export const photoMonthlyLimit = () => Math.max(0, Math.floor(Number(process.env.PRODUCT_PHOTO_MONTHLY_LIMIT) || 0));
@@ -41,7 +41,7 @@ export const photoBankDeps = {
 export async function ensureProductPhotos(product: ProductResult, deps = photoBankDeps, limit = photoMonthlyLimit()) {
   if (photoSubject(product) !== "mesa") return [];
   const topic = photoTopicOf(product);
-  if (!topic) return [];
+  if (!topic || isReadyTopic(topic.id)) return [];
   const ids = topicPhotoIds(topic.id);
   const ready = await Promise.all(ids.map(async (id) => Boolean(await deps.read(id).catch(() => null))));
   const missing = ids.flatMap((id, index) => (ready[index] ? [] : [index]));

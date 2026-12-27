@@ -2,7 +2,7 @@
 // (sem banco de terceiros), escolhidas pelo assunto. A escolha é sempre a mesma para o mesmo produto:
 // tela, PDF e arquivo editável mostram as mesmas fotos. Não chama IA e não tem custo por produto.
 
-import { isCreatedPhoto, photoTopics } from "@/lib/photo-topics";
+import { isCreatedPhoto, isReadyPhoto, isReadyTopic, photoTopicOf, photoTopics, readyPhotoFit, topicPhotoIds } from "@/lib/photo-topics";
 
 export type ProductPhoto = {
   id: string;
@@ -68,7 +68,7 @@ const subjects: [string, RegExp][] = [
   ["bebe", /\bbebes?\b|recem nascid|recien nacid|maternidad|gestante|embaraz|introducao alimentar/],
   ["crianca", /crianca|infantil|\bfilh[oa]s?\b|\bhij[oa]s?\b|\bnin[oa]s?\b|caligraf|alfabet|escolar|tarefa de casa/],
   ["fe", /\bdeus\b|\bdios\b|\bfe\b|bibli|devocion|\borac|\boraci|cristao|cristian|igreja|iglesia|evangel|salmo|versicul|\bjesus\b/],
-  // Doce tem foto própria só quando o banco crescer: por enquanto usa a mesa de trabalho, nunca prato salgado.
+  // Doce nunca usa prato salgado: tem as fotos de confeitaria (photo-topics).
   ["mesa", /\bbolos?\b|\bdoces?\b|confeit|brigadeir|sobremesa|reposter|postre|\btortas?\b|chocolat|biscoit|cookie/],
   ["comida", /marmita|receita|receta|cozinha|cocina|cardapio|\bmenu\b|comida|aliment|cafe da manha|desayun|almoco|almuerzo|jantar|lanche|merienda|dieta|low carb|airfryer|air fryer|fritadeira|vegetarian|vegan|\bpao\b|saudavel sem/],
   ["viagem", /viage|viaje|turis|intercambio|ingles|idioma|roteiro de ferias|vacacion/],
@@ -102,15 +102,27 @@ const MIN_PAGE_PHOTOS = 3;
 
 // Foto da capa e das folhas (null = folha sem foto). Nenhuma foto se repete no mesmo produto.
 export function pickProductPhotos(product: PhotoProduct): { cover: ProductPhoto; pages: (ProductPhoto | null)[] } {
-  // Fotos criadas para o assunto: a primeira é a capa; as outras se espalham pelas folhas.
-  const created = (Array.isArray(product.photos) ? product.photos : []).filter(isCreatedPhoto).slice(0, 4).map((id): ProductPhoto => ({ id, subject: "banco", match: /(?!)/, focus: 50 }));
+  const subject = photoSubject(product);
+  const topic = subject === "mesa" ? photoTopicOf(product) : null;
+  const saved = (Array.isArray(product.photos) ? product.photos : []).filter(isCreatedPhoto);
+  // Fotos do assunto (guardadas no produto ou já prontas no projeto): a primeira é a capa; as outras se espalham pelas folhas.
+  const created = (saved.length || !topic || !isReadyTopic(topic.id) ? saved : topicPhotoIds(topic.id)).slice(0, 4).map((id): ProductPhoto => ({ id, subject: "banco", match: /(?!)/, focus: 50, ...readyPhotoFit(id) }));
   if (created.length) {
     const pages: (ProductPhoto | null)[] = product.productContent.map(() => null);
     const inner = created.slice(1, 1 + pages.length);
-    inner.forEach((photo, index) => (pages[Math.floor((index * pages.length) / inner.length)] = photo));
+    // Primeiro a folha cujo título fala da foto; o resto vai para as folhas vazias, por igual.
+    const rest = inner.filter((photo) => {
+      const page = product.productContent.findIndex((block, index) => !pages[index] && photo.match.test(plain(block.title)));
+      if (page >= 0) pages[page] = photo;
+      return page < 0;
+    });
+    rest.forEach((photo, index) => {
+      const start = Math.floor((index * pages.length) / rest.length);
+      const free = pages.findIndex((item, page) => page >= start && !item);
+      pages[free >= 0 ? free : pages.indexOf(null)] = photo;
+    });
     return { cover: created[0], pages };
   }
-  const subject = photoSubject(product);
   // "mesa" é a reserva neutra (papel, caneta, café): serve para qualquer assunto que ainda não tem foto própria.
   // Se o produto também fala de vender ou cobrar, as fotos de trabalho entram nas folhas.
   const work = subjects.find(([name]) => name === "trabalho")![1].test(plain(`${product.title} ${product.subtitle} ${product.promise}`));
@@ -152,4 +164,4 @@ export function pickProductPhotos(product: PhotoProduct): { cover: ProductPhoto;
   return { cover, pages };
 }
 
-export const productPhotoPath = (id: string) => (isCreatedPhoto(id) ? `/api/produto-foto/${id}` : `/produto/fotos/${id}.jpg`);
+export const productPhotoPath = (id: string) => (isCreatedPhoto(id) && !isReadyPhoto(id) ? `/api/produto-foto/${id}` : `/produto/fotos/${id}.jpg`);
