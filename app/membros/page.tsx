@@ -14,6 +14,8 @@ import { InstalarApp } from "./chama/Instalar";
 import { criarArmazemRemoto } from "@/lib/chama-acesa/armazem";
 import { detectarNoNavegador } from "@/lib/chama-acesa/plataforma";
 import type { ChamaAcesso } from "@/lib/chama-acesa/acesso-regra";
+import { AulaPrompt } from "./AulaPrompt";
+import { AREA_PROMPTS, separarPrompt } from "@/lib/membros-prompt";
 import { api, areaBase, areaHeaders, areaSlug, AuthError, brl, readSession, writeSession } from "./session";
 
 type Item = {
@@ -96,6 +98,9 @@ const PAINEL_URL = "https://painelinteligente.bagencymidia.site";
 function art(item: { color: string; cover_url?: string | null }) {
   return item.cover_url ? { backgroundImage: `url("${item.cover_url}")` } : { backgroundColor: item.color || "#2a2a30" };
 }
+
+// Área "prompts": aulas só de texto, sem vídeo.
+const soTexto = () => areaSlug() === AREA_PROMPTS;
 
 const aulas = (n: number) => `${n} ${n === 1 ? "aula" : "aulas"}`;
 const pct = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0);
@@ -955,7 +960,7 @@ export default function MembrosPage() {
                 <div className="gp-btns">
                   {hero.owned ? (
                     <button type="button" className="gp-btn gp-btn-light" onClick={() => go(hero.slug, heroNext?.lesson_id)}>
-                      <Icon name="play" size={22} /> {hero.lessons_done ? "Continuar" : "Assistir"}
+                      <Icon name="play" size={22} /> {hero.lessons_done ? "Continuar" : soTexto() ? "Abrir" : "Assistir"}
                     </button>
                   ) : (
                     <button type="button" className="gp-btn gp-btn-gold" onClick={() => open(hero)}>
@@ -1289,7 +1294,7 @@ function OfferRow({ item, onRefresh, onWatch }: { item: Item; onRefresh: () => P
         <span className="gp-price gp-price-md">{brl(item.price_cents || 0)}</span>
         {state === "released" ? (
           <button type="button" className="gp-btn gp-btn-gold" onClick={() => onWatch({ ...item, owned: true })}>
-            <Icon name="play" size={18} /> Liberado: assistir agora
+            <Icon name="play" size={18} /> {soTexto() ? "Liberado: abrir" : "Liberado: assistir agora"}
           </button>
         ) : state === "waiting" ? (
           <span className="gp-muted gp-small">Pagamento aberto em outra aba. Libera aqui sozinho quando confirmar.</span>
@@ -1335,7 +1340,7 @@ function PromoRow({ item, onRefresh, onWatch }: { item: Item; onRefresh: () => P
         <PriceTag item={item} size="md" />
         {state === "released" ? (
           <button type="button" className="gp-btn gp-btn-gold" onClick={() => onWatch({ ...item, owned: true })}>
-            <Icon name="play" size={18} /> Liberado: assistir agora
+            <Icon name="play" size={18} /> {soTexto() ? "Liberado: abrir" : "Liberado: assistir agora"}
           </button>
         ) : state === "waiting" ? (
           <span className="gp-muted gp-small">Pagamento aberto em outra aba. Libera aqui sozinho quando confirmar.</span>
@@ -1389,7 +1394,7 @@ function LockedSheet({
             <>
               <p className="gp-ok">Pagamento confirmado. Já está na sua área.</p>
               <button type="button" className="gp-btn gp-btn-light" onClick={() => onWatch({ ...item, owned: true })}>
-                <Icon name="play" /> Assistir agora
+                <Icon name="play" /> {soTexto() ? "Abrir" : "Assistir agora"}
               </button>
             </>
           ) : state === "waiting" ? (
@@ -1488,6 +1493,7 @@ function ProductScreen({
   const index = current ? all.indexOf(current) : -1;
   const next = index >= 0 ? all.slice(index + 1).find((lesson) => !lesson.locked) : undefined;
   const done = all.filter((lesson) => lesson.completed).length;
+  const partes = soTexto() ? separarPrompt(current?.description) : null;
 
   async function mark(lesson: LessonView, completed: boolean) {
     await api("/api/membros/progresso", { body: { aula: lesson.id, concluida: completed } }).catch(() => undefined);
@@ -1547,7 +1553,7 @@ function ProductScreen({
                     </a>
                   )}
                 </div>
-              ) : (
+              ) : soTexto() ? null : (
                 <p className="gp-novideo">{current.materials.length > 0 ? "Esta aula não tem vídeo: o material está logo abaixo." : "O vídeo desta aula chega em breve. Enquanto isso, siga o passo a passo abaixo."}</p>
               )}
               <div className="gp-lesson-info">
@@ -1555,7 +1561,7 @@ function ProductScreen({
                   <span className="gp-lesson-pos">Aula {index + 1} de {all.length}</span>
                   <h2>{current.title}</h2>
                 </div>
-                {current.description && <p className="gp-muted gp-desc">{current.description}</p>}
+                {partes ? <AulaPrompt key={current.id} {...partes} /> : current.description && <p className="gp-muted gp-desc">{current.description}</p>}
                 {current.materials.length > 0 && (
                   <div className="gp-materials">
                     <b>Materiais</b>
