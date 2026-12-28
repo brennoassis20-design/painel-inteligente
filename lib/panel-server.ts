@@ -2,6 +2,7 @@ import { normalizeSalesExtras, salesCopyRules, salesExtrasJsonShape } from "@/li
 import { spanishRules, type Market } from "@/lib/locale";
 import { adsJsonShape, buildProduct, normalizeAds, normalizeAiProduct, normalizeVideoScripts, productFormatFor, type ProductResult, requestAiJson } from "@/lib/product-engine";
 import { collectAdLibraryTrends, hasAdLibrarySource, isCollectionDay } from "@/lib/trend-ads";
+import { alertOwnerAiFailure } from "@/lib/owner-alert";
 import { MAX_PROMISED, addCards, deliveredItems, matchPromise, normalizeCards, promisedItems } from "@/lib/product-promise";
 import { alignPackCount, blockedNicheReason, isPackNiche, packJsonShape, packRules } from "@/lib/pack";
 
@@ -679,15 +680,8 @@ export async function generateProductPayload(input: {
   const format = isPack ? "manual" : productFormatFor(input.productType);
   const apiKey = getServerAiKey();
 
-  if (!apiKey) {
-    if (spanish || isPack) throw new Error("Chave de IA não configurada.");
-    return {
-      product: fallback,
-      source: "internal" as const,
-    };
-  }
-
   try {
+    if (!apiKey) throw new Error("Chave de IA não configurada.");
     const data = await requestAiJson(
       apiKey,
       `Voce cria produtos low ticket ${spanish ? "em espanhol para compradores da America Latina, vendidos em dolar" : "em portugues do Brasil"}. Retorne somente JSON valido, sem markdown, sem comentarios e sem chamar a entrega por nomes genericos. Use linguagem profissional e operacional: fale de entrega, comprador, publico, projeto e execucao. Nao use a palavra aluno. O produto final deve ser uma entrega pratica para o comprador, sem bastidores comerciais.`,
@@ -737,6 +731,9 @@ Retorne exatamente este formato JSON:
 {"title":"string","subtitle":"string","promise":"string","modules":["string"],"productBlueprint":["string"],"format":"editorial|manual|catalogo","intro":"string","closing":"string","productContent":[{"title":"string","body":"string","task":"string","points":["string"],"tip":"string opcional","example":"string opcional","table":{"columns":["string"],"rows":[["string"]]},"entries":[{"name":"string","detail":"string","tag":"string"}],"cards":[{"title":"string","badge":"string","aLabel":"string","a":["string"],"bLabel":"string","b":["string"],"tip":"string"}]}],"photoTopic":"string","photoScenes":["string"],"copyBlocks":{"hook":"string","headline":"string","bullets":["string"],"cta":"string"},"salesPage":{"headline":"string","subheadline":"string",${salesExtrasJsonShape},"sections":[{"title":"string","body":"string"}],"cta":"string"},"landingSections":["string"],"prompts":["string"]${spanish ? `,"resumoPt":"string",${adsJsonShape}` : ""}${isPack ? `,${packJsonShape}` : ""}}`,
       (spanish ? 18000 : 16000) + (isPack ? 3000 : 0),
     );
+    // Resposta pela metade não vira produto: o que faltasse sairia com o texto padrão do código.
+    const written = Array.isArray(data.productContent) ? data.productContent.filter((block: { title?: string; body?: string } | null) => block?.title && block?.body).length : 0;
+    if (!data.title || !data.promise || written < (isPack ? 1 : 4)) throw new Error("A IA devolveu um produto incompleto.");
     const product = alignPackCount({ ...normalizeAiProduct(spanish ? { ...data, language: "es" } : data, fallback), format });
     if (isPack && !product.pack) throw new Error("A IA não montou as artes do pack.");
 
@@ -746,17 +743,12 @@ Retorne exatamente este formato JSON:
       source: "automatic" as const,
     };
   } catch (error) {
-    // O rascunho interno é em português e não tem artes: espanhol e pack falham sem gastar o pedido do mês.
-    if (spanish) throw new Error("Não foi possível criar o produto em espanhol agora. Tente de novo em alguns minutos.");
-    if (isPack) {
-      console.warn("Pack generation failed.", error);
-      throw new Error("Não foi possível criar o pack agora. Tente de novo em alguns minutos.");
-    }
-    console.warn("Product generation fell back to the internal engine.", error);
-    return {
-      product: fallback,
-      source: "internal" as const,
-    };
+    // Falhou: nada é salvo e o pedido do mês não é gasto. O motivo vai para o dono, nunca para o aluno.
+    console.warn("Product generation failed.", error);
+    await alertOwnerAiFailure(error);
+    if (spanish) throw new Error("Não foi possível criar o produto em espanhol agora. Seu pedido não foi gasto. Tente mais tarde.");
+    if (isPack) throw new Error("Não foi possível criar o pack agora. Seu pedido não foi gasto. Tente mais tarde.");
+    throw new Error("Não foi possível criar o produto agora. Seu pedido não foi gasto. Tente mais tarde.");
   }
 }
 
