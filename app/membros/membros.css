@@ -216,6 +216,13 @@
 .gp-lesson-info { display: grid; gap: 14px; }
 .gp-lesson-info h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.015em; }
 .gp-lesson-pos { font-size: 14px; color: var(--gp-muted); font-weight: 600; }
+/* Aula só de texto da área "prompts": quadro do prompt e botão de copiar. */
+.gp-prompt { display: grid; gap: 14px; min-width: 0; max-width: 760px; }
+.gp-prompt-box { margin: 0; padding: 16px; border-radius: 8px; background: var(--gp-card); color: var(--gp-fg); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.gp-prompt-copy { width: 100%; min-height: 56px; font-size: 18px; }
+.gp-prompt-aviso { margin: 0 0 8px; text-align: center; font-weight: 600; }
+/* No celular o botão fica logo acima do menu fixo do rodapé, que senão o cobre ao abrir a aula. */
+@media (max-width: 899px) { .gp-prompt-acao { position: sticky; bottom: calc(63px + env(safe-area-inset-bottom)); padding-block: 8px; background: var(--gp-bg); } }
 .gp-materials { display: grid; gap: 2px; border-top: 1px solid var(--gp-line); padding-top: 12px; }
 .gp-materials b { font-size: 15px; margin-bottom: 4px; }
 .gp-materials a { display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--gp-fg); font-weight: 600; }
