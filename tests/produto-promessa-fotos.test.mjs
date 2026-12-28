@@ -143,3 +143,24 @@ test("fotos prontas só entram quando o título ou o assunto do produto é aquel
   assert.equal(capa({ title: "Cachos perfeitos", photoTopic: "Cabelos cacheados" }), "banco-beleza-1");
   assert.equal(capa({ title: "Toque suas músicas", subtitle: "Aprenda em casa, sem estresse" }), "trabalho-mesa");
 });
+
+test("dinheiro da casa usa as fotos de finanças; dinheiro de quem vende segue com as de trabalho", () => {
+  const capa = (title) => pickProductPhotos({ ...ler("confeiteira"), title, subtitle: "", promise: "" }).cover.id;
+  for (const title of ["Saia das Dívidas em 90 Dias", "Finanças da Casa", "Orçamento familiar sem briga", "Presupuesto familiar fácil", "Ahorra dinero cada mes"]) assert.equal(capa(title), "banco-financas-1", title);
+  for (const title of ["Ganhe dinheiro com o celular", "Finanças para autônomos", "Orçamento que fecha", "Renda extra sem dívidas"]) assert.match(capa(title), /^trabalho-/, title);
+  assert.equal(capa("Decoração de festa simples"), "banco-festa-1");
+});
+
+test("foto pronta de outra coisa do mesmo assunto não entra", () => {
+  const fotos = (title) => { const { cover, pages } = pickProductPhotos({ ...ler("confeiteira"), title, subtitle: "", promise: "" }); return [cover, ...pages].filter(Boolean).map((foto) => foto.id); };
+  const banco = (title) => fotos(title).filter((id) => id.startsWith("banco-")).sort();
+  assert.equal(fotos("Velas artesanais do zero")[0], "banco-artesanato-3");
+  assert.deepEqual(banco("Velas artesanais do zero"), ["banco-artesanato-3"]);
+  assert.equal(fotos("Costura fácil")[0], "banco-artesanato-4");
+  assert.deepEqual(banco("Crochê para iniciantes"), ["banco-artesanato-1", "banco-artesanato-2", "banco-artesanato-4"]);
+  assert.deepEqual(banco("Sabonete artesanal"), []);
+  assert.deepEqual(banco("Gato calmo em casa"), ["banco-pets-3", "banco-pets-4"]);
+  assert.equal(fotos("Gato calmo em casa")[0], "banco-pets-3");
+  assert.deepEqual(banco("Artesanato para iniciantes"), topicPhotoIds("artesanato"));
+  for (const title of ["Velas artesanais do zero", "Costura fácil", "Gato calmo em casa"]) { const ids = fotos(title); assert.ok(ids.length >= 3 && new Set(ids).size === ids.length, title); }
+});

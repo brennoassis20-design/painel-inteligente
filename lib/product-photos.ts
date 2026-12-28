@@ -2,7 +2,7 @@
 // (sem banco de terceiros), escolhidas pelo assunto. A escolha é sempre a mesma para o mesmo produto:
 // tela, PDF e arquivo editável mostram as mesmas fotos. Não chama IA e não tem custo por produto.
 
-import { isCreatedPhoto, isReadyPhoto, isReadyTopic, photoTopicOf, photoTopics, readyPhotoFit, topicPhotoIds } from "@/lib/photo-topics";
+import { isCreatedPhoto, isReadyPhoto, isReadyTopic, photoTopicOf, photoTopics, readyPhotoFit, readyPhotoIds } from "@/lib/photo-topics";
 
 export type ProductPhoto = {
   id: string;
@@ -79,10 +79,17 @@ const plain = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").
 
 export type PhotoProduct = { photos?: string[]; title: string; subtitle: string; promise: string; productContent: { title: string; body: string; points?: string[] }[] };
 
+// Dinheiro da casa (dívida, poupança, orçamento da família) tem fotos próprias; dinheiro de quem vende ou trabalha segue com as de trabalho.
+const homeMoney = photoTopics.find((topic) => topic.id === "financas")!.match;
+const businessMoney = /\brendas?\b|ingreso|negocio|empresa|empreend|emprend|\bmei\b|vend[ae]|venta|cliente|freela|autonom|prestador|contrato|precific|trabalh|trabajo|marketing|instagram|loja|tienda|\bganh[ae]|\bganar?\b|fazer dinheiro|hacer dinero|fatur/;
+
 export function photoSubject(product: PhotoProduct) {
   const find = (value: string) => subjects.find(([, pattern]) => pattern.test(value))?.[0];
   // Assunto do título sem foto pronta (treino, beleza...) não vira outro só porque o subtítulo fala em vender ou comer.
-  return find(plain(product.title)) || (photoTopics.some((topic) => topic.match.test(plain(product.title))) && "mesa") || find(plain(`${product.subtitle} ${product.promise}`)) || "mesa";
+  const title = plain(product.title);
+  const named = find(title);
+  if (named === "trabalho" && homeMoney.test(title) && !businessMoney.test(title)) return "mesa";
+  return named || (photoTopics.some((topic) => topic.match.test(title)) && "mesa") || find(plain(`${product.subtitle} ${product.promise}`)) || "mesa";
 }
 
 // Refeição do produto pelo título; sem pista, vale qualquer foto de comida.
@@ -106,7 +113,10 @@ export function pickProductPhotos(product: PhotoProduct): { cover: ProductPhoto;
   const topic = subject === "mesa" ? photoTopicOf(product) : null;
   const saved = (Array.isArray(product.photos) ? product.photos : []).filter(isCreatedPhoto);
   // Fotos do assunto (guardadas no produto ou já prontas no projeto): a primeira é a capa; as outras se espalham pelas folhas.
-  const created = (saved.length || !topic || !isReadyTopic(topic.id) ? saved : topicPhotoIds(topic.id)).slice(0, 4).map((id): ProductPhoto => ({ id, subject: "banco", match: /(?!)/, focus: 50, ...readyPhotoFit(id) }));
+  const ready = !saved.length && topic && isReadyTopic(topic.id) ? readyPhotoIds(topic.id, product.title) : [];
+  const created = (saved.length ? saved : ready).slice(0, 4).map((id): ProductPhoto => ({ id, subject: "banco", match: /(?!)/, focus: 50, ...readyPhotoFit(id) }));
+  // Só parte das fotos prontas serve (vela, gato): completa com as neutras de mesa e papel.
+  if (ready.length) created.push(...productPhotos.filter((photo) => deskPhotos.includes(photo.id)).slice(0, 4 - ready.length));
   if (created.length) {
     const pages: (ProductPhoto | null)[] = product.productContent.map(() => null);
     const inner = created.slice(1, 1 + pages.length);
