@@ -11,6 +11,7 @@ import { dataSP, inicioSemana } from "@/lib/chama-acesa/regras";
 import { ehDomingo, fontesDoPerfil, podeReceberVersos, quemRecebeVersosSemana, totalDoPerfil, type CandidatoVersos } from "@/lib/chama-acesa/versos-domingo";
 import { diasJornadaEmLote, gravarVersosSemana, lidosEmLote } from "@/lib/chama-acesa/versos-servidor";
 import { quemRecebeBiblia } from "@/lib/chama-acesa/biblia-estudo";
+import { rodarVolta } from "@/lib/chama-acesa/volta-servidor";
 import { perfisComLembreteBiblia } from "@/lib/chama-acesa/persistencia-biblia";
 
 export const maxDuration = 60;
@@ -175,10 +176,12 @@ export async function GET(request: Request) {
         versiculo.enviados = await pushParaUsuarios(area.id, alvos.map((p) => p.user_id), { title: m.titulo, body: m.corpo, url: `${areaUrl(area)}/?app=1`, tag: "chama-versiculo" });
       }
     }
+    // E-mails de volta (volta.ts): às 9h, para quem está há mais de 3 dias sem abrir. Bloco isolado; a chave geral fica em mp_events.
+    const volta = await rodarVolta(area, hora, dry).catch((e) => { console.error("chama-volta", e instanceof Error ? e.message.slice(0, 200) : e); return { erro: "falha nos e-mails de volta" }; });
     const horaCobranca = String(process.env.CHAMA_COBRANCA_HORA || "10").padStart(2, "0");
     // Web/iPhone: cobrança do dia 4 como sempre. Quem abriu o app Android (extras.plataforma = "android") tem o núcleo grátis e é pulado dentro de rodarCobranca.
     const cobranca = hora === horaCobranca || params.get("cobranca") === "1" ? await rodarCobranca(area, hoje, textos, dry) : null;
-    return Response.json({ dry, hora, alvos: entregas.length, enviados, extras, avisoNome, versos, versiculo, biblia: { ...biblia, ids: undefined }, cobranca, ...(dry ? { previa: entregas.slice(0, 20).map((e) => ({ categoria: e.mensagem.categoria, titulo: e.mensagem.titulo, corpo: e.mensagem.corpo })) } : {}) });
+    return Response.json({ dry, hora, alvos: entregas.length, enviados, extras, avisoNome, versos, versiculo, biblia: { ...biblia, ids: undefined }, cobranca, volta, ...(dry ? { previa: entregas.slice(0, 20).map((e) => ({ categoria: e.mensagem.categoria, titulo: e.mensagem.titulo, corpo: e.mensagem.corpo })) } : {}) });
   } catch (error) {
     console.error("chama-lembrete", error);
     return jsonError(error instanceof Error ? error.message : "Erro no lembrete.", 500);
