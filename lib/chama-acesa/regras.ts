@@ -216,6 +216,13 @@ function diasPerdidos(e: Estado, hoje: string): number {
 
 // ------------------------------------------------------------------ chama e brasa
 
+function semCongelados(extras: Extras): Extras {
+  if (extras.congelados === undefined) return extras;
+  const resto = { ...extras };
+  delete resto.congelados;
+  return resto;
+}
+
 /**
  * Resolve o que aconteceu desde a última vez: se pulou dia(s), usa brasa (uma por dia pulado) ou apaga a chama.
  * Pode ser chamada quantas vezes quiser no mesmo dia (não repete aviso).
@@ -235,13 +242,14 @@ export function atualizarParaHoje(entrada: Estado, hoje: string): Estado {
   const precisa = pulados.filter((d) => !cobertos.has(d)).length;
   const extras = semEscudoPassado(e.extras ?? {}, hoje);
   if (e.brasas >= precisa) {
-    // Brasa (ou escudo) salvando não quebra o voto.
-    return { ...e, extras, brasas: e.brasas - precisa, ultimaData: somarDias(hoje, -1), avisos: precisa > 0 ? [...e.avisos, "brasa_salvou"] : e.avisos };
+    // Dia congelado conta como dia feito na chama (pedido de 29/12/2026). Brasa (ou escudo) salvando não quebra o voto.
+    const chama = e.chama + perdidos;
+    return { ...e, chama, maior: Math.max(e.maior, chama), extras: { ...extras, congelados: (extras.congelados ?? 0) + perdidos }, brasas: e.brasas - precisa, ultimaData: somarDias(hoje, -1), avisos: precisa > 0 ? [...e.avisos, "brasa_salvou"] : e.avisos };
   }
   // Apagou. Dá para restaurar até 48 h depois do 1º dia perdido (se a pessoa abriu a tempo).
   const ate = somarDias(pulados[0], DIAS_PARA_RESTAURAR);
   const restauravel: Restauravel | null = hoje <= ate ? { chama: e.chama, ate, desde: hoje, passos: {} } : null;
-  const voto = quebrarVoto(extras, [...e.avisos, "chama_apagou"]);
+  const voto = quebrarVoto(semCongelados(extras), [...e.avisos, "chama_apagou"]);
   return { ...e, chama: 0, ultimaData: null, restauravel, extras: voto.extras, avisos: voto.avisos };
 }
 
@@ -468,7 +476,10 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
   // Dia completo: a chama sobe um dia (a chama já foi validada por atualizarParaHoje).
   const chama = estado.chama + 1;
   const concluidos = { ...estado.concluidos, [acao.dia]: hoje };
-  const ganhouBrasa = chama % DIAS_POR_BRASA === 0 && estado.brasas < maxBrasas;
+  // Números que a chama passou desde o último dia feito: os dias congelados e o de hoje (nenhuma meta é pulada).
+  const congelados = Math.min(estado.extras?.congelados ?? 0, chama - 1);
+  const passou = Array.from({ length: congelados + 1 }, (_, i) => chama - congelados + i);
+  const ganhouBrasa = passou.some((n) => n % DIAS_POR_BRASA === 0) && estado.brasas < maxBrasas;
   estado = {
     ...estado,
     chama,
@@ -477,10 +488,11 @@ function aplicarAcaoBase(entrada: Estado, acao: Acao, hoje: string, pago: boolea
     concluidos,
     diasAtivos: Math.max((estado.diasAtivos ?? 0) + 1, Object.keys(concluidos).length),
     brasas: ganhouBrasa ? estado.brasas + 1 : estado.brasas,
+    extras: semCongelados(estado.extras ?? {}),
   };
   const novas: Medalha[] = [];
-  // Meta: bate no número exato da chama e nunca repete (quem já tem a medalha, inclusive a antiga "chamaN", não ganha de novo).
-  if (ehMeta(chama, diasMetas) && !temMeta(estado.medalhas, chama)) novas.push(idMeta(chama));
+  // Meta: bate no número exato da chama (ou num dia congelado logo antes) e nunca repete (quem já tem a medalha, inclusive a antiga "chamaN", não ganha de novo).
+  for (const n of passou) if (ehMeta(n, diasMetas) && !temMeta(estado.medalhas, n)) novas.push(idMeta(n));
   if (jornadaCompleta(estado) && !estado.medalhas.includes("jornada")) novas.push("jornada");
   estado = { ...estado, medalhas: [...estado.medalhas, ...novas] };
   estado = ganharTalentos(estado, TALENTOS_GANHO.dia + novas.filter((m) => m !== "jornada").length * TALENTOS_GANHO.meta);

@@ -1,7 +1,6 @@
 // Amigos e feed do Chama Acesa (modelo Duolingo): regras PURAS, sem banco e sem tela. O servidor e a bancada usam este código.
 // Seguir não precisa de aceite; seguir de volta = amigos (mútuo). Bloqueio desfaz as duas direções e impede seguir, ver e reagir.
 import { primeiroNome } from "./conta.ts";
-import { ehMeta } from "./marcos.ts";
 import type { Estado } from "./regras.ts";
 import type { Avatar3 } from "./avatar3d.ts";
 import type { MotivoDenuncia } from "./chat-regra.ts";
@@ -179,18 +178,15 @@ export function textoDoFeed(nome: string, tipo: string, dados: Record<string, un
 
 /**
  * Eventos novos entre o estado de antes e o de depois de uma ação (o servidor chama depois de aplicar a regra, sem mexer nela).
- * - meta: a chama passou a ser um dia de meta;
  * - restaurada: havia chama a restaurar e agora não há mais (ações restaurar/leituraVolta);
  * - liga: o resultado da semana virou "subiu".
  */
 export function eventosDaTransicao(
   antes: Pick<Estado, "chama" | "restauravel" | "liga">,
   depois: Pick<Estado, "chama" | "restauravel" | "liga">,
-  diasMetas: readonly number[],
   nomeDaLiga: (indice: number) => string,
 ): EventoFeed[] {
   const out: EventoFeed[] = [];
-  if (depois.chama > antes.chama && ehMeta(depois.chama, diasMetas)) out.push({ tipo: "meta", dados: { dia: depois.chama }, chave: `meta:${depois.chama}` });
   if (antes.restauravel && !depois.restauravel && depois.chama > 0) out.push({ tipo: "restaurada", dados: { chama: depois.chama }, chave: `restaurada:${antes.restauravel.ate}` });
   const rd = depois.liga.resultado;
   if (rd && rd.resultado === "subiu" && rd.semana !== antes.liga.resultado?.semana) {
@@ -201,19 +197,31 @@ export function eventosDaTransicao(
 
 /** Estado vazio do feed: texto e se mostra a lista de amigos (aba Amigos com amigos mas sem eventos) no lugar do "nada por aqui". */
 export function vazioDoFeed(modo: "todos" | "amigos", nAmigos: number): { titulo: string; texto: string; mostrarLista: boolean; botao: "hoje" | "convidar" | "adicionar" } {
-  if (modo === "amigos" && nAmigos > 0) return { titulo: "Seus amigos", texto: "Ainda não tem conquista por aqui. Quando um amigo acender a chama, aparece neste feed.", mostrarLista: true, botao: "hoje" };
+  if (modo === "amigos" && nAmigos > 0) return { titulo: "Seus amigos", texto: "Ainda não tem conquista por aqui. Quando um amigo chegar a 10, 15, 25 dias de chama, aparece neste feed.", mostrarLista: true, botao: "hoje" };
   return {
     titulo: "Ainda não tem conquista por aqui",
-    texto: modo === "todos" ? "Cumpra o dia de hoje e apareça para os irmãos. Convide alguém para a jornada ficar mais forte." : "Cumpra o dia de hoje e apareça para os irmãos. Para ver os amigos aqui, comece achando um pelo código.",
+    texto: modo === "todos" ? "Cumpra o dia de hoje: aos 10 dias de chama você aparece para os irmãos. Convide alguém para a jornada ficar mais forte." : "Cumpra o dia de hoje: aos 10 dias de chama você aparece para os irmãos. Para ver os amigos aqui, comece achando um pelo código.",
     mostrarLista: false,
     botao: "hoje",
   };
 }
 
-/** Cumpriu o dia: um evento por pessoa por dia (chave `dia:AAAA-MM-DD`, data de São Paulo). null se o dia não foi concluído agora. */
-export function eventoDia(hoje: string, chama: number, completouDia: number | null | undefined): EventoFeed | null {
+/** Ofensivas que aparecem no feed (29/12/2026): antes saía todo dia e poluía. Depois de 100, de 50 em 50. */
+export const OFENSIVAS_NO_FEED = [10, 15, 25, 50, 75, 100] as const;
+export function ofensivaNoFeed(n: number): boolean {
+  return (OFENSIVAS_NO_FEED as readonly number[]).includes(n) || (n > 100 && n % 50 === 0);
+}
+
+/**
+ * Cumpriu o dia e a chama chegou a um marco do feed: um evento. null nos outros dias.
+ * `congelados` = dias guardados pela brasa logo antes deste: o marco que caiu neles sai agora.
+ */
+export function eventoOfensiva(hoje: string, chama: number, completouDia: number | null | undefined, congelados = 0): EventoFeed | null {
   if (completouDia == null || !/^\d{4}-\d{2}-\d{2}$/.test(hoje)) return null;
-  return { tipo: "dia", dados: { chama: Math.max(0, Math.floor(chama)), dia: completouDia }, chave: `dia:${hoje}` };
+  for (let n = chama; n >= Math.max(1, chama - congelados); n -= 1) {
+    if (ofensivaNoFeed(n)) return { tipo: "meta", dados: { dia: n }, chave: `ofensiva:${n}:${hoje}` };
+  }
+  return null;
 }
 
 /** Evento do plano bíblico concluído (null se ainda não terminou). */

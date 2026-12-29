@@ -83,15 +83,33 @@ test("pular um dia com brasa guardada salva a chama e avisa", () => {
   let e = completar(estadoVazio(), 1, D0).estado;
   e = { ...e, brasas: 1 };
   const depois = atualizarParaHoje(e, somarDias(D0, 2)); // um dia pulado
-  assert.equal(depois.chama, 1);
+  assert.equal(depois.chama, 2); // o dia congelado conta
+  assert.equal(depois.maior, 2);
+  assert.equal(atualizarParaHoje(depois, somarDias(D0, 2)).chama, 2); // abrir de novo não soma outra vez
   assert.equal(depois.brasas, 0);
   assert.deepEqual(depois.avisos, ["brasa_salvou"]);
   const r = completar(depois, 2, somarDias(D0, 2));
-  assert.equal(r.estado.chama, 2); // a chama continuou
+  assert.equal(r.estado.chama, 3); // a chama continuou
+  assert.equal(r.estado.extras.congelados, undefined);
   // a brasa só cobre o dia pulado: dois dias pulados com 1 brasa apagam
   const dois = atualizarParaHoje({ ...e, brasas: 1 }, somarDias(D0, 3));
   assert.equal(dois.chama, 0);
   assert.equal(dois.brasas, 1);
+});
+
+test("meta e brasa que caem no dia congelado saem no próximo dia feito, uma vez só", () => {
+  let e = estadoVazio();
+  for (let d = 1; d <= 13; d += 1) e = completar(e, d, somarDias(D0, d - 1)).estado;
+  e = atualizarParaHoje({ ...e, brasas: 1 }, somarDias(D0, 14)); // o 14º dia foi congelado
+  assert.equal(e.chama, 14);
+  const r = completar(e, 14, somarDias(D0, 14));
+  assert.equal(r.estado.chama, 15);
+  assert.ok(r.novasMedalhas.includes("meta14"));
+  assert.equal(r.ganhouBrasa, true);
+  const s = completar(r.estado, 15, somarDias(D0, 15));
+  assert.equal(s.estado.chama, 16);
+  assert.equal(s.novasMedalhas.length, 0);
+  assert.equal(s.ganhouBrasa, false);
 });
 
 test("ganha 1 brasa no 14º dia de chama; limite de 2 guardadas", () => {

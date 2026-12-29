@@ -7,7 +7,6 @@ import {
 } from "../lib/chama-acesa/amigos.ts";
 import { criarAmigosLocal } from "../lib/chama-acesa/armazem-amigos.ts";
 import { MARCOS_VERSOS } from "../lib/chama-acesa/versos-lidos.ts";
-import { DIAS_METAS_PADRAO } from "../lib/chama-acesa/marcos.ts";
 
 const R = (o = {}) => ({ seguindo: new Set(), seguidores: new Set(), bloqueei: new Set(), bloqueadoPor: new Set(), ...o });
 const S = (...x) => new Set(x);
@@ -103,21 +102,21 @@ test("texto do feed", () => {
   assert.match(textoDoFeed("Ana", "desconhecido", {}), /Ana/);
 });
 
-test("eventos: meta batida, chama restaurada e subiu de liga (sem repetir)", () => {
+test("eventos: chama restaurada e subiu de liga (sem repetir)", () => {
   const liga0 = { indice: 0, semana: null, historico: [], resultado: null };
   const base = { chama: 6, restauravel: null, liga: liga0 };
-  const ev = eventosDaTransicao(base, { ...base, chama: 7 }, DIAS_METAS_PADRAO, () => "Prata");
-  assert.deepEqual(ev.map((e) => [e.tipo, e.chave]), [["meta", "meta:7"]]);
-  assert.deepEqual(eventosDaTransicao(base, { ...base, chama: 8 }, DIAS_METAS_PADRAO, () => ""), []);
-  assert.deepEqual(eventosDaTransicao({ ...base, chama: 7 }, { ...base, chama: 7 }, DIAS_METAS_PADRAO, () => ""), []);
-  const rest = eventosDaTransicao({ ...base, chama: 0, restauravel: { ate: "2026-12-12" } }, { ...base, chama: 9 }, DIAS_METAS_PADRAO, () => "");
+  const ev = eventosDaTransicao(base, { ...base, chama: 7 }, () => "Prata");
+  assert.deepEqual(ev, []); // ofensiva não sai por aqui: só nos marcos (eventoOfensiva)
+  assert.deepEqual(eventosDaTransicao(base, { ...base, chama: 8 }, () => ""), []);
+  assert.deepEqual(eventosDaTransicao({ ...base, chama: 7 }, { ...base, chama: 7 }, () => ""), []);
+  const rest = eventosDaTransicao({ ...base, chama: 0, restauravel: { ate: "2026-12-12" } }, { ...base, chama: 9 }, () => "");
   assert.equal(rest[0].tipo, "restaurada");
   const rd = { semana: "2026-12-07", liga: 0, posicao: 2, xp: 100, resultado: "subiu", para: 1 };
-  const lig = eventosDaTransicao(base, { ...base, liga: { ...liga0, resultado: rd } }, DIAS_METAS_PADRAO, (i) => (i === 1 ? "Prata" : ""));
+  const lig = eventosDaTransicao(base, { ...base, liga: { ...liga0, resultado: rd } }, (i) => (i === 1 ? "Prata" : ""));
   assert.deepEqual(lig.map((e) => [e.tipo, e.chave, e.dados.liga]), [["liga", "liga:2026-12-07", "Prata"]]);
   // mesmo resultado que já estava esperando: não repete
-  assert.deepEqual(eventosDaTransicao({ ...base, liga: { ...liga0, resultado: rd } }, { ...base, liga: { ...liga0, resultado: rd } }, DIAS_METAS_PADRAO, () => ""), []);
-  assert.deepEqual(eventosDaTransicao(base, { ...base, liga: { ...liga0, resultado: { ...rd, resultado: "ficou" } } }, DIAS_METAS_PADRAO, () => ""), []);
+  assert.deepEqual(eventosDaTransicao({ ...base, liga: { ...liga0, resultado: rd } }, { ...base, liga: { ...liga0, resultado: rd } }, () => ""), []);
+  assert.deepEqual(eventosDaTransicao(base, { ...base, liga: { ...liga0, resultado: { ...rd, resultado: "ficou" } } }, () => ""), []);
 });
 
 test("eventos de plano e marco de versículos", () => {
@@ -190,33 +189,23 @@ test("armazém local: limite de 30 buscas por hora", async () => {
 });
 
 // ---- feed com vida (evento "dia") e estado vazio
-import { eventoDia, vazioDoFeed } from "../lib/chama-acesa/amigos.ts";
-import { aplicarAcao, estadoVazio } from "../lib/chama-acesa/regras.ts";
+import { eventoOfensiva, vazioDoFeed } from "../lib/chama-acesa/amigos.ts";
 
-test("evento dia: chave por data, texto com a chama, só quando cumpriu o dia", () => {
-  const e = eventoDia("2026-12-13", 5, 5);
-  assert.equal(e.tipo, "dia");
-  assert.equal(e.chave, "dia:2026-12-13");
-  assert.equal(textoDoFeed("Ana", e.tipo, e.dados), "Ana acendeu a chama hoje · 5 dias seguidos 🔥");
-  assert.equal(textoDoFeed("Ana", "dia", { chama: 1 }), "Ana acendeu a chama hoje 🔥");
-  assert.equal(eventoDia("2026-12-13", 5, null), null);
-  assert.equal(eventoDia("lixo", 5, 5), null);
-  assert.notEqual(eventoDia("2026-12-14", 6, 6).chave, e.chave); // 1 por dia
+test("ofensiva no feed: só nos marcos 10, 15, 25, 50, 75, 100 e depois de 50 em 50", () => {
+  const saem = [];
+  for (let n = 1; n <= 260; n += 1) if (eventoOfensiva("2026-12-29", n, n)) saem.push(n);
+  assert.deepEqual(saem, [10, 15, 25, 50, 75, 100, 150, 200, 250]);
+  const e = eventoOfensiva("2026-12-29", 10, 12);
+  assert.equal(e.chave, "ofensiva:10:2026-12-29");
+  assert.equal(textoDoFeed("Ana", e.tipo, e.dados), "Ana bateu a meta de 10 dias 🔥");
+  assert.equal(eventoOfensiva("2026-12-29", 10, null), null); // só quando cumpriu o dia
+  assert.equal(eventoOfensiva("lixo", 10, 10), null);
 });
 
-test("evento dia sai uma vez só: completar o dia gera; checar de novo no mesmo dia não", () => {
-  const hoje = "2026-12-13";
-  let est = { ...estadoVazio(), inicio: hoje };
-  const eventos = [];
-  for (const check of ["leu", "orou", "missao", "leu", "orou", "missao"]) {
-    const r = aplicarAcao(est, { tipo: "check", dia: 1, check }, hoje, true, DIAS_METAS_PADRAO, { agora: Date.now(), maxBrasas: 2, plataforma: "web" });
-    est = r.estado;
-    const ev = eventoDia(hoje, r.estado.chama, r.completouDia);
-    if (ev) eventos.push(ev);
-  }
-  assert.equal(eventos.length, 1);
-  assert.equal(eventos[0].chave, `dia:${hoje}`);
-  assert.equal(eventos[0].dados.chama, 1);
+test("ofensiva no feed: marco que caiu num dia congelado sai no próximo dia feito", () => {
+  assert.equal(eventoOfensiva("2026-12-29", 11, 9), null);
+  assert.equal(eventoOfensiva("2026-12-29", 11, 9, 1).dados.dia, 10);
+  assert.equal(eventoOfensiva("2026-12-29", 12, 9, 1), null);
 });
 
 test("estado vazio: aba Amigos com amigos mostra a lista; sem amigos e Todos mostram o convite", () => {

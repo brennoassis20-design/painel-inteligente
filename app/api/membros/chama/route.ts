@@ -18,7 +18,7 @@ import { primeiroNome, temNomeUtil } from "@/lib/chama-acesa/conta";
 import { diasDasMetas, marcosLiberados } from "@/lib/chama-acesa/marcos";
 import { maxBrasasDoPlano } from "@/lib/chama-acesa/talentos";
 import { plataformaDoRequest, type Plataforma } from "@/lib/chama-acesa/plataforma";
-import { eventoDia, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
+import { eventoOfensiva, eventosDaTransicao } from "@/lib/chama-acesa/amigos";
 import { contarPedidos, registrarEventos } from "@/lib/chama-acesa/amigos-servidor";
 import { completarAoConcluir, paresCompletosRecentes } from "@/lib/chama-acesa/juntos-servidor";
 import { idBauJuntos } from "@/lib/chama-acesa/juntos";
@@ -159,7 +159,7 @@ export async function GET(request: Request) {
     if (estado !== salvo) {
       await salvarEstado(user.id, area.id, estado, user.name);
       // Feed dos amigos: virou a semana e a pessoa subiu de liga.
-      await registrarEventos(user.id, eventosDaTransicao(salvo, estado, [], nomeDaLiga).filter((e) => e.tipo === "liga"));
+      await registrarEventos(user.id, eventosDaTransicao(salvo, estado, nomeDaLiga).filter((e) => e.tipo === "liga"));
     }
     return { ...painel(estado, hoje, user, area, acesso, conta, await rankingAtual(estado, hoje, user, area, conta), plataforma), amigosLista: await listarAmigos(user.id).catch(() => []), amigosBrasa: amigosBrasaParaTela(await amigosParaBrasa(user.id).catch(() => [])), pedidosAmizade: await contarPedidos(user.id).catch(() => 0) };
   });
@@ -230,7 +230,7 @@ export async function POST(request: Request) {
     // Feed dos amigos (meta batida, chama restaurada, subiu de liga): só registra, não muda nenhuma regra.
     // Depois de gravar, o que não depende um do outro roda junto: feed, prêmio do convite, ranking e lista de amigos.
     const [, , ranking, amigosLista, amigosBrasa] = await Promise.all([
-      registrarEventos(user.id, eventosDaTransicao(antes, r.estado, diasDasMetas(carregarMarcos()), nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta").concat(eventoDia(hoje, r.estado.chama, r.completouDia) ?? [])),
+      registrarEventos(user.id, eventosDaTransicao(antes, r.estado, nomeDaLiga).filter((e) => e.tipo !== "restaurada" || acao.tipo === "restaurar" || acao.tipo === "leituraVolta").concat(eventoOfensiva(hoje, r.estado.chama, r.completouDia, antes.extras?.congelados) ?? [])),
       // Amigo convidado completou o dia 1: quem convidou ganha XP e brasa (uma vez só).
       r.completouDia === 1 ? premiarConvidador(area.id, user.id, hoje).catch((e) => console.error("chama-convite", e)) : Promise.resolve(false),
       rankingAtual(r.estado, hoje, user, area, conta),

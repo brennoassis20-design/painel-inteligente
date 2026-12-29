@@ -64,9 +64,9 @@ export function semanaDaTela(e: Pick<Estado, "concluidos">, hoje: string, salvos
   });
 }
 
-/** "Sua brasa guardou a chama de ontem" / "dos últimos N dias". */
+/** Texto da tela da brasa: o dia guardado também conta na chama. */
 export function textoBrasaSalvou(salvos: number): string {
-  return salvos <= 1 ? "Sua brasa guardou a chama de ontem" : `Sua brasa guardou a chama dos últimos ${salvos} dias`;
+  return salvos <= 1 ? "Sua brasa guardou a chama de ontem, e o dia contou" : `Sua brasa guardou a chama dos últimos ${salvos} dias, e eles contaram`;
 }
 
 /** "Restam X brasas". */

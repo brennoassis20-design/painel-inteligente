@@ -41,6 +41,8 @@ export interface Extras {
   guardaRoupa?: string[];
   /** Ofensiva com amigos: marcos já pagos ("<idOfensiva>:<marco>"), para não pagar duas vezes. */
   marcosAmigos?: string[];
+  /** Dias congelados (brasa ou escudo) já somados na chama desde o último dia feito: a meta e a brasa que caíram neles saem no próximo dia completo. */
+  congelados?: number;
 }
 
 export const VIGILIA_MS = 15 * 60 * 1000;

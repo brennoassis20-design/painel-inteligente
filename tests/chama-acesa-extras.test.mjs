@@ -44,7 +44,7 @@ test("escudo cobre o domingo e não gasta brasa; depois limpa", () => {
   const e = estadoCom(5, SAB, { brasas: 1, extras: { escudoDomingo: DOM } });
   assert.deepEqual(diasCobertosPorExtras(e.extras, [DOM]), [DOM]);
   const r = atualizarParaHoje(e, SEG);
-  assert.equal(r.chama, 5);
+  assert.equal(r.chama, 6); // domingo coberto conta
   assert.equal(r.brasas, 1);
   assert.equal(r.extras.escudoDomingo, null);
   assert.equal(r.avisos.includes("brasa_salvou"), false);

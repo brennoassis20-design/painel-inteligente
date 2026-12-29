@@ -37,8 +37,8 @@ test("cena brasa: dias salvos contam o intervalo e o texto muda", () => {
   const hoje = somarDias(D0, 3 + 2);
   const r = atualizarParaHoje(e, hoje);
   assert.equal(diasSalvosPelaBrasa(r, hoje), 2);
-  assert.equal(textoBrasaSalvou(1), "Sua brasa guardou a chama de ontem");
-  assert.equal(textoBrasaSalvou(2), "Sua brasa guardou a chama dos últimos 2 dias");
+  assert.equal(textoBrasaSalvou(1), "Sua brasa guardou a chama de ontem, e o dia contou");
+  assert.equal(textoBrasaSalvou(2), "Sua brasa guardou a chama dos últimos 2 dias, e eles contaram");
   assert.equal(textoBrasasRestantes(0), "Você não tem mais brasas guardadas");
   assert.equal(textoBrasasRestantes(1), "Resta 1 brasa");
   assert.equal(textoBrasasRestantes(2), "Restam 2 brasas");
