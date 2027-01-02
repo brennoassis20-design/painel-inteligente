@@ -38,7 +38,8 @@
 }
 .ch { position: relative; isolation: isolate; max-width: 520px; margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-left)) 120px max(20px, env(safe-area-inset-right)); font-family: var(--ch-f-texto), "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: calc(17px * var(--ch-k, 1)); line-height: 1.55; color: var(--ch-fg); min-width: 0; min-height: 100dvh; }
 /* Fundo da tela inteira (a área de membros atrás pode ser escura) e brilho laranja do tema escuro. */
-.ch-fundo { position: fixed; inset: 0; z-index: -1; background: var(--ch-bg); pointer-events: none; }
+/* --ch-falta: o que falta para a área fixa chegar ao fim da tela quando o iPhone não a devolve depois do teclado (MenuNoLugar.tsx). */
+.ch-fundo { position: fixed; inset: 0 0 calc(-1 * var(--ch-falta, 0px)); z-index: -1; background: var(--ch-bg); pointer-events: none; }
 .ch-fundo::before { content: ""; position: absolute; top: -140px; left: 50%; width: 460px; height: 460px; margin-left: -230px; border-radius: 50%; background: radial-gradient(closest-side, var(--ch-brilho), transparent); }
 .ch *, .ch *::before, .ch *::after { box-sizing: border-box; }
 .ch h1, .ch h2 { font-family: var(--ch-f-titulo), system-ui, sans-serif; font-weight: 800; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
@@ -132,7 +133,7 @@
 .ch-texto { font-size: calc(19px * var(--ch-k, 1)); line-height: 1.65; }
 .ch-oracao { font-size: calc(22px * var(--ch-k, 1)); line-height: 1.55; font-weight: 600; background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 18px; padding: 20px; }
 .ch-missao { font-size: calc(22px * var(--ch-k, 1)); font-weight: 700; color: var(--ch-ouro); background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 18px; padding: 20px; }
-.ch-rodape { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--ch-bg) 35%); z-index: 45; }
+.ch-rodape { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--ch-falta, 0px)); max-width: 520px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--ch-bg) 35%); z-index: 45; }
 .ch-pag, .ch-acendeu, .ch-celebra, .ch-lembrete { padding-top: 30px; }
 .ch-ganho { width: 100%; background: var(--ch-card); border: 1px solid var(--ch-ouro); border-radius: 16px; padding: 12px 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; text-align: left; }
 .ch-ganho .ch-ganho-txt { flex: 1; min-width: 0; }
@@ -142,7 +143,7 @@
 .ch-aviso-exemplo { width: 100%; background: var(--ch-card2); border: 1px solid var(--ch-linha); border-radius: 16px; padding: 12px 14px; font-weight: 700; text-align: left; }
 .ch-hora { display: grid; gap: 4px; width: 100%; text-align: left; font-weight: 700; }
 .ch-hora input { min-height: 60px; font-size: calc(28px * var(--ch-k, 1)); font-weight: 800; text-align: center; background: var(--ch-card); color: var(--ch-fg); border: 2px solid var(--ch-linha); border-radius: 16px; }
-.ch-toast { position: fixed; left: 16px; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; background: var(--ch-ativo-bg); color: var(--ch-ativo-fg); border: 1px solid var(--ch-ouro); border-radius: 14px; padding: 12px 14px; z-index: 80; font-weight: 600; }
+.ch-toast { position: fixed; left: 16px; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom) - var(--ch-falta, 0px)); max-width: 480px; margin: 0 auto; background: var(--ch-ativo-bg); color: var(--ch-ativo-fg); border: 1px solid var(--ch-ouro); border-radius: 14px; padding: 12px 14px; z-index: 80; font-weight: 600; }
 .ch-confete { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .ch-confete i { position: absolute; top: -10px; width: 10px; height: 16px; background: var(--ch-ouro); border-radius: 2px; animation: ch-cai 3.2s linear infinite; }
 .ch-confete i:nth-child(3n) { background: var(--ch-fogo); }
@@ -203,7 +204,7 @@
 .ch-liga-lista .xp { color: var(--ch-ouro); font-weight: 800; }
 .ch-zona { font-size: calc(12px * var(--ch-k, 1)); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 4px 2px; }
 .ch-zona.sobe { color: var(--ch-ok); } .ch-zona.desce { color: var(--ch-erro); }
-.ch-sheet { position: fixed; inset: 0; z-index: 96; background: #000a; display: grid; align-items: end; }
+.ch-sheet { position: fixed; inset: 0 0 calc(-1 * var(--ch-falta, 0px)); z-index: 96; background: #000a; display: grid; align-items: end; }
 .ch-sheet > div { background: var(--ch-card); border-radius: 24px 24px 0 0; padding: 20px max(16px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 10px; max-width: 520px; width: 100%; margin: 0 auto; }
 .ch-mascote { display: grid; justify-items: center; gap: 0; }
 .ch-mascote small { color: var(--ch-ouro); font-weight: 800; }
@@ -258,7 +259,7 @@
 .ch-nota-vers .ch-link { padding: 4px 0; min-height: 44px; }
 .ch-biblia-fim { display: grid; gap: 8px; justify-items: center; text-align: center; }
 .ch-lido-ok { margin: 0; color: var(--ch-ok); font-weight: 800; }
-.ch-selbarra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-width: 520px; margin: 0 auto; background: var(--ch-card); border-top: 2px solid var(--ch-ouro); border-radius: 18px 18px 0 0; padding: 8px 12px max(10px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #000a; }
+.ch-selbarra { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--ch-falta, 0px)); z-index: 60; max-width: 520px; margin: 0 auto; background: var(--ch-card); border-top: 2px solid var(--ch-ouro); border-radius: 18px 18px 0 0; padding: 8px 12px max(10px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #000a; }
 .ch-selbarra-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: calc(15px * var(--ch-k, 1)); }
 .ch-selbarra-topo .ch-link { min-height: 44px; padding: 4px 8px; }
 .ch-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
@@ -348,7 +349,7 @@
 .ch-serif { font-family: var(--ch-f-serif), Newsreader, Georgia, serif; }
 
 /* barra de abas flutuante */
-.ch-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: 520px; margin: 0 auto; padding: 0 14px max(18px, env(safe-area-inset-bottom)); pointer-events: none; }
+.ch-nav { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--ch-falta, 0px)); z-index: 40; max-width: 520px; margin: 0 auto; padding: 0 14px max(18px, env(safe-area-inset-bottom)); pointer-events: none; }
 .ch-nav-barra { pointer-events: auto; height: 68px; border-radius: 26px; background: var(--ch-nav-bg); border: 1px solid var(--ch-nav-borda); display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0 4px; box-shadow: var(--ch-nav-sombra); }
 .ch-nav button { flex: 1 1 0; width: auto; min-width: 0; min-height: 56px; height: 56px; padding: 0; border-radius: 16px; border: 0; background: transparent; color: var(--ch-suave); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: 0; cursor: pointer; overflow: hidden; white-space: nowrap; }
 .ch-nav button.on { color: var(--ch-nav-ativo-fg); background: var(--ch-nav-ativo-bg); }
@@ -872,7 +873,7 @@ button.ch-resumo-item { cursor: pointer; -webkit-tap-highlight-color: transparen
 .ch-nota-cartao { width: 100%; }
 .ch-estudo { background: var(--ch-destaque); border-color: var(--ch-destaque-borda); }
 .ch-estudo p.ch-corta { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.ch-estudo-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-width: 520px; margin: 0 auto; display: grid; gap: 6px; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); background: var(--ch-card); border-top: 1px solid var(--ch-linha-forte); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18); }
+.ch-estudo-barra { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--ch-falta, 0px)); z-index: 70; max-width: 520px; margin: 0 auto; display: grid; gap: 6px; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); background: var(--ch-card); border-top: 1px solid var(--ch-linha-forte); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18); }
 .ch-estudo-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ch .ch-busca-campo input:focus-visible, .ch .ch-cap-busca input:focus-visible { outline: none; }
 .ch-biblia-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -55,6 +55,7 @@ import { ehPremium, podeConvidarPremium } from "@/lib/chama-acesa/premium";
 import type { Plataforma } from "@/lib/chama-acesa/plataforma";
 import { ContaTela } from "./Conta";
 import { aoTopo } from "./rolagem";
+import { MenuNoLugar } from "./MenuNoLugar";
 import { AmigosTela, PerfilAmigoTela, type AbaAmigos } from "./Amigos";
 import { OfensivaAmigos } from "./OfensivaAmigos";
 import { ExtrasCard, FaixaVigilia, PocaoCard } from "./Extras";
@@ -76,6 +77,7 @@ function Raiz({ tema, letra = "normal", className = "", children }: { tema: Tema
   return (
     <div className={`ch ${FONTES}${className ? ` ${className}` : ""}`} data-tema={tema} data-letra={letra === "normal" ? undefined : letra}>
       <div className="ch-fundo" aria-hidden="true" />
+      <MenuNoLugar />
       {children}
     </div>
   );
