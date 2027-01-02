@@ -1,0 +1,58 @@
+/* Duelo da Palavra. Letra mínima 14 px (--ch-k), alvos de 44 px, animação só em transform/opacity. */
+.ch-duelo { text-align: left; justify-items: stretch; align-content: start; gap: 16px; }
+.ch-duelo-centro { text-align: center; justify-items: center; align-content: center; }
+.ch-duelo-centro .ch-btn { width: 100%; }
+.ch-duelo h1 { text-wrap: balance; }
+.ch-duelo-cab { display: grid; gap: 6px; justify-items: start; }
+.ch-duelo-cab h1, .ch-duelo-cab p { margin: 0; }
+.ch-duelo-nome { flex: 1; }
+.ch-duelo-botoes { display: flex; gap: 4px; align-items: center; }
+.ch-duelo-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--ch-suave); font-size: 20px; cursor: pointer; }
+.ch-duelo-busca { width: 100%; min-height: 50px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--ch-linha-forte); background: var(--ch-card); color: var(--ch-fg); font: inherit; font-size: max(16px, calc(16px * var(--ch-k, 1))); }
+.ch-duelo-ultimos h2, .ch-duelo-sub { margin: 8px 0 0; font-size: calc(18px * var(--ch-k, 1)); }
+.ch-duelo-ultimos ul { list-style: none; margin: 0; padding: 0; }
+.ch-duelo-ultimos li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ch-linha); font-size: calc(16px * var(--ch-k, 1)); }
+.ch-duelo-ultimos li b { flex: none; font-variant-numeric: tabular-nums; }
+
+.ch-duelo-frente { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.ch-duelo-frente > b { font-size: calc(34px * var(--ch-k, 1)); color: var(--ch-ouro); }
+.ch-duelo-frente span { display: grid; justify-items: center; gap: 6px; width: 112px; transition: opacity 0.3s ease; }
+.ch-duelo-frente span > .ch-avatar { width: 84px; }
+.ch-duelo-frente small, .ch-duelo-placar small { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--ch-k, 1)); font-weight: 700; }
+.ch-duelo-frente .longe { opacity: 0.45; }
+.ch .ch-duelo-conta { margin: 0; font-family: var(--ch-f-num); font-weight: 800; font-size: calc(112px * var(--ch-k, 1)); line-height: 1; color: var(--ch-ouro); animation: ch-duelo-bate 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes ch-duelo-bate { from { transform: scale(1.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.ch-duelo-topo { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.ch-duelo-vivo { flex: 1; min-width: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ch-duelo-lado { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 8px; background: var(--ch-card); border: 1px solid var(--ch-linha); border-radius: 16px; text-align: left; }
+.ch-duelo-lado > span:not(.ch-avatar) { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ch-duelo-lado small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--ch-k, 1)); font-weight: 700; }
+.ch-duelo-lado em { display: flex; gap: 3px; }
+.ch-duelo-lado em i { width: 8px; height: 8px; border-radius: 50%; background: var(--ch-linha-forte); }
+.ch-duelo-lado em i.certa { background: var(--ch-ok); }
+.ch-duelo-lado em i.errada { background: var(--ch-erro); }
+.ch-duelo-lado > b { font-family: var(--ch-f-num); font-size: calc(24px * var(--ch-k, 1)); font-variant-numeric: tabular-nums; }
+.ch-duelo-tempo { display: grid; grid-template-columns: 1fr auto; gap: 6px; font-size: calc(15px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch-duelo-tempo b { color: var(--ch-fg); font-variant-numeric: tabular-nums; }
+.ch-duelo-tempo > i { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--ch-card2); overflow: hidden; }
+.ch-duelo-tempo u { display: block; height: 100%; border-radius: 99px; background: var(--ch-ouro); transform-origin: left; transition: transform 0.2s linear; }
+.ch-duelo-tempo.acabando b { color: var(--ch-erro); }
+.ch-duelo-tempo.acabando u { background: var(--ch-erro); }
+.ch-duelo-sair { display: grid; gap: 12px; }
+.ch-duelo-sair p { margin: 0; }
+
+.ch .ch-duelo-placar { margin: 0; display: flex; align-items: center; justify-content: center; gap: 18px; }
+.ch-duelo-placar > span { display: grid; justify-items: center; gap: 4px; width: 88px; }
+.ch-duelo-placar > b { display: flex; align-items: baseline; gap: 12px; font-family: var(--ch-f-num); font-size: calc(54px * var(--ch-k, 1)); line-height: 1; font-variant-numeric: tabular-nums; }
+.ch-duelo-placar > b i { font-style: normal; font-size: calc(18px * var(--ch-k, 1)); color: var(--ch-suave); }
+.ch .ch-duelo-geral { margin: 0; font-weight: 700; }
+.ch-duelo.ch-desafio-fim { text-align: center; justify-items: center; }
+.ch-duelo.ch-desafio-fim > .ch-btn { width: 100%; }
+
+.ch-duelo-faixa { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px 12px; align-items: center; margin: 8px 0 4px; padding: 12px; border-radius: 20px; background: var(--ch-card); border: 1px solid var(--ch-ouro); }
+.ch .ch-duelo-faixa p { margin: 0; font-size: calc(16px * var(--ch-k, 1)); line-height: 1.35; }
+.ch-duelo-faixa p b { display: block; }
+.ch-duelo-faixa > div { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .ch .ch-duelo-conta { animation: none; } .ch-duelo-tempo u, .ch-duelo-frente span { transition: none; } }

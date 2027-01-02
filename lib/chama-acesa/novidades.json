@@ -1,5 +1,15 @@
 [
   {
+    "id": "2027-01-01-duelo",
+    "data": "2027-01-01",
+    "titulo": "Duelo da Palavra: você contra um amigo ⚡",
+    "texto": "Chame um amigo para o quiz dos versículos. Quando ele aceitar, os dois respondem às mesmas 5 perguntas ao mesmo tempo, e quem acertar mais vence. No fim dá para pedir revanche e ler cada versículo na Bíblia.",
+    "acao": {
+      "rotulo": "Chamar um amigo",
+      "destino": "duelo"
+    }
+  },
+  {
     "id": "2026-12-23-avatar-3d",
     "data": "2026-12-23",
     "titulo": "Seu personagem agora é 3D ✨",

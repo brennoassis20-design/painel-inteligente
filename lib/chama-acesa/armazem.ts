@@ -6,6 +6,8 @@ import { criarAmigosLocal, criarAmigosRemoto } from "./armazem-amigos.ts";
 import { criarJuntosRemoto, MAX_CONVITES_DIA, type ArmazemJuntos, type PainelJuntos } from "./juntos.ts";
 import { criarChatLocal, criarChatRemoto } from "./armazem-chat.ts";
 import { cartao, criarOfensivasRemoto, MAX_OFENSIVAS, type ArmazemOfensivas, type OfensivaAmigos, type PainelOfensivas } from "./ofensiva-amigos.ts";
+import { criarDuelosRemoto, type ArmazemDuelos } from "./duelo.ts";
+import { criarDuelosLocal } from "./duelo-local.ts";
 import type { ArmazemChat } from "./chat.ts";
 import type { ArmazemAmigos } from "./amigos.ts";
 import { criarBibliaLocal, criarBibliaRemoto, type ArmazemBiblia, type ArmazemBibliaLocal } from "./armazem-biblia.ts";
@@ -65,6 +67,8 @@ export interface Armazem {
   juntos?: ArmazemJuntos;
   /** Ofensiva com amigos (Friend Streak do Duolingo): dias seguidos fazendo o devocional juntos. */
   ofensivas?: ArmazemOfensivas;
+  /** Duelo da Palavra: quiz de versículos entre dois amigos, ao mesmo tempo. */
+  duelos?: ArmazemDuelos;
   /** Android (Google Play): o servidor valida a compra no Google e libera o Premium. */
   googlePlay?: { validar(sku: string, purchaseToken: string): Promise<{ ok: boolean; erro?: string }> };
 }
@@ -79,6 +83,7 @@ export function criarArmazemRemoto(chamar: Chamada): Armazem {
     chat: criarChatRemoto(chamar),
     juntos: criarJuntosRemoto(chamar),
     ofensivas: criarOfensivasRemoto(chamar),
+    duelos: criarDuelosRemoto(chamar),
     googlePlay: {
       validar: async (sku, purchaseToken) => {
         try {
@@ -144,6 +149,8 @@ export interface ArmazemLocal extends Armazem {
     simularMembros(n: number): void;
     /** Um amigo convidado completou o dia 1: +50 XP e 1 brasa. */
     simularAmigo(): void;
+    /** Um amigo chama você para o Duelo da Palavra. */
+    receberDuelo(): Promise<void>;
     ler(): { deslocamento: number; pago: boolean; hoje: string };
     /** Texto do lembrete que a pessoa receberia; `semAbrir` simula dias sem abrir o app. */
     previa(tipo: Tipo | "dia4", semAbrir?: number): Promise<Mensagem | null>;
@@ -238,6 +245,10 @@ export function criarArmazemLocal(
     async lembrar(id) { const o = ofensLocais.find((x) => x.id === id); if (o) o.lembretes = { eu: new Date().toISOString() }; return painelOfensLocal(); },
     async encerrar(id) { const i = ofensLocais.findIndex((x) => x.id === id); if (i >= 0) ofensLocais.splice(i, 1); return painelOfensLocal(); },
   };
+  const duelos = criarDuelosLocal({
+    versiculos: async () => (await opcoes.buscarConteudo()).versiculos,
+    amigos: async () => (await amigos.lista()).seguindo.filter((p) => p.relacao === "amigos" || p.relacao === "seguindo").map((p) => ({ codigo: p.codigo, nome: p.nome, foto: p.foto })),
+  });
   const contaDe = (g: Guardado): Conta => ({ nome: g.conta?.nome ?? "Você", email: "voce@exemplo.com", foto: g.conta?.foto ?? null, mostrarNoRanking: g.conta?.mostrar !== false, plano: (g.admin ? "admin" : g.pago ? "vitalicio" : "gratis") as PlanoChama });
   const FOTOS = ["#f97316", "#22c55e", "#3b82f6", "#a855f7", "#ef4444", "#eab308"].map((cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${cor}'/><stop offset='1' stop-color='#0a0f1f'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='#fff' fill-opacity='.85'/><path d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='#fff' fill-opacity='.85'/></svg>`)}`);
   // Ranking real simulado (só bancada): reaproveita os nomes do ligas.json como "membros" com foto, e alguns que desligaram o ranking.
@@ -262,6 +273,7 @@ export function criarArmazemLocal(
     amigos,
     juntos,
     ofensivas,
+    duelos,
     chat,
     conta: {
       async carregar() {
@@ -298,6 +310,7 @@ export function criarArmazemLocal(
       return { ...painel(g, c), completouDia: r.completouDia, novasMedalhas: r.novasMedalhas, ganhouBrasa: r.ganhouBrasa, xpGanho: r.xpGanho, mana: r.mana, novosBaus: r.novosBaus, premioBau: r.premioBau };
     },
     dev: {
+      receberDuelo: () => duelos.dev.receber(),
       avancar(dias) {
         const g = ler();
         g.deslocamento += dias;
@@ -368,10 +381,11 @@ export function criarArmazemLocal(
         if (nome === "gratis-dia5" || nome === "web-dia5" || nome === "android-premium" || nome === "android-em-breve") { this.simularHistorico(4); return; }
         // Amigos: histórico de 7 dias (meta batida) e pessoas fictícias já seguindo/seguidas, com um feed e reações.
         if (nome === "irmaos-admin") { const ga = ler(); ga.admin = true; gravar(ga); }
-        if (nome === "amigos" || nome === "adicionar" || nome.startsWith("irmaos") || nome.startsWith("chat-")) {
+        if (nome === "amigos" || nome === "adicionar" || nome.startsWith("irmaos") || nome.startsWith("chat-") || nome.startsWith("duelo")) {
           this.simularHistorico(7);
           amigos.dev.semear();
           chat.dev.semear();
+          if (nome === "duelo-recebido") void this.receberDuelo();
           return;
         }
         this.simularHistorico(nome === "meta" ? Math.max(1, n) : nome === "sem-audio" ? 10 : 6);

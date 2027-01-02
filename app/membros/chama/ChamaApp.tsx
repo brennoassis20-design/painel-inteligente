@@ -22,6 +22,7 @@ import { situacaoDoPlano, type LeituraDoDia } from "@/lib/chama-acesa/biblia-est
 import { situacaoNaLiga, type Linha } from "@/lib/chama-acesa/ligas";
 import { posicaoDaReferencia, versiculosGuardados } from "@/lib/chama-acesa/pratica";
 import { Desafio } from "./Desafio";
+import { DueloTela, FaixaDuelo, useDuelos } from "./Duelo";
 import { Tour } from "./Tour";
 import { ListaNovidades } from "./Novidades";
 import { CHAVE_NOVIDADES_VISTAS, NOVIDADES, contarNaoVistas, juntarVistas, lerNovidadesVistas, novidadesDaPlataforma, novidadesNaoVistas, todosIds, type DestinoNovidade } from "@/lib/chama-acesa/novidades";
@@ -90,6 +91,7 @@ type Vista =
   | { v: "abas" }
   | { v: "passo"; dia: number; passo: Check }
   | { v: "pratica" }
+  | { v: "duelo"; id?: string }
   | { v: "dia"; dia: number }
   | { v: "pagamento" }
   | { v: "acendeu"; r: Pick<RespostaAcao, "completouDia" | "novasMedalhas" | "ganhouBrasa" | "xpGanho"> }
@@ -350,6 +352,8 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
   // Mensagens: contador de não lidas (selo no menu e no botão Mensagens). Só atualiza com a aba visível.
   const chatArmazem = armazem.chat;
   const [chatNaoLidas, setChatNaoLidas] = useState(0);
+  // Duelo da Palavra: convites e salas (faixa no alto das abas).
+  const { painel: duelosPainel, atualizar: atualizarDuelos } = useDuelos(armazem.duelos, vista.v === "abas");
   const atualizarNaoLidas = useCallback(() => { chatArmazem?.naoLidas().then(setChatNaoLidas).catch(() => undefined); }, [chatArmazem]);
   // Número no ícone do app: mensagens não lidas do chat (onde o aparelho deixa).
   useEffect(() => {
@@ -393,6 +397,13 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
         setAba("comunidade");
         setAbrirPerfilCom(perfilAviso.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12));
+      }
+      // Aviso do duelo (?duelo=ID): abre direto o convite ou a sala.
+      const dueloAviso = u.searchParams.get("duelo");
+      if (dueloAviso) {
+        u.searchParams.delete("duelo");
+        window.history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+        if (/^[0-9a-f-]{36}$/i.test(dueloAviso)) setVista({ v: "duelo", id: dueloAviso });
       }
       // Aviso de reação (?amigos=1): cai na Comunidade.
       if (u.searchParams.get("amigos")) {
@@ -596,6 +607,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
     else if (destino === "tesouro") irPara({ v: "tesouro" });
     else if (destino === "metas") irPara({ v: "metas" });
     else if (destino === "perfil") irPara({ v: "perfil" });
+    else if (destino === "duelo") irPara({ v: "duelo" });
     else if (destino === "jornada" || destino === "ouvir") irPara({ v: "jornada" });
     else if (destino === "irmaos" || destino === "comunidade") irAba("comunidade");
     else if (destino === "batepapo") irAba("batepapo");
@@ -766,6 +778,19 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
         mult={multiplicadorXp(estado.extras ?? {}, Date.now())}
         topo={<PocaoCard estado={estado} hoje={hoje} agir={agir} toast={toast} feitoHoje={feitoHoje} compacto />}
         onSair={voltar}
+        onAbrirVersiculo={(ref) => void abrirVersiculo(ref)}
+      />
+    );
+  } else if (vista.v === "duelo" && armazem.duelos) {
+    corpo = (
+      <DueloTela
+        key={vista.id ?? "lista"}
+        duelos={armazem.duelos}
+        amigos={painel.amigosBrasa?.length ? painel.amigosBrasa : amigosBancada}
+        eu={{ nome: painel.nome, foto: painel.perfil.foto }}
+        id={vista.id}
+        onSair={voltar}
+        onComunidade={() => { irPara({ v: "abas" }); setAba("comunidade"); }}
         onAbrirVersiculo={(ref) => void abrirVersiculo(ref)}
       />
     );
@@ -1125,6 +1150,7 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
           <b>A chama apagou.</b> Sem problema: a jornada continua do dia {atual}. Acenda de novo hoje.
         </Faixa>
       )}
+      {armazem.duelos && <FaixaDuelo painel={duelosPainel} duelos={armazem.duelos} onEntrar={(id) => irPara({ v: "duelo", id })} onMudou={() => void atualizarDuelos()} toast={toast} />}
       {convitesNovos.map((c) => (
         <Faixa key={c.codigo} tom="brasa" onFechar={() => marcarVistos([`convite:${c.codigo}`])}>
           {textoAvisoConvite(c.nome)}
@@ -1184,6 +1210,12 @@ export function ChamaApp({ armazem, marca = "Chama Acesa", onAtivarPush, lerUtm,
             <span>Desafio da Palavra</span>
             <small>{rodadasComXpRestantes(estado.extras, hoje) > 0 ? `5 perguntas · ${rodadasComXpRestantes(estado.extras, hoje) === 1 ? "1 rodada" : `${rodadasComXpRestantes(estado.extras, hoje)} rodadas`} com XP hoje` : "Treino: o XP volta amanhã"}</small>
           </button>
+          {armazem.duelos && (
+            <button type="button" className="ch-btn ch-btn-claro ch-btn-desafio" onClick={() => irPara({ v: "duelo" })}>
+              <span>Duelo com um amigo</span>
+              <small>Os dois ao mesmo tempo: quem acertar mais vence</small>
+            </button>
+          )}
         </section>
       )}
 

@@ -22,7 +22,7 @@ export default function ChamaDev() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- só renderiza no navegador (localStorage)
   useEffect(() => setMontado(true), []);
 
-  // Cenas de prévia (?cena=brasa | apagando | apagando-sem-talentos | meta&n=7 | audio | sem-audio | amigos | adicionar | chat-lista | chat-conversa | chat-gratis | chat-gratis-ana | chat-gratis-lista | chat-midia | chat-midia-gratis | avisos-ios | avisos-ios-instalado | avisos-android | nome): estado próprio, não mexe no teste normal.
+  // Cenas de prévia (?cena=brasa | apagando | apagando-sem-talentos | meta&n=7 | audio | sem-audio | amigos | adicionar | chat-lista | chat-conversa | chat-gratis | chat-gratis-ana | chat-gratis-lista | chat-midia | chat-midia-gratis | avisos-ios | avisos-ios-instalado | avisos-android | nome | duelo | duelo-recebido): estado próprio, não mexe no teste normal.
   const parametros = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const cena = parametros?.get("cena") ?? null;
   const nMeta = Math.max(1, Math.floor(Number(parametros?.get("n"))) || 7);
